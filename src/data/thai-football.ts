@@ -120,7 +120,7 @@ export async function getThaiFootballMatches(
       return {
         name: name || (!nameEn ? club?.nameTh : null) || null,
         nameEn: nameEn || (!name ? club?.nameEn : null) || null,
-        color: flagCode ? null : (colors?.primary ?? "#9CA3AF"),
+        color: flagCode ? null : (colors?.primary ?? "var(--orange)"),
         secondaryColor: colors?.secondary ?? null,
         flagCode,
       };

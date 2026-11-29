@@ -279,12 +279,14 @@ function ResultDialog({
   home,
   away,
   competition,
+  penaltyLabel,
   children,
 }: {
   match: ThaiFootballMatch;
   home: string;
   away: string;
   competition: string;
+  penaltyLabel: string | null;
   children: ReactNode;
 }) {
   const { language } = useLanguage();
@@ -295,6 +297,9 @@ function ResultDialog({
   const showScore =
     score ?? pickText("รอผลการแข่งขัน", "Result pending", language);
   const namesAndScore = `${home} ${score ?? "–"} ${away}`;
+  const resultSummary = [namesAndScore, penaltyLabel, competition]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <Dialog>
@@ -304,8 +309,8 @@ function ResultDialog({
             type="button"
             className={`${styles.row} ${styles.interactive} fixture-row--interactive`}
             aria-label={pickText(
-              `ดูผลการแข่งขัน ${namesAndScore} · ${competition}`,
-              `View result: ${namesAndScore} · ${competition}`,
+              `ดูผลการแข่งขัน ${resultSummary}`,
+              `View result: ${resultSummary}`,
               language,
             )}
           />
@@ -374,7 +379,12 @@ function ResultDialog({
           )}
         </div>
         {match.sourceUrl && (
-          <a className={styles.source} href={match.sourceUrl}>
+          <a
+            className={styles.source}
+            href={match.sourceUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
             {pickText("แหล่งข้อมูลการแข่งขัน", "Match source", language)}
           </a>
         )}
@@ -393,9 +403,28 @@ function MatchRow({ match }: { match: ThaiFootballMatch }) {
     language,
   );
   const state = getMatchState(match, language);
+  const { homePenalties, awayPenalties } = match;
+  const penaltyLabel =
+    match.status === "finished" &&
+    homePenalties !== null &&
+    awayPenalties !== null
+      ? pickText(
+          `จุดโทษ ${homePenalties}-${awayPenalties}`,
+          `PEN ${homePenalties}-${awayPenalties}`,
+          language,
+        )
+      : null;
+  const penaltiesClass = penaltyLabel ? ` ${styles.resultWithPenalties}` : "";
   const stateContent = (
     <>
-      {state.label}
+      {penaltyLabel ? (
+        <>
+          <span className={styles.scorePill}>{state.label}</span>
+          <small className={styles.penalties}>{penaltyLabel}</small>
+        </>
+      ) : (
+        state.label
+      )}
       {state.liveLabel && (
         <small className={styles.live}>{state.liveLabel}</small>
       )}
@@ -407,7 +436,7 @@ function MatchRow({ match }: { match: ThaiFootballMatch }) {
       <span className={styles.competition}>{competition}</span>
       <span className="fixture-row">
         <span
-          className="fixture-row-mobile-state"
+          className={`fixture-row-mobile-state${penaltiesClass}`}
           aria-label={state.accessibleLabel}
         >
           {stateContent}
@@ -421,7 +450,7 @@ function MatchRow({ match }: { match: ThaiFootballMatch }) {
           className="fixture-club-color fixture-club-color--home"
         />
         <span
-          className="fixture-match-state"
+          className={`fixture-match-state${penaltiesClass}`}
           aria-label={state.accessibleLabel}
         >
           {stateContent}
@@ -444,6 +473,7 @@ function MatchRow({ match }: { match: ThaiFootballMatch }) {
       home={home}
       away={away}
       competition={competition}
+      penaltyLabel={penaltyLabel}
     >
       {content}
     </ResultDialog>

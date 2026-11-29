@@ -88,7 +88,7 @@ function TeamFields({
             name={`${side}ClubId`}
             defaultValue={match?.[`${side}ClubId`] ?? ""}
           >
-            <option value="">{t("ใช้วงกลมสีเทา")}</option>
+            <option value="">{t("ใช้วงกลมสีส้ม")}</option>
             {teams.map((club) => (
               <option key={club.id} value={club.id}>
                 {language === "th" ? club.nameTh : club.nameEn}

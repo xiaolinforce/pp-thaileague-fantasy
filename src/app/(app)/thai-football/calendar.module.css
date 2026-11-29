@@ -104,6 +104,36 @@
   font-size: 10px;
 }
 
+.row.interactive
+  .resultWithPenalties:is(
+    :global(.fixture-match-state),
+    :global(.fixture-row-mobile-state)
+  ) {
+  padding-block: 0;
+  background: transparent;
+}
+
+.scorePill {
+  display: block;
+  padding-block: 4px;
+  border-radius: 999px;
+  background: var(--orange-soft);
+  transition: background-color 120ms ease;
+}
+
+.interactive:hover .scorePill {
+  background: #ffe1cc;
+}
+
+.penalties {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
 .source {
   align-self: center;
   color: var(--orange-deep);

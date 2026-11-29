@@ -89,7 +89,7 @@ export const adminTranslations: Record<string, string> = {
   ประเทศ: "Country",
   ลิงก์สโมสรไทยลีกเพื่อใช้สีประจำทีม:
     "Link a Thai League club to use its colors",
-  ใช้วงกลมสีเทา: "Use a gray circle",
+  ใช้วงกลมสีส้ม: "Use an orange circle",
   ชื่อทีมภาษาไทย: "Team name in Thai",
   ชื่อทีมภาษาอังกฤษ: "Team name in English",
   "กรอกชื่อทีมอย่างน้อยหนึ่งภาษา หรือเลือกสโมสรไทยลีก":
