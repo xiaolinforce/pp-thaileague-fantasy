@@ -1,0 +1,97 @@
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 1rem;
+}
+
+@media (width >= 1024px) {
+  .layout {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+}
+
+.panel {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+
+.panel h2 {
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.editor,
+.filters {
+  display: grid;
+  justify-items: start;
+  gap: 0.875rem;
+}
+
+.filters label,
+.fields label {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  gap: 0.3rem;
+}
+
+.filters input,
+.fields input,
+.fields select {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.625rem;
+  padding: 0.4rem 0.625rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.fields {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.8rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.fields legend {
+  padding-inline: 0.35rem;
+  font-weight: 650;
+}
+
+.full {
+  grid-column: 1 / -1;
+}
+
+.results {
+  display: grid;
+  gap: 0.3rem;
+  max-height: 32rem;
+  overflow: auto;
+}
+
+.results a {
+  display: grid;
+  min-width: 0;
+  gap: 0.125rem;
+  padding: 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow-wrap: anywhere;
+}
+
+.results a:hover,
+.results a[aria-current="true"] {
+  background: var(--muted);
+}

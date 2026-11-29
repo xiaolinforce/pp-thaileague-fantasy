@@ -124,15 +124,15 @@ their own account controls.
 
 Reuse `AppShell` and `PageHeader` for product routes.
 
-- Visitors without a session see player navigation on the five primary routes,
+- Visitors without a session see player navigation on the six primary routes,
   Rules, and Help. The sidebar and drawer omit the manager menu until a Guest
   or member session exists. Team, Points, and Leagues show the shared account
-  choices within the selected route. Fixtures and Standings open directly.
+  choices within the selected route. Both fixture browsers and Standings open directly.
 - Desktop uses a fixed 238px navy sidebar and a flexible main canvas.
 - Mobile and Tablet use a navy Top bar with a hamburger that opens the same full
   navigation in a left drawer.
-- The five primary destinations are Team, Points, Leagues, Fixtures, and
-  Standings (the Thai League table).
+- The six primary destinations are Team, Points, Leagues, Thai League
+  fixtures, Thai football fixtures, and Standings (the Thai League table).
   Profile, Settings, Game Rules, Help, Guest upgrade, and sign-out live in the
   manager menu at the bottom of the Desktop sidebar and inside the compact
   drawer. Compact modes must not remove information that Desktop users can reach.
@@ -157,17 +157,17 @@ Every page should establish, in this order when applicable:
 Choose a composition for the route's task rather than defaulting to a dashboard
 grid:
 
-| Archetype             | Current route     | Composition priority                                                  |
-| --------------------- | ----------------- | --------------------------------------------------------------------- |
-| Authentication flow   | `/`, `/upgrade`   | One decision at a time, provider availability, recovery, reassurance. |
-| Interactive workspace | `/team`           | State and deadline, primary work area, local actions, validation.     |
-| Summary and detail    | `/points`         | Scope selector, primary result, comparisons, inspectable breakdown.   |
-| Data browser          | `/fixtures`       | Filters, chronological grouping, scan-friendly rows, empty results.   |
-| Ranking/community     | `/leagues`        | League context, rank, identity, sortable/comparable standings.        |
-| Account identity      | `/profile`        | Clear ownership, editable/read-only fields, save or upgrade feedback. |
-| Settings              | `/settings`       | One preference task, persistence scope, pending and result feedback.  |
-| Long-form reading     | `/rules`, `/help` | Contents, readable sections, recovery and real support destinations.  |
-| Operational tool      | `/admin/fantasy`  | Safe task grouping, affected records, consequences, audit context.    |
+| Archetype             | Current route                 | Composition priority                                                  |
+| --------------------- | ----------------------------- | --------------------------------------------------------------------- |
+| Authentication flow   | `/`, `/upgrade`               | One decision at a time, provider availability, recovery, reassurance. |
+| Interactive workspace | `/team`                       | State and deadline, primary work area, local actions, validation.     |
+| Summary and detail    | `/points`                     | Scope selector, primary result, comparisons, inspectable breakdown.   |
+| Data browser          | `/fixtures`, `/thai-football` | Filters, chronological grouping, scan-friendly rows, empty results.   |
+| Ranking/community     | `/leagues`                    | League context, rank, identity, sortable/comparable standings.        |
+| Account identity      | `/profile`                    | Clear ownership, editable/read-only fields, save or upgrade feedback. |
+| Settings              | `/settings`                   | One preference task, persistence scope, pending and result feedback.  |
+| Long-form reading     | `/rules`, `/help`             | Contents, readable sections, recovery and real support destinations.  |
+| Operational tool      | `/admin/fantasy`              | Safe task grouping, affected records, consequences, audit context.    |
 
 Only Team and Points currently have reference status. The other archetypes are
 working hypotheses until their routes receive rendered review and the status is
@@ -189,6 +189,11 @@ Gameweek and browse locally with previous/next controls. On Mobile, stack
 team names beside the time or score.
 Unknown times and postponed matches need explicit written labels. Finished
 matches open their details for visitors, Guests, and members.
+
+The public `/thai-football` route uses the same date groups and fixture rows.
+It opens at the current Bangkok month and shows the competition on every
+match. The month heading opens a dialog with month and year fields, using
+Buddhist years in Thai and Gregorian years in English.
 
 Finish the reading surfaces with visible, wrapping game-information links,
 including rules, public fixtures, support, and legal pages. Preserve practical

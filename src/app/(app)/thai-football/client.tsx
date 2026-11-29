@@ -1,0 +1,532 @@
+"use client";
+
+import {
+  CalendarDays,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Clock3,
+  MapPin,
+  X,
+} from "lucide-react";
+import Image from "next/image";
+import { useRouter } from "next/navigation";
+import { useState, useTransition, type FormEvent, type ReactNode } from "react";
+import { AppShell } from "@/components/fantasy/app-shell";
+import { ClubColor } from "@/components/fantasy/club-colors";
+import { useLanguage, type Language } from "@/components/fantasy/i18n";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import type { ThaiFootballMatch } from "@/data/thai-football";
+import {
+  adjacentThaiFootballMonth,
+  BANGKOK_TIME_ZONE,
+  isThaiFootballMonth,
+  toThaiFootballMonth,
+} from "@/lib/thai-football-month";
+import styles from "./calendar.module.css";
+
+type Team = ThaiFootballMatch["home"];
+
+const dates = {
+  th: {
+    month: new Intl.DateTimeFormat("th-TH", {
+      month: "long",
+      timeZone: BANGKOK_TIME_ZONE,
+    }),
+    date: new Intl.DateTimeFormat("th-TH", {
+      dateStyle: "full",
+      timeZone: BANGKOK_TIME_ZONE,
+    }),
+    day: new Intl.DateTimeFormat("th-TH", {
+      weekday: "long",
+      month: "long",
+      day: "numeric",
+      timeZone: BANGKOK_TIME_ZONE,
+    }),
+  },
+  en: {
+    month: new Intl.DateTimeFormat("en-GB", {
+      month: "long",
+      timeZone: BANGKOK_TIME_ZONE,
+    }),
+    date: new Intl.DateTimeFormat("en-GB", {
+      dateStyle: "full",
+      timeZone: BANGKOK_TIME_ZONE,
+    }),
+    day: new Intl.DateTimeFormat("en-GB", {
+      weekday: "long",
+      month: "long",
+      day: "numeric",
+      timeZone: BANGKOK_TIME_ZONE,
+    }),
+  },
+};
+
+const kickoffTime = new Intl.DateTimeFormat("en-GB", {
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: BANGKOK_TIME_ZONE,
+});
+
+function pickText(th: string | null, en: string | null, language: Language) {
+  return (language === "th" ? th || en : en || th) ?? "";
+}
+
+function scoreline(home: number | null, away: number | null) {
+  return home !== null && away !== null ? `${home}–${away}` : null;
+}
+
+function getMatchState(match: ThaiFootballMatch, language: Language) {
+  const score = scoreline(match.homeScore, match.awayScore);
+  const labels = {
+    cancelled: ["ยกเลิก", "Cancelled"],
+    finished: ["จบการแข่งขัน", "Full time"],
+    live: ["กำลังแข่ง", "Live"],
+    postponed: ["เลื่อนแข่ง", "Postponed"],
+    scheduled: ["รอเวลาแข่ง", "Time TBC"],
+  };
+  const [th, en] = labels[match.status];
+  const status = pickText(th, en, language);
+
+  if (match.status === "live" || match.status === "finished") {
+    return {
+      label: score ?? status,
+      accessibleLabel: score ? `${status} ${score}` : status,
+      liveLabel: match.status === "live" && score ? status : null,
+    };
+  }
+  if (match.status === "scheduled" && match.kickoffAt) {
+    const time = kickoffTime.format(new Date(match.kickoffAt));
+    return {
+      label: time,
+      accessibleLabel: pickText(
+        `เวลาแข่งขัน ${time}`,
+        `Kickoff ${time}`,
+        language,
+      ),
+      liveLabel: null,
+    };
+  }
+  return { label: status, accessibleLabel: status, liveLabel: null };
+}
+
+function MonthSelector({
+  month,
+  pending,
+  onChange,
+}: {
+  month: string;
+  pending: boolean;
+  onChange: (month: string) => void;
+}) {
+  const { language } = useLanguage();
+  const [open, setOpen] = useState(false);
+  const [year, monthNumber] = month.split("-").map(Number);
+  const yearOffset = language === "th" ? 543 : 0;
+  const previous = adjacentThaiFootballMonth(month, -1);
+  const next = adjacentThaiFootballMonth(month, 1);
+  const monthName = dates[language].month.format(new Date(`${month}-01`));
+  const monthLabel = `${monthName} ${year + yearOffset}`;
+  const chooseMonth = pickText(
+    "เลือกเดือนและปี",
+    "Choose month and year",
+    language,
+  );
+
+  function selectMonth(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const selected = toThaiFootballMonth(
+      Number(form.get("year")) - yearOffset,
+      Number(form.get("month")),
+    );
+    if (!isThaiFootballMonth(selected)) return;
+    setOpen(false);
+    if (selected !== month) onChange(selected);
+  }
+
+  return (
+    <div className={`fixture-week-bar ${styles.monthBar}`}>
+      <button
+        type="button"
+        aria-label={pickText("เดือนก่อนหน้า", "Previous month", language)}
+        disabled={pending || !previous}
+        onClick={() => previous && onChange(previous)}
+      >
+        <ChevronLeft aria-hidden="true" />
+      </button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogTrigger
+          render={
+            <button
+              type="button"
+              className={styles.monthTrigger}
+              aria-label={`${chooseMonth}, ${monthLabel}`}
+              disabled={pending}
+            />
+          }
+        >
+          <span>
+            {pickText("โปรแกรมบอลไทย", "Thai football fixtures", language)}
+          </span>
+          <strong>
+            {monthLabel}
+            <ChevronDown size={17} aria-hidden="true" />
+          </strong>
+        </DialogTrigger>
+        <DialogContent
+          className={`product-dialog ${styles.monthDialog}`}
+          showCloseButton={false}
+        >
+          <DialogClose
+            render={<button type="button" className="modal-close" />}
+          >
+            <X size={18} aria-hidden="true" />
+            <span className="sr-only">
+              {pickText("ปิด", "Close", language)}
+            </span>
+          </DialogClose>
+          <DialogHeader>
+            <DialogTitle>{chooseMonth}</DialogTitle>
+          </DialogHeader>
+          <form className={styles.monthForm} onSubmit={selectMonth}>
+            <label>
+              {pickText("เดือน", "Month", language)}
+              <select name="month" defaultValue={monthNumber}>
+                {Array.from({ length: 12 }, (_, index) => (
+                  <option key={index} value={index + 1}>
+                    {dates[language].month.format(Date.UTC(2026, index, 1))}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              {pickText("ปี (พ.ศ.)", "Year", language)}
+              <input
+                type="number"
+                name="year"
+                min={1 + yearOffset}
+                max={9999 + yearOffset}
+                defaultValue={year + yearOffset}
+                required
+              />
+            </label>
+            <button type="submit" className="primary-button">
+              {pickText("ดูโปรแกรม", "View fixtures", language)}
+            </button>
+          </form>
+        </DialogContent>
+      </Dialog>
+      <button
+        type="button"
+        aria-label={pickText("เดือนถัดไป", "Next month", language)}
+        disabled={pending || !next}
+        onClick={() => next && onChange(next)}
+      >
+        <ChevronRight aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
+
+function TeamMarker({
+  team,
+  name,
+  size = "medium",
+  className,
+}: {
+  team: Team;
+  name: string;
+  size?: "medium" | "large";
+  className?: string;
+}) {
+  if (team.flagCode) {
+    return (
+      <Image
+        className={`club-color color-${size} ${styles.flag} ${className ?? ""}`}
+        src={`/flags/${team.flagCode}.svg`}
+        width={size === "large" ? 28 : 18}
+        height={size === "large" ? 28 : 18}
+        alt=""
+        unoptimized
+      />
+    );
+  }
+
+  return (
+    <span className="contents" aria-hidden="true">
+      <ClubColor
+        color={team.color ?? "var(--muted)"}
+        secondaryColor={team.secondaryColor ?? undefined}
+        label={name}
+        size={size}
+        className={className}
+      />
+    </span>
+  );
+}
+
+function ResultDialog({
+  match,
+  home,
+  away,
+  competition,
+  children,
+}: {
+  match: ThaiFootballMatch;
+  home: string;
+  away: string;
+  competition: string;
+  children: ReactNode;
+}) {
+  const { language } = useLanguage();
+  const score = scoreline(match.homeScore, match.awayScore);
+  const penalties = scoreline(match.homePenalties, match.awayPenalties);
+  const round = pickText(match.round, match.roundEn, language);
+  const venue = pickText(match.venue, match.venueEn, language);
+  const showScore =
+    score ?? pickText("รอผลการแข่งขัน", "Result pending", language);
+  const namesAndScore = `${home} ${score ?? "–"} ${away}`;
+
+  return (
+    <Dialog>
+      <DialogTrigger
+        render={
+          <button
+            type="button"
+            className={`${styles.row} ${styles.interactive} fixture-row--interactive`}
+            aria-label={pickText(
+              `ดูผลการแข่งขัน ${namesAndScore} · ${competition}`,
+              `View result: ${namesAndScore} · ${competition}`,
+              language,
+            )}
+          />
+        }
+      >
+        {children}
+      </DialogTrigger>
+      <DialogContent
+        className="product-dialog fixture-match-dialog"
+        showCloseButton={false}
+      >
+        <DialogClose render={<button type="button" className="modal-close" />}>
+          <X size={18} aria-hidden="true" />
+          <span className="sr-only">{pickText("ปิด", "Close", language)}</span>
+        </DialogClose>
+        <DialogHeader className="fixture-match-heading">
+          <DialogTitle>{competition}</DialogTitle>
+          <DialogDescription>
+            {pickText("จบการแข่งขัน", "Full time", language)}
+            {round && ` · ${round}`}
+          </DialogDescription>
+        </DialogHeader>
+        <div className="fixture-match-scoreboard">
+          <div className="fixture-match-team">
+            <TeamMarker team={match.home} name={home} size="large" />
+            <strong>{home}</strong>
+          </div>
+          <div className="fixture-match-score">
+            {score ? <strong>{showScore}</strong> : <small>{showScore}</small>}
+            {penalties && (
+              <small>
+                {pickText(
+                  `ดวลจุดโทษ ${penalties}`,
+                  `Penalties ${penalties}`,
+                  language,
+                )}
+              </small>
+            )}
+          </div>
+          <div className="fixture-match-team is-away">
+            <TeamMarker team={match.away} name={away} size="large" />
+            <strong>{away}</strong>
+          </div>
+        </div>
+        <div className="fixture-match-meta">
+          <span>
+            <CalendarDays size={15} aria-hidden="true" />
+            <time dateTime={match.matchDate}>
+              {dates[language].date.format(new Date(match.matchDate))}
+            </time>
+          </span>
+          {match.kickoffAt && (
+            <span>
+              <Clock3 size={15} aria-hidden="true" />
+              <time dateTime={match.kickoffAt}>
+                {kickoffTime.format(new Date(match.kickoffAt))}
+                {pickText(" น.", " ICT", language)}
+              </time>
+            </span>
+          )}
+          {venue && (
+            <span>
+              <MapPin size={15} aria-hidden="true" />
+              {venue}
+            </span>
+          )}
+        </div>
+        {match.sourceUrl && (
+          <a className={styles.source} href={match.sourceUrl}>
+            {pickText("แหล่งข้อมูลการแข่งขัน", "Match source", language)}
+          </a>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function MatchRow({ match }: { match: ThaiFootballMatch }) {
+  const { language } = useLanguage();
+  const home = pickText(match.home.name, match.home.nameEn, language);
+  const away = pickText(match.away.name, match.away.nameEn, language);
+  const competition = pickText(
+    match.competition,
+    match.competitionEn,
+    language,
+  );
+  const state = getMatchState(match, language);
+  const stateContent = (
+    <>
+      {state.label}
+      {state.liveLabel && (
+        <small className={styles.live}>{state.liveLabel}</small>
+      )}
+    </>
+  );
+
+  const content = (
+    <>
+      <span className={styles.competition}>{competition}</span>
+      <span className="fixture-row">
+        <span
+          className="fixture-row-mobile-state"
+          aria-label={state.accessibleLabel}
+        >
+          {stateContent}
+        </span>
+        <span className="fixture-club home">
+          <strong>{home}</strong>
+        </span>
+        <TeamMarker
+          team={match.home}
+          name={home}
+          className="fixture-club-color fixture-club-color--home"
+        />
+        <span
+          className="fixture-match-state"
+          aria-label={state.accessibleLabel}
+        >
+          {stateContent}
+        </span>
+        <TeamMarker
+          team={match.away}
+          name={away}
+          className="fixture-club-color fixture-club-color--away"
+        />
+        <span className="fixture-club">
+          <strong>{away}</strong>
+        </span>
+      </span>
+    </>
+  );
+
+  return match.status === "finished" ? (
+    <ResultDialog
+      match={match}
+      home={home}
+      away={away}
+      competition={competition}
+    >
+      {content}
+    </ResultDialog>
+  ) : (
+    <article className={styles.row}>{content}</article>
+  );
+}
+
+export default function ThaiFootballCalendar({
+  month,
+  matches,
+}: {
+  month: string;
+  matches: ThaiFootballMatch[];
+}) {
+  const { language } = useLanguage();
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const matchesByDate = new Map<string, ThaiFootballMatch[]>();
+  for (const match of matches) {
+    const day = matchesByDate.get(match.matchDate);
+    if (day) day.push(match);
+    else matchesByDate.set(match.matchDate, [match]);
+  }
+
+  function changeMonth(value: string) {
+    startTransition(() =>
+      router.push(`/thai-football?month=${value}`, { scroll: false }),
+    );
+  }
+
+  return (
+    <AppShell localizeContent={false}>
+      <main id="main-content" className="content product-content fixtures-page">
+        <h1 className="sr-only">
+          {pickText("โปรแกรมบอลไทย", "Thai football fixtures", language)}
+        </h1>
+        <MonthSelector month={month} pending={pending} onChange={changeMonth} />
+        <div className="fixtures-layout">
+          <section
+            className="product-card fixture-list-card"
+            aria-label={pickText("รายการแข่งขัน", "Matches", language)}
+            aria-busy={pending}
+          >
+            {pending && (
+              <div className={styles.pending} role="status">
+                {pickText("กำลังโหลดโปรแกรม…", "Loading fixtures…", language)}
+              </div>
+            )}
+            {[...matchesByDate].map(([date, day]) => (
+              <div className="fixture-day-group" key={date}>
+                <h2 className="match-day">
+                  <time dateTime={date}>
+                    {dates[language].day.format(new Date(date))}
+                  </time>
+                </h2>
+                {day.map((match) => (
+                  <MatchRow key={match.id} match={match} />
+                ))}
+              </div>
+            ))}
+            {matchesByDate.size === 0 && (
+              <div className="inline-empty-state large" role="status">
+                <CalendarDays aria-hidden="true" />
+                <strong>
+                  {pickText(
+                    "ยังไม่มีโปรแกรมในเดือนนี้",
+                    "No fixtures this month",
+                    language,
+                  )}
+                </strong>
+                <span>
+                  {pickText(
+                    "ลองเลือกเดือนอื่น",
+                    "Choose another month",
+                    language,
+                  )}
+                </span>
+              </div>
+            )}
+          </section>
+        </div>
+      </main>
+    </AppShell>
+  );
+}

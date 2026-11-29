@@ -59,6 +59,62 @@ export const statusLabels: Record<string, string> = {
 };
 
 export const adminTranslations: Record<string, string> = {
+  จัดการโปรแกรมบอลไทย: "Manage Thai football fixtures",
+  "เพิ่มแมตช์ แก้ไขกำหนดการ และบันทึกผลการแข่งขัน":
+    "Add matches, edit fixtures, and record results.",
+  ดูหน้าโปรแกรมบอลไทย: "View Thai football fixtures",
+  ค้นหาแมตช์: "Find a match",
+  เดือน: "Month",
+  "ชื่อทีม หรือชื่อรายการ": "Team or competition name",
+  เพิ่มแมตช์: "Add match",
+  แก้ไขแมตช์: "Edit match",
+  บันทึกแมตช์: "Save match",
+  บันทึกแมตช์แล้ว: "Match saved",
+  ไม่พบแมตช์ที่ตรงกับการค้นหา: "No matches found",
+  ไม่พบแมตช์ที่ต้องการแก้ไข: "Match not found",
+  กำหนดการแข่งขัน: "Fixture details",
+  วันที่แข่งขัน: "Match date",
+  "เวลาแข่งขัน (เวลาไทย)": "Kickoff (Thailand time)",
+  สถานะการแข่งขัน: "Match status",
+  ตามกำหนด: "Scheduled",
+  ชื่อรายการแข่งขัน: "Competition name",
+  ชื่อรายการภาษาอังกฤษ: "Competition name in English",
+  รอบการแข่งขัน: "Round",
+  รอบการแข่งขันภาษาอังกฤษ: "Round in English",
+  สนามภาษาอังกฤษ: "Venue in English",
+  ลิงก์แหล่งข้อมูล: "Source URL",
+  ทีมเหย้า: "Home team",
+  ทีมเยือน: "Away team",
+  ทีมชาติ: "National team",
+  ประเทศ: "Country",
+  ลิงก์สโมสรไทยลีกเพื่อใช้สีประจำทีม:
+    "Link a Thai League club to use its colors",
+  ใช้วงกลมสีเทา: "Use a gray circle",
+  ชื่อทีมภาษาไทย: "Team name in Thai",
+  ชื่อทีมภาษาอังกฤษ: "Team name in English",
+  "กรอกชื่อทีมอย่างน้อยหนึ่งภาษา หรือเลือกสโมสรไทยลีก":
+    "Enter a team name in either language or select a Thai League club.",
+  ประตูทีมเหย้า: "Home goals",
+  ประตูทีมเยือน: "Away goals",
+  จุดโทษทีมเหย้า: "Home shootout goals",
+  กรุณาตรวจสอบความยาวของข้อมูล: "Check the length of the submitted text.",
+  "กรุณาตรวจสอบชื่อทีม ประเภททีม ประเทศ และสโมสรไทยลีก":
+    "Check the team name, type, country, and linked Thai League club.",
+  "กรุณากรอกสกอร์เป็นจำนวนเต็มตั้งแต่ 0 ถึง 99":
+    "Enter a whole-number score from 0 to 99.",
+  กรุณาระบุวันที่แข่งขัน: "Enter the match date.",
+  กรุณาตรวจสอบเวลาแข่งขัน: "Check the kickoff time.",
+  กรุณาเลือกสถานะการแข่งขัน: "Select a match status.",
+  กรุณาระบุชื่อรายการแข่งขัน: "Enter the competition name.",
+  กรุณาเลือกคนละทีม: "Select two different teams.",
+  กรุณาระบุผลการแข่งขันทั้งสองทีม: "Enter the result for both teams.",
+  กรุณาใช้สถานะจบการแข่งขันเพื่อบันทึกผล:
+    "Set the match to Finished to save a result.",
+  กรุณาตรวจสอบผลดวลจุดโทษ: "Check both penalty shootout scores.",
+  "กรุณาระบุลิงก์แหล่งข้อมูลที่ขึ้นต้นด้วย https:// หรือ http://":
+    "Enter a source link starting with https:// or http://.",
+  "แมตช์นี้ถูกแก้ไขแล้ว กรุณาโหลดข้อมูลล่าสุดก่อนบันทึก":
+    "This match changed. Reload it before saving.",
   "บันทึกผลการแข่งขัน เหตุการณ์ และคะแนนทั้งแมตช์":
     "Record the result, events and player scores for a fixture.",
   เริ่มใช้กติกานักเตะสองระดับ: "Adopt two-tier player rules",

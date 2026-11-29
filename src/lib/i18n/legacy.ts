@@ -28,6 +28,8 @@ const translations: Record<string, string> = {
   คะแนน: "Points",
   ลีก: "Leagues",
   โปรแกรม: "Fixtures",
+  โปรแกรมไทยลีก: "Thai League fixtures",
+  โปรแกรมบอลไทย: "Thai football fixtures",
   ตารางคะแนน: "Standings",
   กำลังโหลดตารางคะแนน: "Loading standings",
   โหลดตารางคะแนนไม่สำเร็จ: "Could not load standings",

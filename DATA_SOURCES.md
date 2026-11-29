@@ -1,5 +1,30 @@
 # Data sources
 
+## Thai football calendar
+
+The calendar stores the organizer's match date and kickoff in Asia/Bangkok,
+with a blank kickoff for times still to be confirmed. The recorded score is the
+match score, including extra time where played. Shootout goals are stored
+separately, including second legs decided on aggregate. Each imported match
+carries its source URL and a stable source key. The admin editor accepts
+free-text competitions and can update the published match and its provenance.
+
+The 2026 development seed covers Thailand's senior men's national team,
+including friendlies, Thai clubs in AFC Champions League Elite, AFC Champions
+League Two, and Shopee Cup, plus all reported Thai League 2, FA Cup, and League
+Cup matches dated in 2026. Thai League 1 remains available through `/fixtures`.
+The domestic sources include both 2025/26 and 2026/27. The Thai League public
+feed provided tournament IDs 208 and 226 (Thai League 2), 213 and 230 (FA Cup),
+and 214 and 231 (League Cup). An organizer's revised date takes precedence
+when a calendar entry is superseded. Organizer sources are linked in individual
+fixture records. The 2026 Dev snapshot contains 538 matches, with 465 completed
+and 73 scheduled. It includes 312 Thai League 2, 76 FA Cup, 74 League Cup,
+23 AFC Champions League Elite, 16 AFC Champions League Two, 20 Shopee Cup,
+and 17 Thailand senior men's matches.
+
+Circle flags are vendored from [HatScripts circle-flags](https://github.com/HatScripts/circle-flags/tree/379588b5da95482d6bbf10bd45644a35b0609ea6)
+under MIT. `public/flags/LICENSE` preserves the upstream notice.
+
 ## Match operations reports
 
 The match operator records the source URLs, chronological events and provisional

@@ -6,6 +6,7 @@ export const PUBLIC_PATHS = [
   "/",
   "/rules",
   "/fixtures",
+  "/thai-football",
   "/help",
   "/privacy",
   "/terms",
@@ -43,6 +44,16 @@ const copy: Record<PublicPath, { th: [string, string]; en: [string, string] }> =
       en: [
         "Thai League 1 fixtures and results 2026/27",
         "Browse Thai League 1 fixtures and results for 2026/27 by matchweek, with kickoff times in Thailand, to plan your fantasy squad.",
+      ],
+    },
+    "/thai-football": {
+      th: [
+        "โปรแกรมบอลไทยและผลการแข่งขัน",
+        "ดูโปรแกรมและผลบอลทีมชาติไทย สโมสรไทยในถ้วยนานาชาติ ฟุตบอลถ้วยในประเทศ และไทยลีก 2 แยกตามเดือน พร้อมเวลาแข่งขันตามเวลาประเทศไทย",
+      ],
+      en: [
+        "Thai football fixtures and results",
+        "Browse monthly fixtures and results for Thailand, Thai clubs in international and domestic cups, and Thai League 2, with kickoffs in Thailand time.",
       ],
     },
     "/help": {

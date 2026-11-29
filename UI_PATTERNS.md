@@ -87,6 +87,15 @@ in that order. When neither is available, open the highest Gameweek with a
 finished fixture, or the first available Gameweek before any results. Postponed
 fixtures stay in their assigned Gameweeks.
 
+The `/thai-football` calendar reuses the fixture date groups, team rows and
+centered score or kickoff. Its scope is the Bangkok calendar month in
+`?month=YYYY-MM`. The arrows move one month and the central button opens the
+month and year picker. Each row names its competition. Linked Thai League
+clubs use their club colors, other Thai clubs use gray, and foreign clubs
+and national teams use circular country flags. Finished match details use
+the shared scoreboard and show the round, date, recorded venue, a separate
+shootout score and a source link where available.
+
 ## Action pattern
 
 - Give each local task one visually dominant action.
@@ -327,7 +336,7 @@ The following are product constraints, not yet reference visual patterns:
   send/verify, failure, and recovery must remain explicit.
 - Guest profiles expose upgrade rather than editable identity fields. Member
   profiles expose permitted naming and sign-out controls.
-- Keep Team, Points, Leagues, and Fixtures as primary navigation. Put Profile,
+- Keep Team, Points, Leagues, both fixture browsers, and Standings as primary navigation. Put Profile,
   Settings, Game Rules, Help, upgrade, and sign-out in one manager menu; use an
   upward Desktop popover and an inline expandable section in the compact drawer.
 - Profile owns account/team identity only. Settings owns language persistence,

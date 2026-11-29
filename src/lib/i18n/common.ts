@@ -5,6 +5,8 @@ export const commonTranslations: Record<string, string> = {
   คะแนน: "Points",
   ลีก: "Leagues",
   โปรแกรม: "Fixtures",
+  โปรแกรมไทยลีก: "Thai League fixtures",
+  โปรแกรมบอลไทย: "Thai football fixtures",
   ตารางคะแนน: "Standings",
   โปรไฟล์: "Profile",
   เมนูหลัก: "Main navigation",

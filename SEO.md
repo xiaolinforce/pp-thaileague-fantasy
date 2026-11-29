@@ -8,8 +8,8 @@ the existing language preference. English is a display mode on the same URL,
 not a separate locale route. Do not publish `/en` hreflang until real English
 routes and their canonical policy exist.
 
-Indexable routes are `/`, `/rules`, `/help`, `/privacy`, `/terms`, and
-`/fixtures`. Each has its own title, description,
+Indexable routes are `/`, `/rules`, `/help`, `/privacy`, `/terms`,
+`/fixtures`, and `/thai-football`. Each has its own title, description,
 canonical, Open Graph and Twitter metadata. The home page includes a WebSite
 schema with the real PP Football publisher. No invented ratings, FAQ rich-result
 promises, injury news or automatic mass-generated player pages.
@@ -43,6 +43,10 @@ at the current Gameweek and renders that week's matches in the initial HTML.
 The previous and next controls browse other weeks locally. Fixture status and
 times reflect the database for the selected environment.
 Development scenarios are not evidence of production match results.
+
+`/thai-football` is the public monthly calendar for Thai football. The
+selected Bangkok month is shareable through `?month=YYYY-MM`; all selections
+share the calendar's canonical URL.
 
 ## Search Console
 

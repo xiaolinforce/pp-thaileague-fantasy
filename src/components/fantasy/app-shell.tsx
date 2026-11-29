@@ -3,6 +3,7 @@
 import {
   BookOpenText,
   CalendarDays,
+  CalendarRange,
   ChevronDown,
   CircleHelp,
   ListChecks,
@@ -57,10 +58,16 @@ const navigation = [
   { label: "คะแนน", shortLabel: "คะแนน", href: "/points", icon: ListChecks },
   { label: "ลีก", shortLabel: "ลีก", href: "/leagues", icon: Trophy },
   {
-    label: "โปรแกรม",
-    shortLabel: "โปรแกรม",
+    label: "โปรแกรมไทยลีก",
+    shortLabel: "โปรแกรมไทยลีก",
     href: "/fixtures",
     icon: CalendarDays,
+  },
+  {
+    label: "โปรแกรมบอลไทย",
+    shortLabel: "โปรแกรมบอลไทย",
+    href: "/thai-football",
+    icon: CalendarRange,
   },
   {
     label: "ตารางคะแนน",
@@ -147,6 +154,11 @@ const adminNavigation = [
     label: "นำเข้าผลและคะแนน",
     href: "/admin/fantasy/match-operations",
     icon: FileInput,
+  },
+  {
+    label: "จัดการโปรแกรมบอลไทย",
+    href: "/admin/fantasy/thai-football",
+    icon: CalendarRange,
   },
   {
     label: "ตารางคะแนนไทยลีก",

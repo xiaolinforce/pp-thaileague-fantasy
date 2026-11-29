@@ -84,6 +84,14 @@ This is a request-shape guard, not authentication or an action-ID allowlist.
 Runtime routes read from `src/data` and PostgreSQL. The legacy static Fantasy
 dataset has been removed and must not be reintroduced as a runtime fallback.
 
+`/thai-football` reads `thai_football_matches` by Bangkok calendar month. Each
+match carries its competition label, localized team names, schedule, result,
+and optional source. A Thai club can reference a Thai League club for its
+existing visual identity. Match records have no Fantasy scoring relationship.
+`/admin/fantasy/thai-football` uses the existing admin role in each environment.
+Its Server Action validates match fields and linked clubs, checks the edit
+revision, and saves the match and its audit entry in one transaction.
+
 Deadline-reminder presentation remains separate from delivery. Templates under
 `src/emails` receive explicit values and perform no database/provider access.
 The role-protected `/admin/fantasy/reminders` route reads candidates from the

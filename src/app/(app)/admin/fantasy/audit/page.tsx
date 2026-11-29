@@ -38,6 +38,8 @@ const actions: Record<string, string> = {
   reconcile_migration_checksum: "ปรับข้อมูลตรวจสอบ migration",
   create_competition_standings: "สร้างตารางคะแนนไทยลีก",
   update_competition_standings: "แก้ไขตารางคะแนนไทยลีก",
+  create_thai_football_match: "เพิ่มแมตช์",
+  update_thai_football_match: "แก้ไขแมตช์",
 };
 
 const entityLabels: Record<string, string> = {
@@ -51,6 +53,7 @@ const entityLabels: Record<string, string> = {
   fantasy_team_selection: "การจัดทีม",
   migration_metadata: "ระบบภายใน",
   competition_standings: "ตารางคะแนนไทยลีก",
+  thai_football_match: "โปรแกรมบอลไทย",
 };
 
 type AuditRow = Awaited<ReturnType<typeof getAdminAudit>>["rows"][number];

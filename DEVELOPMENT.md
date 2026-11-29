@@ -513,6 +513,17 @@ Also confirm as applicable:
 
 ## Reviewing the admin workspace
 
+The Thai football calendar has a separate editor at `/admin/fantasy/thai-football`
+with the existing admin sign-in and role. Local and deployed edits use that
+environment's database and appear at `/thai-football`. Add or edit matches
+by month, enter the competition as text, and record a source URL when one is
+available. Publish the compatible calendar migrations through the normal
+production release pipeline. The 2026 seed is development data.
+
+The calendar seed is in `neondb` on development branch `br-late-block-a1ewumjr`.
+If a local Next.js process uses a QA database override, point a separate test
+process at the seeded database to review the calendar with real matches.
+
 The optional `/admin/fantasy/login` entry reads `FANTASY_ADMIN_PASSWORD` and
 `FANTASY_ADMIN_PASSWORD_USER_ID` from that environment. Set the user ID to the
 dedicated non-Guest `admin` account with a verified email in that environment's

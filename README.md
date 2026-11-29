@@ -56,31 +56,33 @@ a dedicated admin account. See [Development](DEVELOPMENT.md#reviewing-the-admin-
 Existing `/match-operations` and `/match-operations/report` links redirect to
 the corresponding admin pages with the selected Gameweek and fixture.
 
-| Route                         | Purpose                                                                                     |
-| ----------------------------- | ------------------------------------------------------------------------------------------- |
-| `/`                           | Account/Guest onboarding and sign-in.                                                       |
-| `/upgrade`                    | Upgrade the current Guest while preserving its team when possible.                          |
-| `/team`                       | Lineup, captaincy, chips, player discovery, and squad revisions.                            |
-| `/points`                     | Gameweek score and category breakdown.                                                      |
-| `/leagues`                    | Overall standings plus Private League creation and joining.                                 |
-| `/leagues/[id]`               | Member-only standings and owner/member League controls.                                     |
-| `/fixtures`                   | Competition fixtures grouped by Gameweek.                                                   |
-| `/standings`                  | Admin-maintained Thai League 1 table with recent form from finished fixtures.               |
-| `/profile`                    | Account details, the public team name, or Guest upgrade.                                    |
-| `/settings`                   | Interface language preference for the current identity/device.                              |
-| `/rules`                      | Public beginner introduction and rules generated from the executable Fantasy configuration. |
-| `/help`                       | Public Facebook and email support, plus privacy and terms links.                            |
-| `/privacy`                    | Public bilingual privacy policy and data-rights contact.                                    |
-| `/terms`                      | Public bilingual service and fair-play terms.                                               |
-| `/admin/fantasy`              | Admin overview with season-team counts and pending operations.                              |
-| `/admin/fantasy/participants` | Team directory, read-only details at `/[id]`, and Gameweek player points at `/[id]/points`. |
-| `/admin/fantasy/gameweeks`    | Gameweek status, locking, and finalization.                                                 |
-| `/admin/fantasy/reminders`    | Admin-only recipient preview, frozen campaign, and guarded manual batches.                  |
-| `/admin/fantasy/optimal-team` | Best possible legal team from each completed Gameweek's results.                            |
-| `/admin/fantasy/matches`      | Fixture-scoped player statistics and corrections.                                           |
-| `/admin/fantasy/standings`    | Edit, reorder, or fill the Thai League table from finished results, with audit history.     |
-| `/admin/fantasy/players`      | Current player search, effective tiers and Thai status.                                     |
-| `/admin/fantasy/audit`        | Paginated administrative operation history.                                                 |
+| Route                          | Purpose                                                                                     |
+| ------------------------------ | ------------------------------------------------------------------------------------------- |
+| `/`                            | Account/Guest onboarding and sign-in.                                                       |
+| `/upgrade`                     | Upgrade the current Guest while preserving its team when possible.                          |
+| `/team`                        | Lineup, captaincy, chips, player discovery, and squad revisions.                            |
+| `/points`                      | Gameweek score and category breakdown.                                                      |
+| `/leagues`                     | Overall standings plus Private League creation and joining.                                 |
+| `/leagues/[id]`                | Member-only standings and owner/member League controls.                                     |
+| `/fixtures`                    | Competition fixtures grouped by Gameweek.                                                   |
+| `/thai-football`               | Thai football fixtures and results by month in Thailand time.                               |
+| `/standings`                   | Admin-maintained Thai League 1 table with recent form from finished fixtures.               |
+| `/profile`                     | Account details, the public team name, or Guest upgrade.                                    |
+| `/settings`                    | Interface language preference for the current identity/device.                              |
+| `/rules`                       | Public beginner introduction and rules generated from the executable Fantasy configuration. |
+| `/help`                        | Public Facebook and email support, plus privacy and terms links.                            |
+| `/privacy`                     | Public bilingual privacy policy and data-rights contact.                                    |
+| `/terms`                       | Public bilingual service and fair-play terms.                                               |
+| `/admin/fantasy`               | Admin overview with season-team counts and pending operations.                              |
+| `/admin/fantasy/participants`  | Team directory, read-only details at `/[id]`, and Gameweek player points at `/[id]/points`. |
+| `/admin/fantasy/gameweeks`     | Gameweek status, locking, and finalization.                                                 |
+| `/admin/fantasy/reminders`     | Admin-only recipient preview, frozen campaign, and guarded manual batches.                  |
+| `/admin/fantasy/optimal-team`  | Best possible legal team from each completed Gameweek's results.                            |
+| `/admin/fantasy/matches`       | Fixture-scoped player statistics and corrections.                                           |
+| `/admin/fantasy/standings`     | Edit, reorder, or fill the Thai League table from finished results, with audit history.     |
+| `/admin/fantasy/thai-football` | Add and edit Thai football matches with audit history.                                      |
+| `/admin/fantasy/players`       | Current player search, effective tiers and Thai status.                                     |
+| `/admin/fantasy/audit`         | Paginated administrative operation history.                                                 |
 
 ## Getting started
 

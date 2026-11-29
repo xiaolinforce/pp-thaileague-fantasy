@@ -92,6 +92,7 @@ full authentication-flow audit; the route maturity labels below remain valid.
 | `/`                           | Authentication flow   | Unreviewed  | Audit Guest, provider availability, Email OTP stages, errors, and compact flow.                                                                                                                                         |
 | `/upgrade`                    | Authentication flow   | Unreviewed  | Audit preservation messaging, provider states, cancellation, and recovery.                                                                                                                                              |
 | `/fixtures`                   | Data browser          | In progress | Focused Gameweek browsing implemented; empty, bilingual, and responsive states remain the next review focus.                                                                                                            |
+| `/thai-football`              | Data browser          | In progress | Month selection, competition labels, club colors and flags, and full-time details.                                                                                                                                      |
 | `/standings`                  | Ranking/community     | In progress | Thai League table with relegation markers and form, no header metadata or footer legend; Thai/English 375/768/1440 reviewed 2026-11-22.                                                                                 |
 | `/leagues`                    | Ranking/community     | In progress | Overall close-during-load and bilingual validation reset were reviewed; populated authenticated Private operations still need rendered evidence.                                                                        |
 | `/profile`                    | Account identity      | In progress | Guest/read-only team identity and responsive states reviewed; member rename evidence remains pending.                                                                                                                   |
@@ -106,6 +107,19 @@ full authentication-flow audit; the route maturity labels below remain valid.
 The Reference labels for Team and Points reflect the product owner's accepted
 baseline and their use as the source for `UI_PATTERNS.md`. This documentation
 change does not claim that every state has fresh screenshot evidence.
+
+### 2026-11-29 — Thai football calendar
+
+- Chromium verified the seeded calendar in Thai at 1440px and in English at
+  360px. Both navigation labels, localised match dates, Thai League 2 and
+  AFC competition names, club colours, and the Japan flag rendered in
+  the shared fixture layout. Neither width had document overflow.
+- The Thai picker jumped from November 2569 to January 2570, showed the empty
+  state, and moved back to December 2569 using the previous-month arrow.
+  The English picker preserved its month and Gregorian year at 360px.
+- The Vissel Kobe–Ratchaburi dialog showed round, Bangkok kickoff, venue and
+  a source link, and Escape returned focus to the match. Pattani–Nongbua's
+  play-off second leg showed its 2–1 score and 5–4 shootout separately.
 
 ### 2026-11-28 — Password admin entry
 

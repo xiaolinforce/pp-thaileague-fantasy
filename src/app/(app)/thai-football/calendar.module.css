@@ -1,0 +1,143 @@
+.monthBar {
+  grid-template-columns: 56px minmax(0, 1fr) 56px;
+}
+
+.monthBar > button:not(:disabled):hover {
+  background: rgb(255 255 255 / 10%);
+}
+
+.monthBar > button:focus-visible {
+  outline-offset: -4px;
+}
+
+.monthBar > .monthTrigger {
+  align-content: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 8px 4px;
+  background: transparent;
+}
+
+.monthTrigger span {
+  letter-spacing: normal;
+}
+
+.monthTrigger strong {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: clamp(18px, 3.5vw, 25px);
+}
+
+.monthTrigger svg {
+  flex-shrink: 0;
+}
+
+.monthDialog [data-slot="dialog-header"] {
+  padding-right: 36px;
+}
+
+.monthForm {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 12px;
+}
+
+.monthForm label {
+  display: grid;
+  gap: 4px;
+}
+
+.monthForm :is(select, input) {
+  min-width: 0;
+  width: 100%;
+  min-height: 42px;
+  padding: 8px;
+  color: var(--ink);
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.monthForm > button {
+  grid-column: 1 / -1;
+  justify-self: end;
+}
+
+.row {
+  display: block;
+  width: 100%;
+  padding-top: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.row > :global(.fixture-row) {
+  min-height: 49px;
+  border-bottom: 0;
+}
+
+.row :global(.fixture-match-state) {
+  max-width: 100%;
+}
+
+.interactive {
+  cursor: pointer;
+}
+
+.competition {
+  display: block;
+  padding-inline: 13px;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.flag {
+  object-fit: contain;
+}
+
+.live {
+  display: block;
+  margin-top: 3px;
+  font-size: 10px;
+}
+
+.source {
+  align-self: center;
+  color: var(--orange-deep);
+  text-align: center;
+  text-decoration: underline;
+}
+
+.pending {
+  padding: 10px 18px;
+  color: var(--muted);
+  text-align: center;
+}
+
+@media (width >= 48rem) {
+  [data-slot="dialog-content"].monthDialog {
+    width: min(400px, calc(100% - 24px));
+  }
+}
+
+@media (width < 48rem) {
+  .monthBar {
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+  }
+
+  .competition {
+    text-align: left;
+  }
+
+  .row > :global(.fixture-row) {
+    padding-top: 8px;
+  }
+
+  .row :global(.fixture-row-mobile-state) {
+    overflow-wrap: anywhere;
+    line-height: 1.25;
+  }
+}

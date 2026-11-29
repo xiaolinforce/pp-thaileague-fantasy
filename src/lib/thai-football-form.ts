@@ -1,0 +1,150 @@
+import { footballFlagCodes } from "./football-flags";
+
+export const thaiFootballStatuses = [
+  ["scheduled", "ตามกำหนด"],
+  ["live", "กำลังแข่งขัน"],
+  ["finished", "จบการแข่งขัน"],
+  ["postponed", "เลื่อนการแข่งขัน"],
+  ["cancelled", "ยกเลิกการแข่งขัน"],
+] as const;
+
+type Status = (typeof thaiFootballStatuses)[number][0];
+type TeamKind = "club" | "national";
+const flags: ReadonlySet<string> = new Set(footballFlagCodes);
+const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+const dateFormat = /^\d{4}-\d{2}-\d{2}$/;
+
+export class MatchInputError extends Error {}
+
+export function validMatchUuid(value: string) {
+  return uuid.test(value);
+}
+
+export function parseThaiFootballForm(form: FormData) {
+  function field(name: string, max = 160) {
+    const value = form.get(name);
+    if (value === null) return null;
+    if (typeof value !== "string" || value.length > max)
+      throw new MatchInputError("กรุณาตรวจสอบความยาวของข้อมูล");
+    return value.trim() || null;
+  }
+
+  function team(side: "home" | "away"): {
+    name: string | null;
+    nameEn: string | null;
+    kind: TeamKind;
+    countryCode: string;
+    clubId: string | null;
+  } {
+    const name = field(`${side}Name`);
+    const nameEn = field(`${side}NameEn`);
+    const kind = field(`${side}Kind`);
+    const countryCode = field(`${side}CountryCode`) ?? "";
+    const clubId = field(`${side}ClubId`);
+    if (
+      (kind !== "club" && kind !== "national") ||
+      !flags.has(countryCode) ||
+      (!name && !nameEn && !clubId) ||
+      (clubId &&
+        (kind !== "club" || countryCode !== "th" || !validMatchUuid(clubId)))
+    )
+      throw new MatchInputError(
+        "กรุณาตรวจสอบชื่อทีม ประเภททีม ประเทศ และสโมสรไทยลีก",
+      );
+    return { name, nameEn, kind, countryCode, clubId };
+  }
+
+  function score(name: string) {
+    const value = field(name);
+    if (value === null) return null;
+    if (!/^\d{1,2}$/.test(value))
+      throw new MatchInputError("กรุณากรอกสกอร์เป็นจำนวนเต็มตั้งแต่ 0 ถึง 99");
+    return Number(value);
+  }
+
+  const matchDate = field("matchDate") ?? "";
+  const kickoffTime = field("kickoffTime");
+  const date = new Date(`${matchDate}T00:00:00Z`);
+  if (
+    !dateFormat.test(matchDate) ||
+    !Number.isFinite(+date) ||
+    date.toISOString().slice(0, 10) !== matchDate ||
+    matchDate.startsWith("0000")
+  )
+    throw new MatchInputError("กรุณาระบุวันที่แข่งขัน");
+  if (kickoffTime && !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(kickoffTime))
+    throw new MatchInputError("กรุณาตรวจสอบเวลาแข่งขัน");
+
+  const status = field("status") as Status;
+  if (!thaiFootballStatuses.some(([key]) => key === status))
+    throw new MatchInputError("กรุณาเลือกสถานะการแข่งขัน");
+  const competition = field("competition");
+  if (!competition) throw new MatchInputError("กรุณาระบุชื่อรายการแข่งขัน");
+
+  const home = team("home");
+  const away = team("away");
+  if (home.clubId && home.clubId === away.clubId)
+    throw new MatchInputError("กรุณาเลือกคนละทีม");
+
+  const homeScore = score("homeScore");
+  const awayScore = score("awayScore");
+  const homePenalties = score("homePenalties");
+  const awayPenalties = score("awayPenalties");
+  if (status === "finished" && (homeScore === null || awayScore === null))
+    throw new MatchInputError("กรุณาระบุผลการแข่งขันทั้งสองทีม");
+  if (
+    status !== "finished" &&
+    [homeScore, awayScore, homePenalties, awayPenalties].some(
+      (value) => value !== null,
+    )
+  )
+    throw new MatchInputError("กรุณาใช้สถานะจบการแข่งขันเพื่อบันทึกผล");
+  if (
+    (homePenalties !== null || awayPenalties !== null) &&
+    (homePenalties === null ||
+      awayPenalties === null ||
+      homePenalties === awayPenalties)
+  )
+    throw new MatchInputError("กรุณาตรวจสอบผลดวลจุดโทษ");
+
+  const sourceUrl = field("sourceUrl", 2048);
+  if (sourceUrl) {
+    const parsed = URL.parse(sourceUrl);
+    if (
+      !parsed ||
+      !["https:", "http:"].includes(parsed.protocol) ||
+      parsed.username ||
+      parsed.password
+    )
+      throw new MatchInputError(
+        "กรุณาระบุลิงก์แหล่งข้อมูลที่ขึ้นต้นด้วย https:// หรือ http://",
+      );
+  }
+
+  return {
+    matchDate,
+    kickoffTime,
+    status,
+    competition,
+    competitionEn: field("competitionEn"),
+    round: field("round"),
+    roundEn: field("roundEn"),
+    venue: field("venue"),
+    venueEn: field("venueEn"),
+    homeName: home.name,
+    homeNameEn: home.nameEn,
+    homeKind: home.kind,
+    homeCountryCode: home.countryCode,
+    homeClubId: home.clubId,
+    awayName: away.name,
+    awayNameEn: away.nameEn,
+    awayKind: away.kind,
+    awayCountryCode: away.countryCode,
+    awayClubId: away.clubId,
+    homeScore,
+    awayScore,
+    homePenalties,
+    awayPenalties,
+    sourceUrl,
+  };
+}

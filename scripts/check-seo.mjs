@@ -1,7 +1,15 @@
 import assert from "node:assert/strict";
 
 const origin = new URL(process.argv[2] || "http://127.0.0.1:3016").origin;
-const paths = ["/", "/rules", "/help", "/privacy", "/terms", "/fixtures"];
+const paths = [
+  "/",
+  "/rules",
+  "/help",
+  "/privacy",
+  "/terms",
+  "/fixtures",
+  "/thai-football",
+];
 const titles = [];
 for (const path of paths) {
   const response = await fetch(origin + path, {

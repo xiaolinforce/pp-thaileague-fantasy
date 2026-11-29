@@ -42,5 +42,13 @@
   "0027_ownership_heartbeat": {
     "sha256": "34a0f37dbfab4487e2f7bb9d404936b147c71653a5753e775a9d1e8c99a5ba4e",
     "compatibility": "compatible"
+  },
+  "0028_thai_football_matches": {
+    "sha256": "1caf30d4f3f56848f8e7c8b4f954569a8e8a0f5959ac27050fdc34c065145535",
+    "compatibility": "compatible"
+  },
+  "0029_thai_football_aggregate_penalties": {
+    "sha256": "5053a5ec5e24aff890aa70bdc68d70c8341408ecfe55194eff540e1261580233",
+    "compatibility": "compatible"
   }
 }

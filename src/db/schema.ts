@@ -459,6 +459,73 @@ export const clubVisualIdentities = pgTable(
   ],
 );
 
+export const thaiFootballTeamKindEnum = pgEnum("thai_football_team_kind", [
+  "club",
+  "national",
+]);
+
+export const thaiFootballMatches = pgTable(
+  "thai_football_matches",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    matchDate: date("match_date").notNull(),
+    kickoffTime: varchar("kickoff_time", { length: 5 }),
+    status: fixtureStatusEnum("status").notNull().default("scheduled"),
+    competition: text("competition").notNull(),
+    competitionEn: text("competition_en"),
+    round: text("round"),
+    roundEn: text("round_en"),
+    venue: text("venue"),
+    venueEn: text("venue_en"),
+    homeName: text("home_name"),
+    homeNameEn: text("home_name_en"),
+    homeKind: thaiFootballTeamKindEnum("home_kind").notNull(),
+    homeCountryCode: varchar("home_country_code", { length: 6 }).notNull(),
+    homeClubId: uuid("home_club_id").references(() => clubs.id),
+    awayName: text("away_name"),
+    awayNameEn: text("away_name_en"),
+    awayKind: thaiFootballTeamKindEnum("away_kind").notNull(),
+    awayCountryCode: varchar("away_country_code", { length: 6 }).notNull(),
+    awayClubId: uuid("away_club_id").references(() => clubs.id),
+    homeScore: smallint("home_score"),
+    awayScore: smallint("away_score"),
+    homePenalties: smallint("home_penalties"),
+    awayPenalties: smallint("away_penalties"),
+    sourceUrl: text("source_url"),
+    sourceKey: text("source_key"),
+    revision: integer("revision").notNull().default(1),
+    ...timestamps,
+  },
+  (table) => [
+    index("thai_football_matches_date_idx").on(
+      table.matchDate,
+      table.kickoffTime,
+    ),
+    uniqueIndex("thai_football_matches_source_key_unique").on(table.sourceKey),
+    check(
+      "thai_football_matches_home_team_check",
+      sql`num_nonnulls(${table.homeName}, ${table.homeNameEn}, ${table.homeClubId}) > 0
+          and (${table.homeClubId} is null or (${table.homeKind} = 'club' and ${table.homeCountryCode} = 'th'))`,
+    ),
+    check(
+      "thai_football_matches_away_team_check",
+      sql`num_nonnulls(${table.awayName}, ${table.awayNameEn}, ${table.awayClubId}) > 0
+          and (${table.awayClubId} is null or (${table.awayKind} = 'club' and ${table.awayCountryCode} = 'th'))`,
+    ),
+    check(
+      "thai_football_matches_score_check",
+      sql`case when ${table.status} = 'finished' then
+            ${table.homeScore} is not null and ${table.awayScore} is not null
+            and ${table.homeScore} >= 0 and ${table.awayScore} >= 0
+            and (num_nonnulls(${table.homePenalties}, ${table.awayPenalties}) = 0
+              or (num_nonnulls(${table.homePenalties}, ${table.awayPenalties}) = 2
+                and ${table.homePenalties} >= 0 and ${table.awayPenalties} >= 0
+                and ${table.homePenalties} <> ${table.awayPenalties}))
+          else num_nonnulls(${table.homeScore}, ${table.awayScore}, ${table.homePenalties}, ${table.awayPenalties}) = 0 end`,
+    ),
+  ],
+);
+
 export const competitionEntries = pgTable(
   "competition_entries",
   {
