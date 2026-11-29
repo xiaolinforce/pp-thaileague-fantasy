@@ -9854,10 +9854,6 @@ body {
   .drawer-sidebar .manager-avatar {
     display: grid;
   }
-
-  .drawer-sidebar .manager-card {
-    padding: 20px 6px 2px;
-  }
 }
 
 @media (width < 48rem) {
@@ -11361,10 +11357,10 @@ body {
 @media (width < 80rem) {
   .drawer-sidebar .sidebar-bottom > .manager-menu-trigger {
     width: 100%;
-    min-height: 64px;
+    min-height: 48px;
     height: auto;
     justify-content: flex-start;
-    padding: 20px 6px 2px;
+    padding: 6px 14px;
   }
 
   .drawer-sidebar .manager-card-copy {
