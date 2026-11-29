@@ -386,7 +386,12 @@ function SidebarContent({
       {adminAccess && (
         <p className={styles.adminMode}>{translate("ผู้ดูแลระบบ")}</p>
       )}
-      <nav className="side-nav" aria-label={translate("เมนูหลัก")}>
+      <nav
+        className={
+          adminAccess ? `side-nav ${styles.adminNavigation}` : "side-nav"
+        }
+        aria-label={translate("เมนูหลัก")}
+      >
         {(adminAccess ? adminNavigation : navigation).map(
           ({ label, href, icon: Icon }) => {
             const active =

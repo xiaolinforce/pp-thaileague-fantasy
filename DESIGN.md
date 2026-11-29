@@ -338,6 +338,9 @@ The shared sidebar and compact drawer identify Administrator mode. An admin
 using a personal account can return to `/team` from the navigation without
 signing out. An admin using the password entrance sees an Exit admin mode
 action that ends the dedicated session and returns to the password form.
+The admin destination list scrolls vertically within both navigation surfaces.
+The account menu, return-to-player link, and other footer actions stay at the
+bottom while the list scrolls.
 Operational pages use a visible title, task-specific filters, and focused work
 areas. Internal bot counts and labels appear only within authorized admin pages.
 

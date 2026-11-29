@@ -51,6 +51,29 @@
   font-size: 13px;
   margin: 20px 16px -24px;
 }
+
+.adminNavigation {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+}
+
+.adminNavigation > a {
+  flex-shrink: 0;
+}
+
+.adminNavigation > a:focus-visible {
+  outline-color: var(--orange);
+  outline-offset: -3px;
+}
+
+.adminNavigation + :global(.sidebar-bottom) {
+  flex-shrink: 0;
+  padding-block-start: 8px;
+}
+
 .returnToPlayer,
 .adminSignOut {
   display: flex;
