@@ -414,17 +414,9 @@ function MatchRow({ match }: { match: ThaiFootballMatch }) {
           language,
         )
       : null;
-  const penaltiesClass = penaltyLabel ? ` ${styles.resultWithPenalties}` : "";
   const stateContent = (
     <>
-      {penaltyLabel ? (
-        <>
-          <span className={styles.scorePill}>{state.label}</span>
-          <small className={styles.penalties}>{penaltyLabel}</small>
-        </>
-      ) : (
-        state.label
-      )}
+      {state.label}
       {state.liveLabel && (
         <small className={styles.live}>{state.liveLabel}</small>
       )}
@@ -436,7 +428,7 @@ function MatchRow({ match }: { match: ThaiFootballMatch }) {
       <span className={styles.competition}>{competition}</span>
       <span className="fixture-row">
         <span
-          className={`fixture-row-mobile-state${penaltiesClass}`}
+          className="fixture-row-mobile-state"
           aria-label={state.accessibleLabel}
         >
           {stateContent}
@@ -450,7 +442,7 @@ function MatchRow({ match }: { match: ThaiFootballMatch }) {
           className="fixture-club-color fixture-club-color--home"
         />
         <span
-          className={`fixture-match-state${penaltiesClass}`}
+          className="fixture-match-state"
           aria-label={state.accessibleLabel}
         >
           {stateContent}
@@ -463,6 +455,9 @@ function MatchRow({ match }: { match: ThaiFootballMatch }) {
         <span className="fixture-club">
           <strong>{away}</strong>
         </span>
+        {penaltyLabel && (
+          <small className={styles.penalties}>{penaltyLabel}</small>
+        )}
       </span>
     </>
   );
