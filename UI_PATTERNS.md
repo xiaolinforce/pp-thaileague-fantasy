@@ -90,7 +90,9 @@ fixtures stay in their assigned Gameweeks.
 The `/thai-football` calendar reuses the fixture date groups, team rows and
 centered score or kickoff. Its scope is the Bangkok calendar month in
 `?month=YYYY-MM`. The arrows move one month and the central button opens the
-month and year picker. Each row names its competition. Linked Thai League
+month and year picker. Both fields use the shared Select. Year options include
+years with fixtures, the current and following Bangkok calendar years, and
+the selected year. Each row names its competition. Linked Thai League
 clubs use their club colors, other Thai clubs use orange, and foreign clubs
 and national teams use circular country flags. If a shootout decided a match,
 the row shows its shootout score on a separate line below the match score pill.

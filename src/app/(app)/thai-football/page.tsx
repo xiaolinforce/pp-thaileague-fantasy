@@ -1,4 +1,7 @@
-import { getThaiFootballMatches } from "@/data/thai-football";
+import {
+  getThaiFootballMatches,
+  getThaiFootballYears,
+} from "@/data/thai-football";
 import { pageMetadata } from "@/lib/seo-server";
 import {
   currentBangkokMonth,
@@ -14,10 +17,23 @@ export default async function ThaiFootballPage({
   searchParams: Promise<{ month?: string | string[] }>;
 }) {
   const { month: requestedMonth } = await searchParams;
+  const currentMonth = currentBangkokMonth();
   const month = isThaiFootballMonth(requestedMonth)
     ? requestedMonth
-    : currentBangkokMonth();
-  const matches = await getThaiFootballMatches(month);
+    : currentMonth;
+  const [matches, matchYears] = await Promise.all([
+    getThaiFootballMatches(month),
+    getThaiFootballYears(),
+  ]);
+  const currentYear = Number(currentMonth.slice(0, 4));
+  const years = [
+    ...new Set([
+      ...matchYears,
+      Number(month.slice(0, 4)),
+      currentYear,
+      currentYear + 1,
+    ]),
+  ].sort((a, b) => b - a);
 
-  return <ThaiFootballCalendar month={month} matches={matches} />;
+  return <ThaiFootballCalendar month={month} matches={matches} years={years} />;
 }

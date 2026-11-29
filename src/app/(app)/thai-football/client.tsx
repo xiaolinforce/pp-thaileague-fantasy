@@ -11,7 +11,13 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useState, useTransition, type FormEvent, type ReactNode } from "react";
+import {
+  useId,
+  useState,
+  useTransition,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import { AppShell } from "@/components/fantasy/app-shell";
 import { ClubColor } from "@/components/fantasy/club-colors";
 import { useLanguage, type Language } from "@/components/fantasy/i18n";
@@ -24,6 +30,13 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import type { ThaiFootballMatch } from "@/data/thai-football";
 import {
   adjacentThaiFootballMonth,
@@ -120,14 +133,17 @@ function getMatchState(match: ThaiFootballMatch, language: Language) {
 
 function MonthSelector({
   month,
+  years,
   pending,
   onChange,
 }: {
   month: string;
+  years: number[];
   pending: boolean;
   onChange: (month: string) => void;
 }) {
   const { language } = useLanguage();
+  const id = useId();
   const [open, setOpen] = useState(false);
   const [year, monthNumber] = month.split("-").map(Number);
   const yearOffset = language === "th" ? 543 : 0;
@@ -145,7 +161,7 @@ function MonthSelector({
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const selected = toThaiFootballMonth(
-      Number(form.get("year")) - yearOffset,
+      Number(form.get("year")),
       Number(form.get("month")),
     );
     if (!isThaiFootballMonth(selected)) return;
@@ -197,28 +213,44 @@ function MonthSelector({
           <DialogHeader>
             <DialogTitle>{chooseMonth}</DialogTitle>
           </DialogHeader>
-          <form className={styles.monthForm} onSubmit={selectMonth}>
-            <label>
-              {pickText("เดือน", "Month", language)}
-              <select name="month" defaultValue={monthNumber}>
-                {Array.from({ length: 12 }, (_, index) => (
-                  <option key={index} value={index + 1}>
-                    {dates[language].month.format(Date.UTC(2026, index, 1))}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              {pickText("ปี (พ.ศ.)", "Year", language)}
-              <input
-                type="number"
-                name="year"
-                min={1 + yearOffset}
-                max={9999 + yearOffset}
-                defaultValue={year + yearOffset}
-                required
-              />
-            </label>
+          <form key={month} className={styles.monthForm} onSubmit={selectMonth}>
+            <div className={styles.monthField}>
+              <label htmlFor={`${id}-month`}>
+                {pickText("เดือน", "Month", language)}
+              </label>
+              <Select name="month" defaultValue={String(monthNumber)}>
+                <SelectTrigger
+                  id={`${id}-month`}
+                  className={styles.monthSelect}
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent align="start" alignItemWithTrigger={false}>
+                  {Array.from({ length: 12 }, (_, index) => (
+                    <SelectItem key={index} value={String(index + 1)}>
+                      {dates[language].month.format(Date.UTC(2026, index, 1))}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className={styles.monthField}>
+              <label htmlFor={`${id}-year`}>
+                {pickText("ปี (พ.ศ.)", "Year", language)}
+              </label>
+              <Select name="year" defaultValue={String(year)}>
+                <SelectTrigger id={`${id}-year`} className={styles.monthSelect}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent align="start" alignItemWithTrigger={false}>
+                  {years.map((optionYear) => (
+                    <SelectItem key={optionYear} value={String(optionYear)}>
+                      {String(optionYear + yearOffset)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
             <button type="submit" className="primary-button">
               {pickText("ดูโปรแกรม", "View fixtures", language)}
             </button>
@@ -480,9 +512,11 @@ function MatchRow({ match }: { match: ThaiFootballMatch }) {
 export default function ThaiFootballCalendar({
   month,
   matches,
+  years,
 }: {
   month: string;
   matches: ThaiFootballMatch[];
+  years: number[];
 }) {
   const { language } = useLanguage();
   const router = useRouter();
@@ -506,7 +540,12 @@ export default function ThaiFootballCalendar({
         <h1 className="sr-only">
           {pickText("โปรแกรมบอลไทย", "Thai football fixtures", language)}
         </h1>
-        <MonthSelector month={month} pending={pending} onChange={changeMonth} />
+        <MonthSelector
+          month={month}
+          years={years}
+          pending={pending}
+          onChange={changeMonth}
+        />
         <div className="fixtures-layout">
           <section
             className="product-card fixture-list-card"

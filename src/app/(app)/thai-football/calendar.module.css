@@ -44,20 +44,19 @@
   gap: 12px;
 }
 
-.monthForm label {
+.monthField {
   display: grid;
   gap: 4px;
+  min-width: 0;
 }
 
-.monthForm :is(select, input) {
+.monthField .monthSelect {
   min-width: 0;
   width: 100%;
-  min-height: 42px;
-  padding: 8px;
+  min-height: 44px;
+  padding-inline: 12px;
   color: var(--ink);
-  background: white;
-  border: 1px solid var(--line);
-  border-radius: 8px;
+  background: var(--paper);
 }
 
 .monthForm > button {

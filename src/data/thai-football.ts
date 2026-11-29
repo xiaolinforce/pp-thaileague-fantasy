@@ -63,6 +63,15 @@ export async function getThaiLeagueClubOptions() {
     .orderBy(asc(clubs.nameTh));
 }
 
+export async function getThaiFootballYears(): Promise<number[]> {
+  const rows = await db
+    .selectDistinct({
+      year: sql<number>`extract(year from ${thaiFootballMatches.matchDate})::int`,
+    })
+    .from(thaiFootballMatches);
+  return rows.map(({ year }) => year);
+}
+
 export async function getThaiFootballMatches(
   month: string,
 ): Promise<ThaiFootballMatch[]> {
