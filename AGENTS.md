@@ -47,6 +47,12 @@ that own the affected concern:
   prototype boundary, not route-level i18n.
 - Reuse the existing application shell, tokens, UI primitives, responsive
   navigation, focus behavior, and loading/error patterns.
+- For every UI change, check `src/components/ui`, `UI_PATTERNS.md`, and a
+  comparable screen before choosing controls. Use the project's shared
+  components wherever they cover the interaction, including `Select`,
+  `Dialog`, `Button`, and `Input`. Follow the established variant, styling,
+  and accessibility behavior. Use a native or custom control only when the
+  available component cannot meet a specific requirement.
 - Treat `/team` and `/points` as the current design reference implementations.
   Do not treat an `Unreviewed` route in `UI_REVIEW.md` as design precedent, and
   do not copy Team/Points route-specific geometry into a different page
