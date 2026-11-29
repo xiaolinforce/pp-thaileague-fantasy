@@ -1,7 +1,13 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import {
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  useTransition,
+} from "react";
 import { useLanguage } from "@/components/fantasy/i18n";
+import { useNavigationBlocker } from "@/components/fantasy/navigation-blocker";
 import type { getThaiLeagueClubOptions } from "@/data/thai-football";
 import type { thaiFootballMatches } from "@/db/schema";
 import { footballFlagCodes } from "@/lib/football-flags";
@@ -17,32 +23,33 @@ type Match = Omit<
 >;
 type Clubs = Awaited<ReturnType<typeof getThaiLeagueClubOptions>>;
 
-function TeamFields({
-  side,
-  match,
-  teams,
-}: {
-  side: "home" | "away";
-  match: Match | null;
-  teams: Clubs;
-}) {
-  const { language, translate: t } = useLanguage();
-  const [kind, setKind] = useState(match?.[`${side}Kind`] ?? "club");
-  const [countryCode, setCountryCode] = useState(
-    match?.[`${side}CountryCode`] ?? "th",
+const otherCodes: Record<string, [string, string]> = {
+  "gb-eng": ["อังกฤษ", "England"],
+  "gb-nir": ["ไอร์แลนด์เหนือ", "Northern Ireland"],
+  "gb-sct": ["สกอตแลนด์", "Scotland"],
+  "gb-wls": ["เวลส์", "Wales"],
+  xk: ["โคโซโว", "Kosovo"],
+  sh: ["เซนต์เฮเลนา", "Saint Helena"],
+};
+
+const subscribe = () => () => {};
+
+/**
+ * Server and browser ICU data name and sort regions differently, so the full
+ * list renders only after hydration to avoid an option-order mismatch.
+ */
+function useCountries() {
+  const { language } = useLanguage();
+  const hydrated = useSyncExternalStore(
+    subscribe,
+    () => true,
+    () => false,
   );
+  if (!hydrated) return null;
   const region = new Intl.DisplayNames([language === "th" ? "th" : "en"], {
     type: "region",
   });
-  const otherCodes: Record<string, [string, string]> = {
-    "gb-eng": ["อังกฤษ", "England"],
-    "gb-nir": ["ไอร์แลนด์เหนือ", "Northern Ireland"],
-    "gb-sct": ["สกอตแลนด์", "Scotland"],
-    "gb-wls": ["เวลส์", "Wales"],
-    xk: ["โคโซโว", "Kosovo"],
-    sh: ["เซนต์เฮเลนา", "Saint Helena"],
-  };
-  const countries = footballFlagCodes
+  return footballFlagCodes
     .map((code) => ({
       code,
       label:
@@ -51,47 +58,75 @@ function TeamFields({
         code.toUpperCase(),
     }))
     .sort((a, b) => a.label.localeCompare(b.label, language));
+}
+
+function TeamFields({
+  side,
+  match,
+  teams,
+  countries,
+}: {
+  side: "home" | "away";
+  match: Match | null;
+  teams: Clubs;
+  countries: ReturnType<typeof useCountries>;
+}) {
+  const { language, translate: t } = useLanguage();
+  const [kind, setKind] = useState(match?.[`${side}Kind`] ?? "club");
+  const [countryCode, setCountryCode] = useState(
+    match?.[`${side}CountryCode`] ?? "th",
+  );
+  const [clubId, setClubId] = useState(match?.[`${side}ClubId`] ?? "");
+  const thaiClub = kind === "club" && countryCode === "th";
+  const club = thaiClub ? teams.find((item) => item.id === clubId) : undefined;
   return (
-    <fieldset className={styles.fields}>
+    <fieldset className={styles.team}>
       <legend>{t(side === "home" ? "ทีมเหย้า" : "ทีมเยือน")}</legend>
-      <label>
-        {t("ประเภททีม")}
-        <select
-          name={`${side}Kind`}
-          value={kind}
-          onChange={(event) =>
-            setKind(event.target.value === "national" ? "national" : "club")
-          }
-        >
-          <option value="club">{t("สโมสร")}</option>
-          <option value="national">{t("ทีมชาติ")}</option>
-        </select>
-      </label>
-      <label>
-        {t("ประเทศ")}
-        <select
-          name={`${side}CountryCode`}
-          value={countryCode}
-          onChange={(event) => setCountryCode(event.target.value)}
-        >
-          {countries.map(({ code, label }) => (
-            <option key={code} value={code}>
-              {label} ({code.toUpperCase()})
-            </option>
-          ))}
-        </select>
-      </label>
-      {kind === "club" && countryCode === "th" ? (
-        <label className={styles.full}>
-          {t("ลิงก์สโมสรไทยลีกเพื่อใช้สีประจำทีม")}
+      <div className={styles.pair}>
+        <label>
+          {t("ประเภททีม")}
+          <select
+            name={`${side}Kind`}
+            value={kind}
+            onChange={(event) =>
+              setKind(event.target.value === "national" ? "national" : "club")
+            }
+          >
+            <option value="club">{t("สโมสร")}</option>
+            <option value="national">{t("ทีมชาติ")}</option>
+          </select>
+        </label>
+        <label>
+          {t("ประเทศ")}
+          <select
+            name={`${side}CountryCode`}
+            value={countryCode}
+            onChange={(event) => setCountryCode(event.target.value)}
+          >
+            {(countries ?? [{ code: countryCode, label: "" }]).map(
+              ({ code, label }) => (
+                <option key={code} value={code}>
+                  {label
+                    ? `${label} (${code.toUpperCase()})`
+                    : code.toUpperCase()}
+                </option>
+              ),
+            )}
+          </select>
+        </label>
+      </div>
+      {thaiClub ? (
+        <label>
+          {t("สโมสรไทยลีก (ใช้สีประจำทีม)")}
           <select
             name={`${side}ClubId`}
-            defaultValue={match?.[`${side}ClubId`] ?? ""}
+            value={clubId}
+            onChange={(event) => setClubId(event.target.value)}
           >
-            <option value="">{t("ใช้วงกลมสีส้ม")}</option>
-            {teams.map((club) => (
-              <option key={club.id} value={club.id}>
-                {language === "th" ? club.nameTh : club.nameEn}
+            <option value="">{t("ไม่ลิงก์ ใช้วงกลมสีส้ม")}</option>
+            {teams.map((item) => (
+              <option key={item.id} value={item.id}>
+                {language === "th" ? item.nameTh : item.nameEn}
               </option>
             ))}
           </select>
@@ -102,6 +137,7 @@ function TeamFields({
         <input
           name={`${side}Name`}
           defaultValue={match?.[`${side}Name`] ?? ""}
+          placeholder={club?.nameTh}
           maxLength={160}
         />
       </label>
@@ -110,9 +146,15 @@ function TeamFields({
         <input
           name={`${side}NameEn`}
           defaultValue={match?.[`${side}NameEn`] ?? ""}
+          placeholder={club?.nameEn}
           maxLength={160}
         />
       </label>
+      {club ? (
+        <p className={styles.note}>
+          {t("เว้นชื่อว่างไว้เพื่อใช้ชื่อสโมสรที่ลิงก์")}
+        </p>
+      ) : null}
     </fieldset>
   );
 }
@@ -132,27 +174,66 @@ export function MatchEditor({
     match?.status === "time_tbc" ? "scheduled" : (match?.status ?? "scheduled"),
   );
   const [error, setError] = useState("");
+  const [dirty, setDirty] = useState(false);
   const [pending, startTransition] = useTransition();
   const { translate: t } = useLanguage();
+  const { setNavigationBlocked } = useNavigationBlocker();
+  const countries = useCountries();
+
+  useEffect(() => {
+    setNavigationBlocked(dirty || pending);
+    return () => setNavigationBlocked(false);
+  }, [dirty, pending, setNavigationBlocked]);
+  // Stacked layouts put the editor above the list; bring a selected match into view.
+  const selectedId = match?.id;
+  useEffect(() => {
+    if (selectedId && window.matchMedia("(max-width: 1100px)").matches)
+      document.getElementById("match-editor")?.scrollIntoView();
+  }, [selectedId]);
+  useEffect(() => {
+    if (!dirty && !pending) return;
+    const handler = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", handler);
+    return () => window.removeEventListener("beforeunload", handler);
+  }, [dirty, pending]);
+
   const details = [
-    ["competition", "ชื่อรายการแข่งขัน"],
-    ["competitionEn", "ชื่อรายการภาษาอังกฤษ"],
-    ["round", "รอบการแข่งขัน"],
-    ["roundEn", "รอบการแข่งขันภาษาอังกฤษ"],
-    ["venue", "สนาม"],
-    ["venueEn", "สนามภาษาอังกฤษ"],
+    ["competition", "ชื่อรายการแข่งขัน", "ชื่อรายการภาษาอังกฤษ"],
+    ["round", "รอบการแข่งขัน", "รอบการแข่งขันภาษาอังกฤษ"],
+    ["venue", "สนามแข่งขัน", "สนามภาษาอังกฤษ"],
   ] as const;
   const scores = [
-    ["homeScore", "ประตูทีมเหย้า"],
-    ["awayScore", "ประตูทีมเยือน"],
-    ["homePenalties", "จุดโทษทีมเหย้า"],
-    ["awayPenalties", "จุดโทษทีมเยือน"],
+    ["homeScore", "ประตูทีมเหย้า", "awayScore", "ประตูทีมเยือน"],
+    [
+      "homePenalties",
+      "ดวลจุดโทษ ทีมเหย้า",
+      "awayPenalties",
+      "ดวลจุดโทษ ทีมเยือน",
+    ],
   ] as const;
+  const scoreInput = (name: (typeof scores)[number][0 | 2]) => (
+    <input
+      name={name}
+      type="number"
+      inputMode="numeric"
+      min="0"
+      max="99"
+      step="1"
+      defaultValue={match?.[name] ?? ""}
+      required={name.endsWith("Score")}
+    />
+  );
+
   return (
     <form
       className={styles.editor}
+      onChange={() => {
+        setDirty(true);
+        setError("");
+      }}
       onSubmit={(event) => {
         event.preventDefault();
+        if (pending) return;
         setError("");
         const data = new FormData(event.currentTarget);
         startTransition(async () => {
@@ -165,89 +246,152 @@ export function MatchEditor({
         });
       }}
     >
-      <fieldset className={styles.fields} disabled={pending}>
-        <legend>{t("กำหนดการแข่งขัน")}</legend>
-        <label>
-          {t("วันที่แข่งขัน")}
-          <input
-            type="date"
-            name="matchDate"
-            defaultValue={match?.matchDate ?? `${month}-01`}
-            required
-          />
-        </label>
-        <label>
-          {t("เวลาแข่งขัน (เวลาไทย)")}
-          <input
-            type="time"
-            name="kickoffTime"
-            defaultValue={match?.kickoffTime ?? ""}
-          />
-        </label>
-        <label className={styles.full}>
-          {t("สถานะการแข่งขัน")}
-          <select
-            name="status"
-            value={status}
-            onChange={(event) => {
-              const next = thaiFootballStatuses.find(
-                ([value]) => value === event.target.value,
-              );
-              if (next) setStatus(next[0]);
-            }}
-          >
-            {thaiFootballStatuses.map(([value, label]) => (
-              <option key={value} value={value}>
-                {t(label)}
-              </option>
-            ))}
-          </select>
-        </label>
-        {details.map(([name, label]) => (
-          <label key={name}>
-            {t(label)}
-            <input
-              name={name}
-              defaultValue={match?.[name] ?? ""}
-              maxLength={160}
-              required={name === "competition"}
+      <fieldset className={styles.body} disabled={pending}>
+        <section className={styles.section} aria-labelledby={`${id}-teams`}>
+          <h3 id={`${id}-teams`}>{t("ทีมที่แข่งขัน")}</h3>
+          <p className={styles.note}>
+            {t("กรอกชื่อทีมอย่างน้อยหนึ่งภาษา หรือเลือกสโมสรไทยลีก")}
+          </p>
+          <div className={styles.teams}>
+            <TeamFields
+              side="home"
+              match={match}
+              teams={teams}
+              countries={countries}
             />
-          </label>
-        ))}
-        <label className={styles.full}>
-          {t("ลิงก์แหล่งข้อมูล")}
-          <input
-            type="url"
-            name="sourceUrl"
-            defaultValue={match?.sourceUrl ?? ""}
-            maxLength={2048}
-          />
-        </label>
-      </fieldset>
-      <TeamFields side="home" match={match} teams={teams} />
-      <TeamFields side="away" match={match} teams={teams} />
-      <p>{t("กรอกชื่อทีมอย่างน้อยหนึ่งภาษา หรือเลือกสโมสรไทยลีก")}</p>
-      {status === "finished" ? (
-        <fieldset className={styles.fields} disabled={pending}>
-          <legend>{t("ผลการแข่งขัน")}</legend>
-          {scores.map(([name, label]) => (
-            <label key={name}>
-              {t(label)}
+            <TeamFields
+              side="away"
+              match={match}
+              teams={teams}
+              countries={countries}
+            />
+          </div>
+        </section>
+
+        <section className={styles.section} aria-labelledby={`${id}-time`}>
+          <h3 id={`${id}-time`}>{t("วัน เวลา และสถานะ")}</h3>
+          <div className={styles.grid}>
+            <label>
+              {t("วันที่แข่งขัน")}
               <input
-                name={name}
-                type="number"
-                min="0"
-                max="99"
-                step="1"
-                defaultValue={match?.[name] ?? ""}
-                required={name.endsWith("Score")}
+                type="date"
+                name="matchDate"
+                defaultValue={match?.matchDate ?? `${month}-01`}
+                required
               />
             </label>
-          ))}
-        </fieldset>
-      ) : null}
-      {error ? <AdminNotice title={t(error)} tone="danger" /> : null}
-      <AdminActionButton pending={pending}>บันทึกแมตช์</AdminActionButton>
+            <label>
+              {t("เวลาแข่งขัน (เวลาไทย)")}
+              <input
+                type="time"
+                name="kickoffTime"
+                defaultValue={match?.kickoffTime ?? ""}
+                aria-describedby={`${id}-time-note`}
+              />
+              <span id={`${id}-time-note`} className={styles.note}>
+                {t("เว้นว่างหากยังไม่ประกาศเวลา")}
+              </span>
+            </label>
+            <label>
+              {t("สถานะการแข่งขัน")}
+              <select
+                name="status"
+                value={status}
+                onChange={(event) => {
+                  const next = thaiFootballStatuses.find(
+                    ([value]) => value === event.target.value,
+                  );
+                  if (next) setStatus(next[0]);
+                }}
+              >
+                {thaiFootballStatuses.map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {t(label)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        </section>
+
+        {status === "finished" ? (
+          <section
+            className={`${styles.section} ${styles.result}`}
+            aria-labelledby={`${id}-result`}
+          >
+            <h3 id={`${id}-result`}>{t("สกอร์และผลดวลจุดโทษ")}</h3>
+            {scores.map(([home, homeLabel, away, awayLabel], row) => (
+              <div key={home} className={styles.scoreRow}>
+                <label>
+                  {t(homeLabel)}
+                  {scoreInput(home)}
+                </label>
+                <span aria-hidden="true" className={styles.dash}>
+                  –
+                </span>
+                <label>
+                  {t(awayLabel)}
+                  {scoreInput(away)}
+                </label>
+                {row === 1 ? (
+                  <p className={styles.note}>
+                    {t("กรอกเฉพาะแมตช์ที่ตัดสินด้วยการดวลจุดโทษ")}
+                  </p>
+                ) : null}
+              </div>
+            ))}
+          </section>
+        ) : null}
+
+        <section className={styles.section} aria-labelledby={`${id}-details`}>
+          <h3 id={`${id}-details`}>{t("รายการและสนาม")}</h3>
+          <div className={styles.grid}>
+            {details.map(([name, label, labelEn]) => (
+              <div key={name} className={styles.pair}>
+                <label>
+                  {t(label)}
+                  <input
+                    name={name}
+                    defaultValue={match?.[name] ?? ""}
+                    maxLength={160}
+                    required={name === "competition"}
+                  />
+                </label>
+                <label>
+                  {t(labelEn)}
+                  <input
+                    name={`${name}En`}
+                    defaultValue={match?.[`${name}En`] ?? ""}
+                    maxLength={160}
+                  />
+                </label>
+              </div>
+            ))}
+            <label className={styles.full}>
+              {t("ลิงก์แหล่งข้อมูล")}
+              <input
+                type="url"
+                name="sourceUrl"
+                defaultValue={match?.sourceUrl ?? ""}
+                maxLength={2048}
+                placeholder="https://"
+              />
+            </label>
+          </div>
+        </section>
+      </fieldset>
+
+      <div className={styles.footer}>
+        {error ? <AdminNotice title={t(error)} tone="danger" /> : null}
+        <div className={styles.footerActions}>
+          <AdminActionButton pending={pending} pendingLabel="กำลังบันทึก…">
+            {match ? "บันทึกการแก้ไข" : "บันทึกแมตช์"}
+          </AdminActionButton>
+          <span className={styles.note} role="status">
+            {dirty && !pending ? t("มีการแก้ไขที่ยังไม่บันทึก") : ""}
+          </span>
+        </div>
+      </div>
     </form>
   );
 }

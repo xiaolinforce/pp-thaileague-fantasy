@@ -424,6 +424,13 @@ Participant counts link to matching directory filters. Tables retain their
 headers and scroll within an explicitly labelled keyboard-focusable region on
 small screens. Current player data is separate from saved team snapshots.
 
+The Thai football calendar editor uses the same workbench with a wider
+editor column. Month steps and search sit in the filter bar. The list groups
+matches by localized date with kickoff, score and status. The editor orders
+teams, date and status, result, then competition details, and its save bar
+stays pinned while the panel scrolls. Its row and month links respect the
+unsaved-changes guard.
+
 The match operations portal keeps Gameweek and fixture selections in the URL.
 For a provisional Gameweek, the editor loads the latest whole-match import or
 provides a template with roster IDs and blank scores and minutes. Operators

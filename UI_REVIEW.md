@@ -108,6 +108,24 @@ The Reference labels for Team and Points reflect the product owner's accepted
 baseline and their use as the source for `UI_PATTERNS.md`. This documentation
 change does not claim that every state has fresh screenshot evidence.
 
+### 2026-11-29 — Thai football admin workbench
+
+- `/admin/fantasy/thai-football` moved to the shared list-and-editor workbench
+  with month steps, a date-grouped list (kickoff, score, status), and a sticky
+  editor ordered teams → date/status → result → competition details with a
+  pinned save bar.
+- The local password-admin session was checked in Chromium at 1440px Thai and
+  English and at 360px Thai, using seeded November 2026 data. Selecting a row
+  highlighted it and loaded the match. An unsaved edit triggered the
+  leave-page guard when another row was clicked, and leaving discarded the
+  edit. At 360px the document did not overflow, status moved under the
+  fixture, and a selected match scrolled the stacked editor into view.
+- Wrapping the route in `AdminLocalized` fixed untranslated English labels.
+  Deferring the country list until hydration removed a server/browser
+  option-order hydration mismatch.
+- Saves, server errors, revision conflicts and the empty-month state were not
+  exercised; no match data was changed.
+
 ### 2026-11-29 — Thai football calendar
 
 - Chromium verified the seeded calendar in Thai at 1440px and in English at
