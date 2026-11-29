@@ -1,0 +1,140 @@
+.source,
+.example,
+.review,
+.reviewGroup {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+fieldset.source {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.field [role="status"]:empty {
+  display: none;
+}
+
+.source textarea.json,
+.code {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.code {
+  max-height: 250px;
+  overflow: auto;
+  margin: 0;
+  padding: 12px;
+  border-radius: 9px;
+  background: var(--warm);
+}
+
+.example p {
+  margin: 0;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
+
+.review h2 {
+  margin: 0;
+  scroll-margin-top: 88px;
+}
+
+.review .tabs {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  width: fit-content;
+  max-width: 100%;
+  height: auto;
+}
+
+.tabs .tab {
+  min-height: 38px;
+  padding-inline: 10px;
+}
+
+.rows {
+  display: grid;
+  gap: 0;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px 0;
+}
+
+.row + .row {
+  border-top: 1px solid var(--line);
+}
+
+.rowHeading,
+.counts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 12px;
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  color: var(--muted);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.issue {
+  color: var(--red);
+  overflow-wrap: anywhere;
+}
+
+.candidates {
+  overflow-wrap: anywhere;
+}
+
+.candidates ul {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  margin-top: 6px;
+  list-style: none;
+}
+
+.candidates code {
+  display: block;
+}
+
+.changes tbody th {
+  background: transparent;
+}
+
+.changes tbody :is(th, td) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.changes tbody td {
+  min-width: 105px;
+}

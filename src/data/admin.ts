@@ -536,6 +536,31 @@ const auditAllowedFields = new Set([
   "highestPoints",
 ]);
 
+const calendarAuditFields = new Set([
+  "matchDate",
+  "kickoffTime",
+  "competition",
+  "competitionEn",
+  "round",
+  "roundEn",
+  "venue",
+  "venueEn",
+  "homeName",
+  "homeNameEn",
+  "homeKind",
+  "homeCountryCode",
+  "homeClubId",
+  "awayName",
+  "awayNameEn",
+  "awayKind",
+  "awayCountryCode",
+  "awayClubId",
+  "homePenalties",
+  "awayPenalties",
+  "sourceUrl",
+  "sourceKey",
+]);
+
 function auditValue(value: unknown) {
   if (value === null || value === undefined) return null;
   if (typeof value === "object") return JSON.stringify(value);
@@ -550,12 +575,17 @@ function auditValue(value: unknown) {
 function auditChanges(
   before: Record<string, unknown> | null,
   after: Record<string, unknown> | null,
+  entityType: string,
 ) {
   const pick = (value: Record<string, unknown> | null) => {
     const picked: Record<string, string | null> = {};
     for (const [key, raw] of Object.entries(value ?? {})) {
       const name = auditFieldAliases[key] ?? key;
-      if (auditAllowedFields.has(name)) picked[name] = auditValue(raw);
+      if (
+        auditAllowedFields.has(name) ||
+        (entityType === "thai_football_match" && calendarAuditFields.has(name))
+      )
+        picked[name] = auditValue(raw);
     }
     return picked;
   };
@@ -642,7 +672,7 @@ export async function getAdminAudit(params: AdminParams) {
           name?.th || name?.en
             ? { th: name.th ?? name.en ?? "", en: name.en ?? name.th ?? "" }
             : null,
-        changes: auditChanges(row.before, row.after),
+        changes: auditChanges(row.before, row.after, row.entityType),
       };
     }),
     actions: actions.map((row) => row.action),

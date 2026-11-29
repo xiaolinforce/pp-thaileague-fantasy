@@ -9,6 +9,14 @@ separately, including second legs decided on aggregate. Each imported match
 carries its source URL and a stable source key. The admin editor accepts
 free-text competitions and can update the published match and its provenance.
 
+For bulk imports, use a JSON array of match objects. `sourceKey` combines an
+organizer namespace and match ID, such as `thai-league:123`, and identifies a
+match even if the organizer moves its date. Use the existing `matchId` to
+resolve a possible duplicate identified by the preview. Omitted fields in an
+update retain their stored values. Set an optional field to `null` to clear
+it. The team fields accept Thai or English names and an optional
+`clubSlug` to link a Thai League club.
+
 The 2026 development seed covers Thailand's senior men's national team,
 including friendlies, Thai clubs in AFC Champions League Elite, AFC Champions
 League Two, and Shopee Cup, plus all reported Thai League 2, FA Cup, and League

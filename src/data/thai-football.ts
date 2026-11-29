@@ -39,9 +39,11 @@ export type ThaiFootballMatch = {
   sourceUrl: string | null;
 };
 
-export async function getThaiLeagueClubOptions() {
+export async function getThaiLeagueClubOptions(
+  database: Pick<typeof db, "selectDistinct"> = db,
+) {
   // Include all persisted top-flight seasons so cup results retain club colors.
-  return db
+  return database
     .selectDistinct({
       id: clubs.id,
       slug: clubs.slug,

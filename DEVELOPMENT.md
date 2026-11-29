@@ -520,6 +520,12 @@ by month, enter the competition as text, and record a source URL when one is
 available. Publish the compatible calendar migrations through the normal
 production release pipeline. The 2026 seed is development data.
 
+Open **Import matches in bulk** at `/admin/fantasy/thai-football/import` to
+paste JSON or open a UTF-8 JSON file. Use the example in the editor to prepare
+a batch. Review new, changed, and duplicate rows, correct reported issues,
+and confirm the preview. The import is limited to 300 matches and 500 KB per
+batch. Existing match edits made since previewing require a fresh preview.
+
 The calendar seed is in `neondb` on development branch `br-late-block-a1ewumjr`.
 If a local Next.js process uses a QA database override, point a separate test
 process at the seeded database to review the calendar with real matches.

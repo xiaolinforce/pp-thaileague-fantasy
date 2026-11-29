@@ -433,6 +433,12 @@ teams, date and status, result, then competition details, and its save bar
 stays pinned while the panel scrolls. Its row and month links respect the
 unsaved-changes guard.
 
+The Thai football bulk import uses a separate workspace with one JSON input
+for pasted text and uploaded files. The preview shows new matches, updates
+with before-and-after values, duplicates, and issues to correct. Confirming
+the preview saves the batch. Editing the input invalidates the preview and
+failed requests preserve the text.
+
 The match operations portal keeps Gameweek and fixture selections in the URL.
 For a provisional Gameweek, the editor loads the latest whole-match import or
 provides a template with roster IDs and blank scores and minutes. Operators

@@ -80,7 +80,7 @@ the corresponding admin pages with the selected Gameweek and fixture.
 | `/admin/fantasy/optimal-team`  | Best possible legal team from each completed Gameweek's results.                            |
 | `/admin/fantasy/matches`       | Fixture-scoped player statistics and corrections.                                           |
 | `/admin/fantasy/standings`     | Edit, reorder, or fill the Thai League table from finished results, with audit history.     |
-| `/admin/fantasy/thai-football` | Add and edit Thai football matches with audit history.                                      |
+| `/admin/fantasy/thai-football` | Add, edit, and import Thai football matches with audit history.                             |
 | `/admin/fantasy/players`       | Current player search, effective tiers and Thai status.                                     |
 | `/admin/fantasy/audit`         | Paginated administrative operation history.                                                 |
 

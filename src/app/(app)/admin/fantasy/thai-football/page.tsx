@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
-import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { ChevronLeft, ChevronRight, FileUp, Plus } from "lucide-react";
 import { db } from "@/db";
 import { thaiFootballMatches } from "@/db/schema";
 import {
@@ -130,6 +130,13 @@ export default async function AdminThaiFootball({
         >
           ดูหน้าโปรแกรมบอลไทย
         </a>
+        <GuardedLink
+          className={`secondary-button ${local.buttonLink}`}
+          href={`${path}/import?month=${month}`}
+        >
+          <FileUp aria-hidden="true" width={16} height={16} />
+          นำเข้าแมตช์หลายรายการ
+        </GuardedLink>
         <GuardedLink
           className={`primary-button ${local.buttonLink}`}
           href={`${listUrl}#match-editor`}

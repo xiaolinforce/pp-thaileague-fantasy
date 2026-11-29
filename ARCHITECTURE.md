@@ -91,6 +91,9 @@ existing visual identity. Match records have no Fantasy scoring relationship.
 `/admin/fantasy/thai-football` uses the existing admin role in each environment.
 Its Server Action validates match fields and linked clubs, checks the edit
 revision, and saves the match and its audit entry in one transaction.
+The bulk import at `/admin/fantasy/thai-football/import` plans changes from
+JSON using the same field validation. Confirmation checks the plan against
+current calendar records and commits the match and audit writes together.
 
 Deadline-reminder presentation remains separate from delivery. Templates under
 `src/emails` receive explicit values and perform no database/provider access.

@@ -108,6 +108,18 @@ The Reference labels for Team and Points reflect the product owner's accepted
 baseline and their use as the source for `UI_PATTERNS.md`. This documentation
 change does not claim that every state has fresh screenshot evidence.
 
+### 2026-11-30 — Thai football bulk import
+
+- On the localhost QA database, Chromium accepted a UTF-8 JSON file and showed
+  one new match, one kickoff update with before-and-after values, and one
+  duplicate. The confirmation dialog showed the same counts and cancellation
+  returned to the review.
+- Malformed pasted JSON showed a validation error. A typed field error
+  identified its JSON field and disabled confirmation. The English review
+  fit a 360px viewport.
+- A rollback-only database transaction verified new and updated matches,
+  duplicate skipping, audit entries, and rejection of a stale preview.
+
 ### 2026-11-29 — Thai football admin workbench
 
 - `/admin/fantasy/thai-football` moved to the shared list-and-editor workbench
