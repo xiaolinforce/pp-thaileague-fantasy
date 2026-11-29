@@ -456,7 +456,7 @@ function MatchRow({ match }: { match: ThaiFootballMatch }) {
           <strong>{away}</strong>
         </span>
         {penaltyLabel && (
-          <small className={styles.penalties}>{penaltyLabel}</small>
+          <span className={styles.penalties}>{penaltyLabel}</span>
         )}
       </span>
     </>
