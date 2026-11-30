@@ -167,8 +167,7 @@ const translations: Record<string, string> = {
   "เติมนักเตะให้ครบ 15 คนก่อน": "Complete your 15-player squad first",
   "เติมนักเตะให้ครบ 15 คนก่อนบันทึกทีม":
     "Complete your 15-player squad before saving",
-  "เกิดข้อผิดพลาด โปรด Refresh หน้านี้":
-    "An error occurred. Please refresh this page.",
+  "เกิดข้อผิดพลาด กรุณาโหลดหน้าใหม่": "Error. Refresh this page.",
   "คุณเลือกผู้เล่นจากสโมสร {club} เกิน {count} คน":
     "You have selected more than {count} players from {club}",
   สโมสรนี้: "this club",
@@ -347,7 +346,7 @@ const translations: Record<string, string> = {
   ไทย: "Thai",
   เรียงลำดับ: "Sort players",
   ตัวช่วยพิเศษ: "Chips",
-  แสดงใต้ชื่อนักเตะ: "Show below player names",
+  แสดงใต้ชื่อนักเตะ: "Below player names",
   สโมสรนักเตะ: "Player club",
   "คู่แข่งใน GW นี้": "GW opponents",
   "โปรแกรมใน GW นี้": "Fixtures in this GW",
@@ -414,11 +413,8 @@ const translations: Record<string, string> = {
   ฟรี: "Free",
   ซื้อขายตัวอิสระ: "Wildcard",
   เปลี่ยนฟรีได้อีก: "Free transfers",
-  เปลี่ยนฟรีคงเหลือ: "Free transfers remaining",
-  เปลี่ยนเกิน: "Transfers over limit",
   "-{points} คะแนน": "-{points} points",
-  คุณใช้โควต้าเปลี่ยนฟรีเกินจึงทำให้คะแนนติดลบ:
-    "You have exceeded the free transfer quota, so your score is now negative",
+  เปลี่ยนเกินสิทธิ์ฟรีจะถูกหักคะแนน: "Extra transfers cost points.",
   "เปลี่ยนนักเตะเกินโควต้าติดลบได้สูงสุด {count} คน (-{points} คะแนน)":
     "You can make at most {count} transfers beyond the free allowance (-{points} points)",
   "เปลี่ยนนักเตะเกินโควต้าติดลบได้สูงสุด 3 คน (-12 คะแนน)":
@@ -689,7 +685,7 @@ const translations: Record<string, string> = {
     "Share this code or link with a signed-in member",
   คัดลอกรหัส: "Copy code",
   คัดลอกลิงก์: "Copy link",
-  สร้างรหัสใหม่: "Generate new code",
+  สร้างรหัสใหม่: "New code",
   สร้างรหัสเชิญใหม่: "Generate a new invite code",
   "รหัสเดิมจะใช้เข้าร่วมลีกไม่ได้ทันที สมาชิกที่อยู่ในลีกแล้วจะไม่ถูกนำออก":
     "The old code will stop working immediately. Members already in the league will remain.",

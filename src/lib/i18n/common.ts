@@ -56,5 +56,9 @@ export const commonMessages = {
   mainNavigation: { th: "เมนูหลัก", en: "Main navigation" },
   thaiLeagueFixturesNav: { th: "โปรแกรมไทยลีก", en: "T1 Fixtures" },
   thaiFootballFixturesNav: { th: "โปรแกรมบอลไทย", en: "Thai Fixtures" },
+  teamFreeTransfers: { th: "เปลี่ยนฟรีคงเหลือ", en: "Free transfers" },
+  teamTransferHit: { th: "หักคะแนน", en: "Transfer hit" },
+  teamFixtureDatePending: { th: "รอยืนยันวัน", en: "Date TBC" },
+  teamFixturePostponed: { th: "เลื่อนแข่ง", en: "Postponed" },
 } as const;
 export type CommonMessageKey = keyof typeof commonMessages;

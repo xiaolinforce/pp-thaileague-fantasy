@@ -117,6 +117,7 @@ import {
   MobilePlayerActions,
   type MobilePlayerSelection,
 } from "./mobile-player-actions";
+import styles from "./team.module.css";
 
 const rows = ["GK", "DEF", "MID", "FWD"] as const;
 const fantasyPositions: Record<
@@ -197,7 +198,7 @@ function PlayerFixtureCards({
   clubId: string;
   showDate?: boolean;
 }) {
-  const { language, translate } = useLanguage();
+  const { language, message } = useLanguage();
   return (
     <div
       className={`player-match-strip${showDate ? " player-match-strip--gameweek" : ""}`}
@@ -233,12 +234,12 @@ function PlayerFixtureCards({
                         timeZone: "Asia/Bangkok",
                       },
                     ).format(new Date(fixture.kickoffAt))
-                  : translate("วันแข่งขันรอยืนยัน")}
+                  : message("teamFixtureDatePending")}
               </span>
             )}
             {fixture.status === "postponed" && (
               <span className="player-match-date">
-                {translate("เลื่อนการแข่งขัน")}
+                {message("teamFixturePostponed")}
               </span>
             )}
           </article>
@@ -465,7 +466,7 @@ function formatClientViolation(
     case "squad_size":
     case "position_quota":
     case "unknown_tier":
-      return translate("เกิดข้อผิดพลาด โปรด Refresh หน้านี้");
+      return translate("เกิดข้อผิดพลาด กรุณาโหลดหน้าใหม่");
     case "unavailable_player":
       return translate(
         "นักเตะบางคนไม่พร้อมให้เลือกแล้ว กรุณาเปลี่ยนออกก่อนบันทึกทีม",
@@ -831,7 +832,7 @@ export default function TeamClient({
   fantasy: FantasyState;
   deadlineLabels: Record<Language, string>;
 }) {
-  const { language, translate } = useLanguage();
+  const { language, message, translate } = useLanguage();
   const { setNavigationBlocked } = useNavigationBlocker();
   const [selected, setSelected] = useState<CompetitionPlayerView | null>(null);
   const [mobileSelection, setMobileSelection] =
@@ -1308,7 +1309,7 @@ export default function TeamClient({
   const hasClientValidationErrors = clientValidationMessages.length > 0;
   const transferWarningMessage = useMemo(() => {
     if (!transferUsage || transferUsage.transferPoints <= 0) return null;
-    return translate("คุณใช้โควต้าเปลี่ยนฟรีเกินจึงทำให้คะแนนติดลบ");
+    return translate("เปลี่ยนเกินสิทธิ์ฟรีจะถูกหักคะแนน");
   }, [transferUsage, translate]);
   const draftSelectionMembers = useMemo(
     () =>
@@ -1798,9 +1799,11 @@ export default function TeamClient({
               <div className="compact-transfer-stats">
                 <div>
                   <span>
-                    {isOverFreeTransferLimit
-                      ? translate("เปลี่ยนเกิน")
-                      : translate("เปลี่ยนฟรีคงเหลือ")}
+                    {message(
+                      isOverFreeTransferLimit
+                        ? "teamTransferHit"
+                        : "teamFreeTransfers",
+                    )}
                   </span>
                   <strong
                     className={
@@ -1933,7 +1936,7 @@ export default function TeamClient({
                 </AccordionItem>
               </Accordion>
             </section>
-            <div className="squad-display-control">
+            <div className={`squad-display-control ${styles.displayControl}`}>
               <span id="squad-secondary-display-label">
                 {translate("แสดงใต้ชื่อนักเตะ")}
               </span>

@@ -187,6 +187,8 @@ proven behaviors unless a deliberate product decision replaces them:
   past their original position. Each compact workspace remembers its own
   document scroll position so returning to a previously visited tab restores
   the manager's place.
+- Place the label above the squad's player-name display selector below 24rem
+  so both languages have the full width available.
 - A new team presents 15 visible position-locked vacancies. An untouched empty
   draft does not trigger an unsaved-change warning; a partial squad stays local
   and cannot be saved.

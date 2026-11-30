@@ -208,7 +208,7 @@ export default function TransfersClient({
   position: string;
   onPositionChange: (position: string) => void;
 }) {
-  const { language, translate } = useLanguage();
+  const { language, message, translate } = useLanguage();
   const filterGroupId = useId();
   const [query, setQuery] = useState("");
   const [clubId, setClubId] = useState("all");
@@ -698,9 +698,11 @@ export default function TransfersClient({
           <div className="compact-transfer-stats">
             <div>
               <span>
-                {isOverFreeTransferLimit
-                  ? translate("เปลี่ยนเกิน")
-                  : translate("เปลี่ยนฟรีคงเหลือ")}
+                {message(
+                  isOverFreeTransferLimit
+                    ? "teamTransferHit"
+                    : "teamFreeTransfers",
+                )}
               </span>
               <strong
                 className={

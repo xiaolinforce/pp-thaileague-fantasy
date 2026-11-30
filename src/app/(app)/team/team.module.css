@@ -1,0 +1,12 @@
+@media (width < 24rem) {
+  .displayControl:global(.squad-display-control) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  .displayControl:global(.squad-display-control) [data-slot="select-trigger"] {
+    min-width: 0;
+    width: 100%;
+  }
+}
