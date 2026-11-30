@@ -14,10 +14,6 @@
     {
       "path": "/api/cron/fantasy-ownership",
       "schedule": "43 19 * * *"
-    },
-    {
-      "path": "/api/cron/fantasy-ownership-watchdog",
-      "schedule": "0 21 * * *"
     }
   ]
 }

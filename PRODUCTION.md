@@ -735,25 +735,17 @@ saves and restores normally maintain those rows transactionally; this daily run
 repairs drift. After reconciliation and cache invalidation succeed, it stores
 the completion time in `cron_heartbeats`, including when no Gameweek is open.
 
-Vercel Cron calls `GET /api/cron/fantasy-ownership-watchdog` once a day during
-the 04:00–04:59 Bangkok window with `CRON_SECRET`. The `Fantasy ownership
-heartbeat` workflow on `main` independently schedules
-`POST /api/health/ownership` for 04:17 Bangkok with `READINESS_SECRET`.
-GitHub schedules can be delayed, so Vercel provides a second way to run
-the check near its due time. After 04:00, if no success has been recorded
-since 02:00, either probe returns HTTP 503 and emits a Sentry error with
-`area=ownership_heartbeat`. Events from both probes group into the same issue
-for that missed day. The first partial day after migration `0027` is allowed
-for installation. `auth-maintenance` uses the single Sentry Cron Monitor
-slot. The [heartbeat alert in Sentry](https://itsmepp.sentry.io/monitors/alerts/6411865/)
-emails the owner on new or regressed issues with the heartbeat tag in Production.
+The scheduler cutover adds `POST /api/cron/fantasy-ownership` with the
+Production-only `OWNERSHIP_CRON_SECRET`. In cron-job.org, configure the
+Production URL, POST, an Authorization bearer header, and the schedule
+`43 2,8,14,20 * * *` in `Asia/Bangkok`. Job execution failures return HTTP
+500 and send a Sentry exception tagged `job=fantasy-ownership`.
 
-After deployment, dispatch the workflow on `main` to verify the probe and
-check the next daily result for `okay`. Confirm the new Vercel schedule is
-listed after promotion and verify its response in the next 04:00 window.
-For `missed`, inspect the reconciliation job's recent Vercel logs before
-rerunning it. For `check_failed`, inspect the heartbeat table and the Sentry
-exception. Check each scheduler's history if an invocation is late or missing.
+Keep the existing Vercel ownership GET and GitHub heartbeat workflow during
+cutover. Verify an authenticated POST from cron-job.org returns HTTP 200
+and confirm the Vercel log contains `fantasy_ownership_refreshed` with method
+`POST`. Then remove the Vercel ownership schedule, legacy GET, and GitHub
+ownership heartbeat together.
 
 ## Monitoring cadence
 

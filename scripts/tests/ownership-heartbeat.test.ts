@@ -9,8 +9,6 @@ process.env.CRON_SECRET = "maintenance-test-only";
 
 test("ownership heartbeat checks the due Bangkok round and reports a missed run", async (t) => {
   const { POST } = await import("../../src/app/api/health/ownership/route.ts");
-  const { GET } =
-    await import("../../src/app/api/cron/fantasy-ownership-watchdog/route.ts");
   const originalFetch = neonConfig.fetchFunction;
   const events: Array<{ message?: string; fingerprint?: string[] }> = [];
   Sentry.init({
@@ -50,24 +48,16 @@ test("ownership heartbeat checks the due Bangkok round and reports a missed run"
         headers: { authorization: `Bearer ${token}` },
       }),
     );
-  const cronCheck = (token = "maintenance-test-only") =>
-    GET(
-      new Request("http://localhost/api/cron/fantasy-ownership-watchdog", {
-        headers: { authorization: `Bearer ${token}` },
-      }),
-    );
 
   assert.equal((await check("maintenance-test-only")).status, 401);
-  assert.equal((await cronCheck("heartbeat-test-only")).status, 401);
   t.mock.timers.setTime(new Date("2026-11-26T20:59:59Z").getTime());
   assert.deepEqual(await (await check()).json(), { status: "pending" });
-  assert.deepEqual(await (await cronCheck()).json(), { status: "pending" });
   assert.equal(queries, 0);
 
   t.mock.timers.setTime(new Date("2026-11-26T21:00:00Z").getTime());
-  assert.deepEqual(await (await cronCheck()).json(), { status: "okay" });
+  assert.deepEqual(await (await check()).json(), { status: "okay" });
   lastSuccess = "2026-11-26 18:59:59+00";
-  const missed = await cronCheck();
+  const missed = await check();
   assert.equal(missed.status, 503);
   assert.equal(missed.headers.get("cache-control"), "no-store");
   assert.deepEqual(await missed.json(), { status: "missed" });
@@ -76,11 +66,6 @@ test("ownership heartbeat checks the due Bangkok round and reports a missed run"
     "fantasy-ownership-heartbeat",
     "2026-11-27",
   ]);
-
-  t.mock.timers.setTime(now.getTime());
-  assert.deepEqual(await (await check()).json(), { status: "missed" });
-  assert.equal(events[1]?.message, events[0]?.message);
-  assert.deepEqual(events[1]?.fingerprint, events[0]?.fingerprint);
 
   lastSuccess = null;
   installed = "2026-11-26 20:33:00+00";
