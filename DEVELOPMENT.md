@@ -197,11 +197,15 @@ ownership only for the open Gameweek. Normal selection saves and restores
 update the affected rows transactionally. Only a successful cron run updates
 the heartbeat, including a successful run with zero open Gameweeks.
 
-GitHub Actions checks `POST /api/health/ownership` separately at 04:17
-Bangkok time with `READINESS_SECRET`. `test:readiness` covers authorization,
-successful and missing heartbeats, and the migration grace window. The probe
-sends a Sentry error when overdue and returns 503 to the workflow. It requires
-no additional Cron Monitor slot.
+Vercel Cron calls `GET /api/cron/fantasy-ownership-watchdog` during the 04:00
+Bangkok hour with `CRON_SECRET`. GitHub Actions independently schedules
+`POST /api/health/ownership` for 04:17 Bangkok with `READINESS_SECRET`, so a
+delay or missed invocation in one scheduler leaves the other available.
+Both routes use the same check and return 503 with a Sentry error when a
+heartbeat is overdue. Events from both routes group by missed day and use
+the existing error alert. `test:readiness` covers the separate credentials,
+the 04:00 cutoff, a successful and missing heartbeat, and the installation
+grace period.
 
 Database commands use a small Windows Node user-info compatibility shim. Keep
 the wrapper in package scripts unless the underlying Windows issue is confirmed

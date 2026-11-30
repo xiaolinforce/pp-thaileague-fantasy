@@ -166,10 +166,11 @@ HTTP bodies, database values, user details, and local variables are disabled at
 the SDK boundary. Vercel Runtime Logs remain the short-term raw operational log
 source, while Sentry owns longer-lived error correlation, releases, source maps,
 the daily auth-maintenance check-in, and public uptime monitoring.
-The ownership cron records successful completion in Neon. A separate GitHub
-Actions schedule probes the timestamp after the Vercel execution window and
-reports a missed run as a Sentry error. Ordinary squad writes do not record
-this heartbeat.
+The ownership cron records successful completion in Neon. Vercel runs
+`/api/cron/fantasy-ownership-watchdog` after the reconciliation window, and
+GitHub Actions calls `/api/health/ownership` independently. Both routes report
+missed runs to the same Sentry issue for that day. Ordinary squad writes do
+not record this heartbeat.
 
 Shared Sentry hooks under `src/lib/observability/sentry.ts` also scrub exception
 messages, breadcrumbs, structured logs, and transaction events. In particular,
