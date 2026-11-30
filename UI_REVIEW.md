@@ -108,6 +108,25 @@ The Reference labels for Team and Points reflect the product owner's accepted
 baseline and their use as the source for `UI_PATTERNS.md`. This documentation
 change does not claim that every state has fresh screenshot evidence.
 
+### 2026-11-30 — Thai and English line wrapping
+
+- Local Chrome at 360px and 1280px confirmed that the Team transfer deduction
+  label, warning, and player-name display label fit on one line in both
+  languages. The display selector stacks under its label on narrow screens.
+- The signed-out Home and Team sign-in choices and legal link labels fit on
+  one line each at 360px in both languages. The unsubscribe confirmation
+  retains its explicit Thai and English copy regardless of interface language.
+- At 360px and 1280px, the checked Rules table labels and Privacy and Terms
+  contents links fit in both languages without document overflow. Scoring
+  qualifications stay visible beside the table.
+- At 360px, the four previously wrapping English Thai-football club names each
+  fit on one line in the calendar. Desktop rows and the match dialog preserve
+  full names. Long fallback names may still wrap to keep them readable.
+- The separate Guest upgrade, completed OTP, valid unsubscribe submission,
+  private-league invite rotation, and alternate transfer or postponed-game
+  states had no fresh rendered evidence in this pass. No account or game
+  data was changed for verification.
+
 ### 2026-11-30 — Thai football bulk import
 
 - On the localhost QA database, Chromium accepted a UTF-8 JSON file and showed

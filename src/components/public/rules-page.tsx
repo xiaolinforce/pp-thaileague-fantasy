@@ -19,7 +19,7 @@ export default function RulesPage() {
           "ทดลองเล่นแบบผู้เยี่ยมชม (Guest) หรือเข้าสู่ระบบด้วยอีเมลหรือ Google บัญชี Guest ผูกกับอุปกรณ์ปัจจุบัน สมัครสมาชิกเพื่อตั้งชื่อทีมและกลับมาเล่นบนอุปกรณ์อื่นได้",
         ],
         [
-          "เลือกนักเตะและจัดทีม",
+          "จัดตัวผู้เล่น",
           `เลือกนักเตะ ${rules.squadSize} คน จัดตัวจริง 11 คน กัปตัน รองกัปตัน และลำดับตัวสำรอง โดยทำตามข้อจำกัดที่แสดงในหน้าจัดทีม`,
         ],
         [
@@ -33,7 +33,7 @@ export default function RulesPage() {
           "Try playing as a guest or sign in with email or Google. Guest access is tied to the current device; upgrade to a member account to name your team and return on another device.",
         ],
         [
-          "Pick players and set your lineup",
+          "Pick your lineup",
           `Select ${rules.squadSize} players, then choose your starting eleven, captain, vice-captain and bench order. Follow the limits shown in the squad builder.`,
         ],
         [
@@ -66,7 +66,7 @@ export default function RulesPage() {
               </a>
               {sections.map((section) => (
                 <a href={`#${section.id}`} key={section.id}>
-                  {section.title}
+                  {section.tocLabel ?? section.title}
                 </a>
               ))}
             </div>

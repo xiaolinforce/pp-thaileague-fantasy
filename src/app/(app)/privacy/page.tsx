@@ -10,6 +10,7 @@ export const generateMetadata = () => pageMetadata("/privacy");
 const sections: LegalSection[] = [
   {
     id: "analytics",
+    tocLabel: { th: "การวิเคราะห์", en: "Analytics" },
     title: {
       th: "การวิเคราะห์การใช้งานที่คุณเลือกได้",
       en: "Optional usage analytics",
@@ -27,6 +28,7 @@ const sections: LegalSection[] = [
   },
   {
     id: "controller",
+    tocLabel: { th: "ผู้ควบคุมข้อมูล", en: "Data controller" },
     title: {
       th: "ผู้ให้บริการและผู้ควบคุมข้อมูล",
       en: "Service operator and data controller",
@@ -74,6 +76,7 @@ const sections: LegalSection[] = [
   },
   {
     id: "purposes",
+    tocLabel: { th: "การใช้ข้อมูล", en: "Use of data" },
     title: { th: "เหตุผลที่ใช้ข้อมูล", en: "Why we use data" },
     bullets: [
       {
@@ -100,6 +103,7 @@ const sections: LegalSection[] = [
   },
   {
     id: "public-data",
+    tocLabel: { th: "ข้อมูลที่เปิดเผย", en: "Shared data" },
     title: {
       th: "ข้อมูลที่ผู้อื่นอาจเห็น",
       en: "Information visible to others",
@@ -127,6 +131,7 @@ const sections: LegalSection[] = [
   },
   {
     id: "retention",
+    tocLabel: { th: "การเก็บและลบ", en: "Data retention" },
     title: { th: "ระยะเวลาเก็บและการลบ", en: "Retention and deletion" },
     paragraphs: [
       {
@@ -141,6 +146,7 @@ const sections: LegalSection[] = [
   },
   {
     id: "cookies-security",
+    tocLabel: { th: "คุกกี้และความปลอดภัย", en: "Cookies & security" },
     title: {
       th: "คุกกี้ อุปกรณ์ และความปลอดภัย",
       en: "Cookies, devices, and security",
@@ -158,6 +164,7 @@ const sections: LegalSection[] = [
   },
   {
     id: "changes-contact",
+    tocLabel: { th: "อัปเดตและติดต่อ", en: "Updates & contact" },
     title: { th: "การเปลี่ยนแปลงและการติดต่อ", en: "Changes and contact" },
     paragraphs: [
       {

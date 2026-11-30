@@ -10,6 +10,7 @@ export const generateMetadata = () => pageMetadata("/terms");
 const sections: LegalSection[] = [
   {
     id: "acceptance",
+    tocLabel: { th: "การยอมรับ", en: "Acceptance" },
     title: { th: "การยอมรับข้อกำหนด", en: "Acceptance of these terms" },
     paragraphs: [
       {
@@ -24,6 +25,7 @@ const sections: LegalSection[] = [
   },
   {
     id: "accounts",
+    tocLabel: { th: "บัญชีผู้ใช้", en: "Accounts" },
     title: { th: "บัญชีและคุณสมบัติผู้ใช้", en: "Accounts and eligibility" },
     bullets: [
       {
@@ -42,6 +44,7 @@ const sections: LegalSection[] = [
   },
   {
     id: "gameplay",
+    tocLabel: { th: "กติกาเกม", en: "Game rules" },
     title: {
       th: "กติกา คะแนน และเส้นตาย",
       en: "Rules, scoring, and deadlines",
@@ -59,6 +62,7 @@ const sections: LegalSection[] = [
   },
   {
     id: "fair-play",
+    tocLabel: { th: "ความเป็นธรรม", en: "Fair play" },
     title: { th: "การเล่นอย่างเป็นธรรม", en: "Fair play" },
     bullets: [
       {
@@ -77,6 +81,7 @@ const sections: LegalSection[] = [
   },
   {
     id: "money",
+    tocLabel: { th: "การพนันและเงินรางวัล", en: "Gambling & prizes" },
     title: {
       th: "ไม่มีการพนันหรือเงินรางวัล",
       en: "No gambling or cash prizes",
@@ -90,6 +95,7 @@ const sections: LegalSection[] = [
   },
   {
     id: "content",
+    tocLabel: { th: "เนื้อหาและลิขสิทธิ์", en: "Content & rights" },
     title: {
       th: "ข้อมูล เนื้อหา และทรัพย์สินทางปัญญา",
       en: "Data, content, and intellectual property",
@@ -107,6 +113,7 @@ const sections: LegalSection[] = [
   },
   {
     id: "availability",
+    tocLabel: { th: "การให้บริการ", en: "Availability" },
     title: {
       th: "ความพร้อมใช้งานและการเปลี่ยนแปลง",
       en: "Availability and changes",
@@ -134,6 +141,7 @@ const sections: LegalSection[] = [
   },
   {
     id: "law-changes",
+    tocLabel: { th: "กฎหมายและการติดต่อ", en: "Law & contact" },
     title: {
       th: "กฎหมาย การเปลี่ยนแปลง และการติดต่อ",
       en: "Law, changes, and contact",

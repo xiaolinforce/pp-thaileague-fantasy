@@ -12,6 +12,7 @@ export type FantasyRuleTable = {
 export type FantasyRuleSection = {
   id: string;
   title: string;
+  tocLabel?: string;
   summary: string;
   points: string[];
   table?: FantasyRuleTable;
@@ -106,10 +107,7 @@ export function buildFantasyRuleSections(
           "จำนวนสูงสุดเมื่อนับระดับรวมกัน",
           "Cumulative player limits",
         ),
-        headings: [
-          copy("ระดับที่นับรวม", "Levels counted together"),
-          copy("ไม่เกิน (คน)", "Maximum players"),
-        ],
+        headings: [copy("ระดับ", "Levels"), copy("สูงสุด (คน)", "Max players")],
         rows: tiers.map((tier) => ({
           id: `tier-${tier.level}`,
           label: copy(
@@ -141,6 +139,7 @@ export function buildFantasyRuleSections(
     {
       id: "lineup",
       title: copy("ตัวจริง ตัวสำรอง และกัปตัน", "Lineup, bench and captain"),
+      tocLabel: copy("ตัวจริงและกัปตัน", "Lineup & captain"),
       summary: copy(
         "ปกติคิดคะแนนจากตัวจริง 11 คน รวมคะแนนเพิ่มจากกัปตัน แล้วหักคะแนนการเปลี่ยนนักเตะ",
         "Normally, your total is the starting eleven's points plus the captain bonus, minus transfer deductions.",
@@ -250,38 +249,32 @@ export function buildFantasyRuleSections(
         rows: [
           {
             id: "no-appearance",
-            label: copy(
-              "ไม่ได้ลงสนาม (เฉพาะคะแนนลงเล่น)",
-              "No appearance (appearance points only)",
-            ),
+            label: copy("ไม่ได้ลงสนาม", "No appearance"),
             values: allPositions(0),
           },
           {
             id: "short-appearance",
-            label: copy("ลงเล่นไม่ถึง 60 นาที", "Play fewer than 60 minutes"),
+            label: copy("เล่นไม่ถึง 60 นาที", "Played <60 min"),
             values: allPositions(1),
           },
           {
             id: "full-appearance",
-            label: copy("ลงเล่นตั้งแต่ 60 นาที", "Play 60 minutes or more"),
+            label: copy("เล่น 60 นาทีขึ้นไป", "Played 60+ min"),
             values: allPositions(2),
           },
           {
             id: "goal",
-            label: copy("ยิงประตูได้ (ต่อประตู)", "Goal scored (each)"),
+            label: copy("ยิงประตู", "Goal scored"),
             values: positions.map((position) => GOAL_POINTS[position]),
           },
           {
             id: "assist",
-            label: copy("แอสซิสต์ (ต่อครั้ง)", "Assist (each)"),
+            label: copy("แอสซิสต์", "Assist"),
             values: allPositions(3),
           },
           {
             id: "clean-sheet",
-            label: copy(
-              "ไม่เสียประตูขณะอยู่ในสนาม และเล่นตั้งแต่ 60 นาที",
-              "No goals conceded while playing, with 60+ minutes",
-            ),
+            label: copy("คลีนชีต", "Clean sheet"),
             values: positions.map((position) => CLEAN_SHEET_POINTS[position]),
           },
           {
@@ -291,40 +284,49 @@ export function buildFantasyRuleSections(
           },
           {
             id: "penalty-save",
-            label: copy("เซฟจุดโทษ (ต่อครั้ง)", "Penalty saved (each)"),
+            label: copy("เซฟจุดโทษ", "Penalty saved"),
             values: allPositions(5),
           },
           {
             id: "penalty-miss",
-            label: copy("ยิงจุดโทษไม่เข้า (ต่อครั้ง)", "Penalty missed (each)"),
+            label: copy("พลาดจุดโทษ", "Penalty missed"),
             values: allPositions(-2),
           },
           {
             id: "goals-conceded",
-            label: copy(
-              "เสียประตูขณะอยู่ในสนามครบทุก 2 ลูก",
-              "Every 2 goals conceded while playing",
-            ),
+            label: copy("เสียทุก 2 ประตู", "Conceded per 2"),
             values: [-1, -1, 0, 0],
           },
           {
             id: "yellow-card",
-            label: copy("ใบเหลือง (ต่อใบ)", "Yellow card (each)"),
+            label: copy("ใบเหลือง", "Yellow card"),
             values: allPositions(-1),
           },
           {
             id: "red-card",
-            label: copy("ใบแดง (ต่อใบ)", "Red card (each)"),
+            label: copy("ใบแดง", "Red card"),
             values: allPositions(-3),
           },
           {
             id: "own-goal",
-            label: copy("ทำเข้าประตูตัวเอง (ต่อประตู)", "Own goal (each)"),
+            label: copy("ทำเข้าประตูตัวเอง", "Own goal"),
             values: allPositions(-2),
           },
         ],
       },
       points: [
+        copy(
+          "ผู้ที่ไม่ได้ลงสนามได้ 0 คะแนนในส่วนของคะแนนลงเล่น",
+          "A player who does not play earns 0 appearance points.",
+        ),
+        copy(
+          "คลีนชีตต้องลงเล่นอย่างน้อย 60 นาทีโดยไม่เสียประตูขณะอยู่ในสนาม ส่วนคะแนนหักเมื่อเสียครบทุก 2 ประตูนับเฉพาะประตูที่เสียขณะผู้เล่นอยู่ในสนาม",
+          "A clean sheet requires at least 60 minutes of play without conceding while on the pitch. Deductions for every 2 goals conceded count only goals conceded while the player is on the pitch.",
+        ),
+        copy(
+          "ประตูที่ยิงได้ แอสซิสต์ เซฟจุดโทษ พลาดจุดโทษ ใบเหลือง ใบแดง และประตูที่ทำเข้าประตูตัวเอง คิดคะแนนแยกเป็นรายเหตุการณ์",
+          "Goals scored, assists, penalties saved or missed, yellow and red cards, and own goals are scored per event.",
+        ),
         copy(
           "ผู้ที่ได้ลงสนามนับอย่างน้อย 1 นาทีในเกม รวมถึงตัวสำรองช่วงทดเวลา จึงได้คะแนนลงเล่น 1 คะแนน แม้อยู่ในสนามไม่ถึงหนึ่งนาทีจริง",
           "Any confirmed appearance counts as at least one Fantasy minute, including stoppage-time substitutes, and earns 1 appearance point even if the actual time was under a minute.",
@@ -345,6 +347,7 @@ export function buildFantasyRuleSections(
         "ผลคะแนน แมตช์ตกค้าง และอันดับ",
         "Results, postponed matches and rankings",
       ),
+      tocLabel: copy("ผลคะแนนและอันดับ", "Results & rankings"),
       summary: copy(
         "คะแนนและอันดับอาจเปลี่ยนเมื่อมีผลการแข่งขันเพิ่มเติมหรือแก้ไขข้อมูล",
         "Points and rankings can change when more match results arrive or data is corrected.",

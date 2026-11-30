@@ -15,6 +15,7 @@ export type LocalizedLegalText = {
 export type LegalSection = {
   id: string;
   title: LocalizedLegalText;
+  tocLabel?: LocalizedLegalText;
   paragraphs?: LocalizedLegalText[];
   bullets?: LocalizedLegalText[];
 };
@@ -63,7 +64,7 @@ export function LegalDocument({
             <div>
               {sections.map((section) => (
                 <a href={`#${section.id}`} key={section.id}>
-                  {localize(section.title)}
+                  {localize(section.tocLabel ?? section.title)}
                 </a>
               ))}
             </div>

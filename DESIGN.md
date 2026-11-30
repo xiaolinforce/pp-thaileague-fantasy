@@ -183,6 +183,10 @@ public links beside the authentication choices. Fit the normal landing state
 within one viewport where space permits, while preserving natural scrolling for
 short screens, enlarged text, keyboard display and taller authentication states.
 
+Use short translated labels in document contents and dense table headers. Keep
+full section headings and preserve scoring conditions in visible notes beside
+the table. Let legal contents switch to one column when space is limited.
+
 The public `/fixtures` route uses the shared Gameweek selector, date groups,
 club colors, and centered time or score. Start at the read model's current
 Gameweek and browse locally with previous/next controls. On Mobile, stack
