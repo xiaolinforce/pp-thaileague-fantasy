@@ -51,6 +51,7 @@ import {
 import { toast } from "@/components/ui/sonner";
 import { authClient } from "@/lib/auth/client";
 import type { AppIdentity } from "@/lib/auth/types";
+import { commonMessages } from "@/lib/i18n/common";
 import styles from "./app-shell.module.css";
 
 const navigation = [
@@ -58,14 +59,12 @@ const navigation = [
   { label: "คะแนน", shortLabel: "คะแนน", href: "/points", icon: ListChecks },
   { label: "ลีก", shortLabel: "ลีก", href: "/leagues", icon: Trophy },
   {
-    label: "โปรแกรมไทยลีก",
-    shortLabel: "โปรแกรมไทยลีก",
+    label: commonMessages.thaiLeagueFixturesNav,
     href: "/fixtures",
     icon: CalendarDays,
   },
   {
-    label: "โปรแกรมบอลไทย",
-    shortLabel: "โปรแกรมบอลไทย",
+    label: commonMessages.thaiFootballFixturesNav,
     href: "/thai-football",
     icon: CalendarRange,
   },
@@ -394,6 +393,8 @@ function SidebarContent({
       >
         {(adminAccess ? adminNavigation : navigation).map(
           ({ label, href, icon: Icon }) => {
+            const localizedLabel =
+              typeof label === "string" ? translate(label) : label[language];
             const active =
               pathname === href ||
               (href !== "/admin/fantasy" && pathname.startsWith(`${href}/`));
@@ -410,7 +411,7 @@ function SidebarContent({
                   title={pointsDisabledLabel}
                 >
                   <Icon size={20} strokeWidth={1.8} aria-hidden="true" />
-                  <span>{translate(label)}</span>
+                  <span>{localizedLabel}</span>
                   <LockKeyhole
                     className={styles.disabledNavigationLock}
                     strokeWidth={1.8}
@@ -435,7 +436,7 @@ function SidebarContent({
                   children: (
                     <>
                       <Icon size={20} strokeWidth={1.8} aria-hidden="true" />
-                      <span>{translate(label)}</span>
+                      <span>{localizedLabel}</span>
                       {active && <span className="nav-pip" />}
                     </>
                   ),

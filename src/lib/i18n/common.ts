@@ -54,5 +54,7 @@ export const commonMessages = {
   openNavigation: { th: "เปิดเมนูหลัก", en: "Open main navigation" },
   closeNavigation: { th: "ปิดเมนูหลัก", en: "Close main navigation" },
   mainNavigation: { th: "เมนูหลัก", en: "Main navigation" },
+  thaiLeagueFixturesNav: { th: "โปรแกรมไทยลีก", en: "T1 Fixtures" },
+  thaiFootballFixturesNav: { th: "โปรแกรมบอลไทย", en: "Thai Fixtures" },
 } as const;
 export type CommonMessageKey = keyof typeof commonMessages;
