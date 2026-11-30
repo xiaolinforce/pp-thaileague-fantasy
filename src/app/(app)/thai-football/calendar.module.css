@@ -80,6 +80,10 @@
   max-width: 100%;
 }
 
+.compactTeamName {
+  display: none;
+}
+
 .interactive {
   cursor: pointer;
 }
@@ -144,6 +148,14 @@
 
   .row > :global(.fixture-row) {
     padding-top: 8px;
+  }
+
+  .fullTeamName {
+    display: none;
+  }
+
+  .compactTeamName {
+    display: inline;
   }
 
   .row :global(.fixture-row-mobile-state) {

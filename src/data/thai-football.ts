@@ -14,6 +14,8 @@ import {
 type Team = {
   name: string | null;
   nameEn: string | null;
+  shortNameTh: string | null;
+  shortNameEn: string | null;
   color: string | null;
   secondaryColor: string | null;
   flagCode: string | null;
@@ -85,8 +87,18 @@ export async function getThaiFootballMatches(
   const rows = await db
     .select({
       match: thaiFootballMatches,
-      homeClub: { nameTh: homeClub.nameTh, nameEn: homeClub.nameEn },
-      awayClub: { nameTh: awayClub.nameTh, nameEn: awayClub.nameEn },
+      homeClub: {
+        nameTh: homeClub.nameTh,
+        nameEn: homeClub.nameEn,
+        shortNameTh: homeClub.shortNameTh,
+        shortNameEn: homeClub.shortNameEn,
+      },
+      awayClub: {
+        nameTh: awayClub.nameTh,
+        nameEn: awayClub.nameEn,
+        shortNameTh: awayClub.shortNameTh,
+        shortNameEn: awayClub.shortNameEn,
+      },
       homeColors: {
         primary: homeColors.topLeftColor,
         secondary: homeColors.topRightColor,
@@ -123,14 +135,17 @@ export async function getThaiFootballMatches(
       const colors = row[`${side}Colors`];
       const name = match[`${side}Name`];
       const nameEn = match[`${side}NameEn`];
+      const fullNameEn = nameEn || (!name ? club?.nameEn : null) || null;
+      const isClub = match[`${side}Kind`] === "club";
       const countryCode = match[`${side}CountryCode`];
-      const flagCode =
-        match[`${side}Kind`] === "club" && countryCode === "th"
-          ? null
-          : countryCode;
+      const flagCode = isClub && countryCode === "th" ? null : countryCode;
       return {
         name: name || (!nameEn ? club?.nameTh : null) || null,
-        nameEn: nameEn || (!name ? club?.nameEn : null) || null,
+        nameEn: fullNameEn,
+        shortNameTh: club?.shortNameTh || null,
+        shortNameEn:
+          club?.shortNameEn ||
+          (isClub ? (fullNameEn?.replace(/\s+FC$/i, "") ?? null) : null),
         color: flagCode ? null : (colors?.primary ?? "var(--orange)"),
         secondaryColor: colors?.secondary ?? null,
         flagCode,

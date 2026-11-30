@@ -425,6 +425,31 @@ function ResultDialog({
   );
 }
 
+function MatchTeamName({
+  team,
+  name,
+  language,
+}: {
+  team: Team;
+  name: string;
+  language: Language;
+}) {
+  const shortName = language === "th" ? team.shortNameTh : team.shortNameEn;
+  if (!shortName || shortName === name) return <strong>{name}</strong>;
+
+  return (
+    <>
+      <strong className={styles.fullTeamName} aria-hidden="true">
+        {name}
+      </strong>
+      <strong className={styles.compactTeamName} aria-hidden="true">
+        {shortName}
+      </strong>
+      <span className="sr-only">{name}</span>
+    </>
+  );
+}
+
 function MatchRow({ match }: { match: ThaiFootballMatch }) {
   const { language } = useLanguage();
   const home = pickText(match.home.name, match.home.nameEn, language);
@@ -466,7 +491,7 @@ function MatchRow({ match }: { match: ThaiFootballMatch }) {
           {stateContent}
         </span>
         <span className="fixture-club home">
-          <strong>{home}</strong>
+          <MatchTeamName team={match.home} name={home} language={language} />
         </span>
         <TeamMarker
           team={match.home}
@@ -485,7 +510,7 @@ function MatchRow({ match }: { match: ThaiFootballMatch }) {
           className="fixture-club-color fixture-club-color--away"
         />
         <span className="fixture-club">
-          <strong>{away}</strong>
+          <MatchTeamName team={match.away} name={away} language={language} />
         </span>
         {penaltyLabel && (
           <span className={styles.penalties}>{penaltyLabel}</span>
