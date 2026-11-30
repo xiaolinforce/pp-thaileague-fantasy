@@ -8,7 +8,7 @@ process.env.CRON_SECRET = "legacy-maintenance-test";
 process.env.READINESS_SECRET = "readiness-test";
 
 test("ownership POST authorizes only its own secret before using Neon and reports a failed run", async (t) => {
-  const { GET, POST } =
+  const { POST } =
     await import("../../src/app/api/cron/fantasy-ownership/route.ts");
   const originalFetch = neonConfig.fetchFunction;
   const events: Array<{ tags?: Record<string, unknown> }> = [];
@@ -30,27 +30,23 @@ test("ownership POST authorizes only its own secret before using Neon and report
     queries++;
     throw new Error("test database unavailable");
   };
-  const request = (method: "GET" | "POST", token?: string) =>
+  const request = (token?: string) =>
     new Request("http://localhost/api/cron/fantasy-ownership", {
-      method,
+      method: "POST",
       headers: token ? { authorization: `Bearer ${token}` } : {},
     });
 
   delete process.env.OWNERSHIP_CRON_SECRET;
-  assert.equal((await POST(request("POST"))).status, 503);
+  assert.equal((await POST(request())).status, 503);
 
   process.env.OWNERSHIP_CRON_SECRET = "ownership-cron-test";
-  assert.equal((await POST(request("POST"))).status, 401);
-  assert.equal(
-    (await POST(request("POST", "legacy-maintenance-test"))).status,
-    401,
-  );
-  assert.equal((await POST(request("POST", "readiness-test"))).status, 401);
-  assert.equal((await GET(request("GET", "ownership-cron-test"))).status, 401);
+  assert.equal((await POST(request())).status, 401);
+  assert.equal((await POST(request("legacy-maintenance-test"))).status, 401);
+  assert.equal((await POST(request("readiness-test"))).status, 401);
   assert.equal(queries, 0);
   assert.equal(events.length, 0);
 
-  const failed = await POST(request("POST", "ownership-cron-test"));
+  const failed = await POST(request("ownership-cron-test"));
   assert.equal(failed.status, 500);
   assert.deepEqual(await failed.json(), {
     ok: false,

@@ -196,7 +196,7 @@ Each player stores the selected-team count, common counted-team denominator,
 percentage rounded to one decimal place, and calculation time separately for
 each Gameweek. A save or restore updates the current Gameweek values inside the
 selection transaction. Gameweek carryover creates the next snapshot, locking
-finalizes the current snapshot, and a secret-protected daily reconciliation
+finalizes the current snapshot, and a secret-protected scheduled reconciliation
 rebuilds the open Gameweek from canonical selections. Runtime market reads use
 the stored rows and never aggregate all teams.
 

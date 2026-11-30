@@ -38,7 +38,8 @@ Set the pooled Neon connection string for the intended development branch:
 | `AUTH_EMAIL_HASH_SECRET`                                        | Separate salt for privacy-safe recipient hashes in delivery logs.                           |
 | `AUTH_EMAIL_ENABLED`, `AUTH_GOOGLE_ENABLED`                     | Opt each sign-in method into the current environment.                                       |
 | `AUTH_PRODUCTION_READY`                                         | Additional production-only gate; keep false until domain/legal/provider review is complete. |
-| `CRON_SECRET`                                                   | Production-only bearer secret for both daily Vercel Cron maintenance routes.                |
+| `CRON_SECRET`                                                   | Production-only bearer secret for Vercel auth maintenance.                                  |
+| `OWNERSHIP_CRON_SECRET`                                         | Dedicated bearer secret for the ownership reconciliation POST.                              |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`                      | Google OAuth web application credentials.                                                   |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`        | Required pair for every Email OTP request.                                                  |
 | `AUTH_EMAIL_PROVIDERS`, `EMAIL_FROM`, provider keys/limits      | Resend → Mailjet delivery routing and quota headroom.                                       |
@@ -190,18 +191,13 @@ older than two days, and privacy-safe email delivery records older than 90
 days. It must never delete accounts, Fantasy managers, teams, selections,
 scores, transfers, league history, or audit records.
 
-The same deployment runs `/api/cron/fantasy-ownership` daily at 02:43
-Asia/Bangkok (19:43 UTC). It uses the same `CRON_SECRET`, locks the active
-Fantasy season against concurrent selection writes, and rebuilds persisted
-ownership only for the open Gameweek. Normal selection saves and restores
-update the affected rows transactionally. Only a successful cron run updates
-the heartbeat, including a successful run with zero open Gameweeks.
-
-During the scheduler cutover, the same route accepts POST with
-`OWNERSHIP_CRON_SECRET` for cron-job.org. GitHub Actions still checks
-`POST /api/health/ownership` for the existing daily heartbeat using
-`READINESS_SECRET`. `test:readiness` covers method-specific credentials
-and the Sentry exception reported by a failed ownership POST.
+cron-job.org calls `POST /api/cron/fantasy-ownership` at 02:43, 08:43, 14:43,
+and 20:43 Asia/Bangkok with the dedicated `OWNERSHIP_CRON_SECRET`. The route
+locks the active Fantasy season against concurrent selection writes and
+rebuilds persisted ownership only for open Gameweeks. Normal selection
+saves and restores update the affected rows transactionally.
+`test:readiness` covers the POST's authorization before database access and
+the Sentry exception reported when reconciliation fails.
 
 Database commands use a small Windows Node user-info compatibility shim. Keep
 the wrapper in package scripts unless the underlying Windows issue is confirmed

@@ -72,8 +72,7 @@ This is a request-shape guard, not authentication or an action-ID allowlist.
 | Email presentation    | `src/emails`                         | Provider-neutral React Email templates, preview props, subjects, HTML, and plain-text rendering. |
 | Transactional email   | `src/lib/email`                      | OTP delivery routing, provider quota headroom, and privacy-safe delivery logs.                   |
 | Auth maintenance      | `/api/cron/auth-maintenance`         | Secret-protected daily cleanup of expired auth artifacts without deleting Fantasy history.       |
-| Ownership maintenance | `/api/cron/fantasy-ownership`        | Authenticated reconciliation of persisted open-Gameweek player ownership.                        |
-| Ownership heartbeat   | `/api/health/ownership`              | Authenticated GitHub Actions probe of the last successful ownership reconciliation.              |
+| Ownership maintenance | `/api/cron/fantasy-ownership`        | Authenticated POST from cron-job.org for persisted open-Gameweek player ownership.               |
 | Match detail read     | `/api/fixtures/[id]/details`         | Public GET of one finished fixture's player events and points for the Fixtures dialog.           |
 | Scoring               | `src/lib/fantasy/scoring.ts`         | Pure player-points and team-score calculation.                                                   |
 | Score persistence     | `src/lib/fantasy/scoring-service.ts` | Server-only Gameweek recalculation and score upserts.                                            |
@@ -166,10 +165,10 @@ HTTP bodies, database values, user details, and local variables are disabled at
 the SDK boundary. Vercel Runtime Logs remain the short-term raw operational log
 source, while Sentry owns longer-lived error correlation, releases, source maps,
 the daily auth-maintenance check-in, and public uptime monitoring.
-The ownership reconciliation POST accepts an ownership-specific secret and
-reports execution failures to Sentry with `job=fantasy-ownership`. During
-the scheduler cutover, both maintenance methods record successful completion
-in Neon for the existing GitHub Actions probe at `/api/health/ownership`.
+cron-job.org calls the ownership reconciliation POST every six hours. The
+route uses an ownership-specific secret and reports execution failures to
+Sentry with `job=fantasy-ownership`. cron-job.org emails the owner on HTTP
+or connection failures and when the job is disabled after repeated failures.
 
 Shared Sentry hooks under `src/lib/observability/sentry.ts` also scrub exception
 messages, breadcrumbs, structured logs, and transaction events. In particular,

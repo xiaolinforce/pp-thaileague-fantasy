@@ -29,7 +29,7 @@ provisional/final Gameweek scores, and presents Classic league standings.
   popularity as a final preference after 30 human teams are counted, while
   preserving captaincy and keeping the result editable until the manager saves.
 - Persisted per-Gameweek player popularity for direct Player Market reads,
-  transactional save/restore updates, and daily reconciliation on Vercel.
+  transactional save/restore updates, and reconciliation every six hours.
 - Real Overall and invite-only Private Classic leagues with owner controls,
   membership limits, audit history, and persisted latest Overall ranks.
 - Internally marked bot managers with saved auto-filled squads, normal Overall

@@ -10,10 +10,6 @@
     {
       "path": "/api/cron/auth-maintenance",
       "schedule": "17 19 * * *"
-    },
-    {
-      "path": "/api/cron/fantasy-ownership",
-      "schedule": "43 19 * * *"
     }
   ]
 }

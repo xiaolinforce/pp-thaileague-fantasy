@@ -3,23 +3,12 @@ import * as Sentry from "@sentry/nextjs";
 import { revalidateTag } from "next/cache";
 
 import { reconcileOpenFantasyPlayerOwnership } from "@/lib/fantasy/ownership-service";
-import { recordOwnershipHeartbeat } from "@/lib/observability/ownership-heartbeat";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-export async function GET(request: Request) {
-  return runOwnershipMaintenance(request, process.env.CRON_SECRET);
-}
-
 export async function POST(request: Request) {
-  return runOwnershipMaintenance(request, process.env.OWNERSHIP_CRON_SECRET);
-}
-
-async function runOwnershipMaintenance(
-  request: Request,
-  secret: string | undefined,
-) {
+  const secret = process.env.OWNERSHIP_CRON_SECRET;
   if (!secret) {
     console.error("Fantasy ownership maintenance secret is missing.");
     return Response.json(
@@ -37,7 +26,6 @@ async function runOwnershipMaintenance(
   try {
     const result = await reconcileOpenFantasyPlayerOwnership();
     revalidateTag("fantasy-ownership", "max");
-    await recordOwnershipHeartbeat();
 
     const log = {
       event: "fantasy_ownership_refreshed",

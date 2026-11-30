@@ -727,25 +727,23 @@ and audit row are intentionally preserved. Sentry receives an
 `auth-maintenance` check-in for every authorized execution. Review it weekly and
 investigate any failed or missing run alongside the Vercel runtime log.
 
-Vercel Cron also calls `/api/cron/fantasy-ownership` at 02:43 Asia/Bangkok with
-the same Production-only bearer secret. The route reconciles the open
-Gameweek's persisted player-ownership rows from complete active Guest/member
-teams, excluding bots, abandoned identities, and incomplete drafts. Selection
-saves and restores normally maintain those rows transactionally; this daily run
-repairs drift. After reconciliation and cache invalidation succeed, it stores
-the completion time in `cron_heartbeats`, including when no Gameweek is open.
+The [Fantasy ownership production job](https://console.cron-job.org/jobs/8976068)
+calls `POST /api/cron/fantasy-ownership` with the Production-only
+`OWNERSHIP_CRON_SECRET` as a bearer header. Its `43 2,8,14,20 * * *` schedule
+runs at 02:43, 08:43, 14:43, and 20:43 Asia/Bangkok.
 
-The scheduler cutover adds `POST /api/cron/fantasy-ownership` with the
-Production-only `OWNERSHIP_CRON_SECRET`. In cron-job.org, configure the
-Production URL, POST, an Authorization bearer header, and the schedule
-`43 2,8,14,20 * * *` in `Asia/Bangkok`. Job execution failures return HTTP
-500 and send a Sentry exception tagged `job=fantasy-ownership`.
+The route reconciles persisted player ownership for open Gameweeks from
+complete active Guest/member teams, excluding bots, abandoned identities,
+and incomplete drafts. Selection saves and restores keep those rows updated
+transactionally between runs. A successful run invalidates the ownership
+cache and logs `fantasy_ownership_refreshed` in Vercel.
 
-Keep the existing Vercel ownership GET and GitHub heartbeat workflow during
-cutover. Verify an authenticated POST from cron-job.org returns HTTP 200
-and confirm the Vercel log contains `fantasy_ownership_refreshed` with method
-`POST`. Then remove the Vercel ownership schedule, legacy GET, and GitHub
-ownership heartbeat together.
+Execution failures return HTTP 500 and send a Sentry exception tagged
+`job=fantasy-ownership`. The [Production alert](https://itsmepp.sentry.io/monitors/alerts/6411865/)
+emails the owner for new or regressed issues with this tag. cron-job.org
+emails the account owner when a request fails or the job is disabled after
+repeated failures. Check the cron-job.org history if an expected invocation
+is missing, and use the Vercel log to investigate a request that reached the app.
 
 ## Monitoring cadence
 
