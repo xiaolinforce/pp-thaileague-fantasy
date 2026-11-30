@@ -422,6 +422,12 @@ function SidebarContent({
 
             return (
               <Fragment key={href}>
+                {!adminAccess && href === "/fixtures" && (
+                  <div
+                    className={styles.navigationSeparator}
+                    aria-hidden="true"
+                  />
+                )}
                 {linkFor({
                   href,
                   className: active ? "active" : undefined,

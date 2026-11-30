@@ -3,6 +3,12 @@
   margin-left: 0;
 }
 
+.navigationSeparator {
+  height: 1px;
+  margin: 8px 14px;
+  background: rgba(255, 255, 255, 0.18);
+}
+
 :global(.side-nav) .disabledNavigationItem {
   position: relative;
   width: 100%;
