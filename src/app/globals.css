@@ -473,9 +473,13 @@ textarea:focus-visible {
   font-size: 12px;
   line-height: 1.7;
   text-align: center;
+  text-wrap: balance;
 }
 
 .auth-legal-notice a {
+  display: inline-block;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
   color: var(--orange-deep);
   font-weight: 600;
   text-underline-offset: 3px;

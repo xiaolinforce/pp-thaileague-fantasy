@@ -31,40 +31,48 @@ export default async function DeadlineUnsubscribePage({
   }
 
   return (
-    <AppShell>
+    <AppShell localizeContent={false}>
       <main id="main-content" className="content product-content account-page">
         <section
           className="product-card account-task-card"
           style={{ maxWidth: 560, margin: "64px auto" }}
         >
-          <h1>ยกเลิกอีเมลเตือนจัดทีม</h1>
+          <h1 lang="th">ยกเลิกอีเมลเตือนจัดทีม</h1>
           <p lang="en">Unsubscribe from lineup reminders</p>
           {done === "1" ? (
             <>
-              <p>ยกเลิกแล้ว คุณจะไม่ได้รับอีเมลเตือน Deadline อีก</p>
+              <p lang="th">ยกเลิกแล้ว คุณจะไม่ได้รับอีเมลเตือน Deadline อีก</p>
               <p lang="en">You will no longer receive deadline reminders.</p>
             </>
           ) : valid ? (
             <>
-              <p>ต้องการหยุดรับอีเมลเตือนการจัดทีมรายสัปดาห์ใช่ไหม?</p>
+              <p lang="th">
+                ต้องการหยุดรับอีเมลเตือนการจัดทีมรายสัปดาห์ใช่ไหม?
+              </p>
               <p lang="en">Stop weekly lineup reminder emails?</p>
               <form action={unsubscribe}>
                 <input type="hidden" name="token" value={token} />
                 <button className="primary-button" type="submit">
-                  ยกเลิกการแจ้งเตือน / Unsubscribe
+                  <span lang="th">ยกเลิกการแจ้งเตือน</span> /{" "}
+                  <span lang="en">Unsubscribe</span>
                 </button>
               </form>
             </>
           ) : (
             <>
-              <p>ลิงก์นี้ไม่ถูกต้อง กรุณาใช้ลิงก์จากอีเมลเตือนฉบับล่าสุด</p>
+              <p lang="th">
+                ลิงก์นี้ไม่ถูกต้อง กรุณาใช้ลิงก์จากอีเมลเตือนฉบับล่าสุด
+              </p>
               <p lang="en">
                 This link is invalid. Use the link in your latest reminder.
               </p>
             </>
           )}
           <p>
-            <Link href="/team">กลับไปหน้าจัดทีม / Back to team</Link>
+            <Link href="/team">
+              <span lang="th">กลับไปหน้าจัดทีม</span> /{" "}
+              <span lang="en">Back to team</span>
+            </Link>
           </p>
         </section>
       </main>

@@ -21,6 +21,29 @@ import { Localized, useLanguage } from "@/components/fantasy/i18n";
 import { authClient } from "@/lib/auth/client";
 import { authCompleteHref } from "@/lib/auth/return-to";
 
+const onboardingCopy = {
+  th: {
+    hero: "จัดทีมของคุณ",
+    guest: "ทดลองเล่นแบบไม่สมัครสมาชิก",
+    google: "ดำเนินการต่อด้วย Google",
+    email: "ดำเนินการต่อด้วยอีเมล",
+    emailHeading: "เข้าสู่ระบบด้วยอีเมล",
+    upgradeGoogle: "สมัครด้วย Google",
+    upgradeEmail: "สมัครด้วยอีเมล",
+    changeEmail: "เปลี่ยนอีเมลหรือขอรหัสใหม่",
+  },
+  en: {
+    hero: "Build your squad",
+    guest: "Play as Guest",
+    google: "Continue with Google",
+    email: "Continue with email",
+    emailHeading: "Sign in with email",
+    upgradeGoogle: "Sign up with Google",
+    upgradeEmail: "Sign up with email",
+    changeEmail: "Change email or get a new code",
+  },
+};
+
 declare global {
   interface Window {
     turnstile?: {
@@ -112,6 +135,7 @@ export default function OnboardingClient({
   const router = useRouter();
   const setIdentity = useSetAppIdentity();
   const { language, setLanguage, translate } = useLanguage();
+  const copy = onboardingCopy[language];
   const [email, setEmail] = useState("");
   const [otp, setOtp] = useState("");
   const [otpSent, setOtpSent] = useState(false);
@@ -284,10 +308,8 @@ export default function OnboardingClient({
       >
         <ArrowLeft aria-hidden="true" /> ย้อนกลับ
       </button>
-      <h3>
-        {upgradeMode
-          ? "สมัครสมาชิกด้วย EMAIL"
-          : "เข้าสู่ระบบหรือสมัครด้วย EMAIL"}
+      <h3 data-localize="off">
+        {upgradeMode ? copy.upgradeEmail : copy.emailHeading}
       </h3>
       {!otpSent && emailStatus}
       <label htmlFor="auth-email">อีเมล</label>
@@ -348,8 +370,9 @@ export default function OnboardingClient({
               setCaptchaEpoch((value) => value + 1);
             }}
             disabled={busy}
+            data-localize="off"
           >
-            เปลี่ยนอีเมลหรือขอรหัสใหม่
+            {copy.changeEmail}
           </button>
         </>
       ) : (
@@ -390,12 +413,12 @@ export default function OnboardingClient({
   );
 
   const legalNotice = (
-    <p className="auth-legal-notice">
+    <p className="auth-legal-notice" data-localize="off">
       {language === "th"
         ? "เมื่อดำเนินการต่อ คุณยอมรับ"
         : "By continuing, you agree to the"}{" "}
       <Link href="/terms">
-        {language === "th" ? "ข้อกำหนดการใช้งาน" : "Terms of Service"}
+        {language === "th" ? "ข้อกำหนดการใช้งาน" : "Terms"}
       </Link>{" "}
       {language === "th" ? "และรับทราบ" : "and acknowledge the"}{" "}
       <Link href="/privacy">
@@ -451,9 +474,11 @@ export default function OnboardingClient({
                       unoptimized
                     />
                   )}
-                  {busyAction === "google"
-                    ? "กำลังเปิด Google…"
-                    : "สมัครสมาชิกด้วย GOOGLE"}
+                  {busyAction === "google" ? (
+                    "กำลังเปิด Google…"
+                  ) : (
+                    <span data-localize="off">{copy.upgradeGoogle}</span>
+                  )}
                 </button>
                 {!googleEnabled ? (
                   <p id="google-upgrade-unavailable" className="sr-only">
@@ -480,7 +505,7 @@ export default function OnboardingClient({
                   }
                 >
                   <Mail aria-hidden="true" />
-                  สมัครสมาชิกด้วย EMAIL
+                  <span data-localize="off">{copy.upgradeEmail}</span>
                 </button>
                 {!emailEnabled ? (
                   <p id="email-upgrade-unavailable" className="sr-only">
@@ -539,7 +564,7 @@ export default function OnboardingClient({
             </button>
 
             <div className="onboarding-kicker">PP THAI LEAGUE FANTASY</div>
-            <h1>{translate("จัดทีมไทยลีกของคุณ")}</h1>
+            <h1 data-localize="off">{copy.hero}</h1>
             <p>
               {translate(
                 "เลือกนักเตะไทยลีก 15 คน ลุ้นคะแนนจากผลงานจริง และแข่งกับเพื่อน",
@@ -577,10 +602,10 @@ export default function OnboardingClient({
                   ) : (
                     <UserRound aria-hidden="true" />
                   )}
-                  {translate(
-                    busyAction === "guest"
-                      ? "กำลังเริ่มโหมด Guest…"
-                      : "ทดลองเล่นแบบไม่สมัครสมาชิก",
+                  {busyAction === "guest" ? (
+                    translate("กำลังเริ่มโหมด Guest…")
+                  ) : (
+                    <span data-localize="off">{copy.guest}</span>
                   )}
                 </button>
 
@@ -604,10 +629,10 @@ export default function OnboardingClient({
                         unoptimized
                       />
                     )}
-                    {translate(
-                      busyAction === "google"
-                        ? "กำลังเปิด Google…"
-                        : "เข้าสู่ระบบหรือสมัครด้วย GOOGLE",
+                    {busyAction === "google" ? (
+                      translate("กำลังเปิด Google…")
+                    ) : (
+                      <span data-localize="off">{copy.google}</span>
                     )}
                   </button>
                 )}
@@ -623,7 +648,7 @@ export default function OnboardingClient({
                     }
                   >
                     <Mail aria-hidden="true" />
-                    {translate("เข้าสู่ระบบหรือสมัครด้วย EMAIL")}
+                    <span data-localize="off">{copy.email}</span>
                   </button>
                 )}
 
