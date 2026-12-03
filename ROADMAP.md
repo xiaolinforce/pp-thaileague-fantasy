@@ -57,8 +57,9 @@ Fantasy service:
 5. Backup/recovery, migration promotion, rollback, monitoring, and incident
    procedures are documented, and Sentry supplies application alerts. A named
    recovery drill remains.
-6. Expand automated coverage to Server Actions, database invariants,
-   source-data maintenance, and end-to-end critical paths.
+6. The mobile Chromium smoke test covers saving a captain. Expand automated
+   coverage to Gameweek Points navigation, saving across the deadline, other
+   Server Actions, database invariants, and source-data maintenance.
 7. Public SEO metadata, beginner guidance, season fixtures, shared-shell keys and
    server-translated Points are implemented. English remains a same-URL display mode, not separate SEO routes. Continue migrating the remaining
    game screens from the compatibility translation boundary to explicit keys.

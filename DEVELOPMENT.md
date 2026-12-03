@@ -164,6 +164,7 @@ mobile browser; a clean desktop reload alone does not establish recovery.
 | `npm run test:email:integration` | Exercise real delivery orchestration with fake provider/database HTTP transports. |
 | `npm run test:auth`              | Run authentication preference parsing tests.                                      |
 | `npm run test:rules`             | Run squad, transfer, deadline, scoring, and substitution tests.                   |
+| `npm run test:e2e`               | Run the mobile Chromium smoke test against a disposable Neon branch.              |
 | `npm run format:check`           | Check repository formatting with Prettier.                                        |
 | `npm run format`                 | Rewrite formatting across the repository; use intentionally.                      |
 | `npm run db:check`               | Verify that the configured database can be reached.                               |
@@ -410,6 +411,28 @@ season on its disposable branch. Do not point it at the shared development or
 production branch. Use `npm run db:verify:fantasy` only when full invariant
 verification is useful; routine scenario switching already performs the narrow
 checks needed for fast UI iteration.
+
+### Fantasy browser tests
+
+Install Chromium once with `npx playwright install chromium`. Create a
+disposable branch from the PP Dev `development` branch. Set
+`E2E_DATABASE_URL` to the disposable branch's `neondb` connection URL and
+`E2E_NEON_BRANCH_ID` to its exact branch ID in the shell. Run
+`npm run test:e2e` and delete the disposable branch after testing.
+
+Playwright checks the target through the guarded scenario runner and loads
+`gw1-before` before starting its own Next.js server on port 3016. The mobile
+Chromium test opens `/team` as a Guest, saves an initial squad, promotes the
+vice-captain, and verifies that the new captain survives a full reload. Open a
+failed run's `test-results/**/trace.zip` with `npx playwright show-trace <path>`.
+Use `npm run test:e2e -- --list` to check discovery without a database.
+
+Add a Neon API key scoped to the PP Dev project as the GitHub Actions secret
+`E2E_NEON_API_KEY` to enable the **Fantasy browser tests** workflow. Same-repo
+pull requests and manual runs provision their own branch and delete it in
+cleanup. Fork and Dependabot pull requests skip the job. When the secret is
+absent, the workflow reports that the browser test was skipped. Failure traces
+are retained for seven days.
 
 ### Optimal-team persistence workflow
 

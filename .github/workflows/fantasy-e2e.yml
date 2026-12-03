@@ -1,0 +1,89 @@
+name: Fantasy browser tests
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mobile-chromium:
+    # A PP Dev Neon credential is only available to trusted repository code.
+    if: github.actor != 'dependabot[bot]' && (github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEON_PROJECT_ID: frosty-band-65544074
+      NEON_PARENT_BRANCH_ID: br-late-block-a1ewumjr
+      NEON_QA_BRANCH_NAME: e2e-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - name: Check for E2E credentials
+        id: credentials
+        env:
+          NEON_API_KEY: ${{ secrets.E2E_NEON_API_KEY }}
+        run: |
+          if [[ -z "$NEON_API_KEY" ]]; then
+            echo "::notice::Set E2E_NEON_API_KEY to run Fantasy browser tests."
+          else
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v7
+        if: steps.credentials.outputs.available == 'true'
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        if: steps.credentials.outputs.available == 'true'
+        with:
+          node-version: 26.13.1
+          cache: npm
+      - name: Install dependencies and Chromium
+        if: steps.credentials.outputs.available == 'true'
+        run: |
+          npm install --global npm@12.2.3
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Create a disposable PP Dev branch
+        id: neon
+        if: steps.credentials.outputs.available == 'true'
+        env:
+          NEON_API_KEY: ${{ secrets.E2E_NEON_API_KEY }}
+        run: |
+          request=$(jq -n --arg name "$NEON_QA_BRANCH_NAME" --arg parent "$NEON_PARENT_BRANCH_ID" \
+            '{branch: {name: $name, parent_id: $parent}, endpoints: [{type: "read_write"}]}')
+          result=$(curl --fail --silent --show-error --max-time 90 \
+            -H "Authorization: Bearer $NEON_API_KEY" -H "Content-Type: application/json" \
+            --data "$request" "https://console.neon.tech/api/v2/projects/$NEON_PROJECT_ID/branches")
+          branch_id=$(jq -er --arg name "$NEON_QA_BRANCH_NAME" --arg parent "$NEON_PARENT_BRANCH_ID" \
+            '.branch | select(.name == $name and .parent_id == $parent) | .id | select(test("^br-[a-z0-9-]+$"))' <<< "$result")
+          echo "branch_id=$branch_id" >> "$GITHUB_OUTPUT"
+          role_name=$(jq -er '.databases[] | select(.name == "neondb") | .owner_name' <<< "$result")
+          database_url=$(curl --fail --silent --show-error --retry 2 --max-time 45 \
+            -H "Authorization: Bearer $NEON_API_KEY" --get \
+            --data-urlencode "branch_id=$branch_id" --data-urlencode "database_name=neondb" \
+            --data-urlencode "role_name=$role_name" --data-urlencode "pooled=false" \
+            "https://console.neon.tech/api/v2/projects/$NEON_PROJECT_ID/connection_uri" | jq -er '.uri')
+          echo "::add-mask::$database_url"
+          echo "E2E_DATABASE_URL=$database_url" >> "$GITHUB_ENV"
+      - name: Test saving a captain
+        if: steps.credentials.outputs.available == 'true'
+        env:
+          E2E_NEON_BRANCH_ID: ${{ steps.neon.outputs.branch_id }}
+        run: npm run test:e2e
+      - name: Delete the disposable PP Dev branch
+        if: always() && steps.neon.outputs.branch_id != ''
+        env:
+          NEON_API_KEY: ${{ secrets.E2E_NEON_API_KEY }}
+          BRANCH_ID: ${{ steps.neon.outputs.branch_id }}
+        run: |
+          curl --fail --silent --show-error --retry 2 --max-time 45 -o /dev/null \
+            -X DELETE -H "Authorization: Bearer $NEON_API_KEY" \
+            "https://console.neon.tech/api/v2/projects/$NEON_PROJECT_ID/branches/$BRANCH_ID"
+      - name: Upload Playwright traces
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: fantasy-e2e-traces
+          path: test-results/**/trace.zip
+          if-no-files-found: ignore
+          retention-days: 7
