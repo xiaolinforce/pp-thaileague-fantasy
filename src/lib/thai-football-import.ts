@@ -46,6 +46,7 @@ const textFields = [
   "venue",
   "venueEn",
   "sourceUrl",
+  "highlightUrl",
 ] as const;
 
 const scoreFields = [

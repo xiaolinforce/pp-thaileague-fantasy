@@ -1,0 +1,1 @@
+ALTER TABLE "thai_football_matches" ADD COLUMN "highlight_url" text;

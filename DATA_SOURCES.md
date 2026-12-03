@@ -8,6 +8,8 @@ match score, including extra time where played. Shootout goals are stored
 separately, including second legs decided on aggregate. Each imported match
 carries its source URL and a stable source key. The admin editor accepts
 free-text competitions and can update the published match and its provenance.
+An optional `highlightUrl` links a match to its highlights video; the public
+match details show a Highlights button only when one is set.
 
 For bulk imports, use a JSON array of match objects. `sourceKey` combines an
 organizer namespace and match ID, such as `thai-league:123`, and identifies a

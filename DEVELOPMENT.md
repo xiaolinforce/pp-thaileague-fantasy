@@ -542,8 +542,8 @@ Also confirm as applicable:
 The Thai football calendar has a separate editor at `/admin/fantasy/thai-football`
 with the existing admin sign-in and role. Local and deployed edits use that
 environment's database and appear at `/thai-football`. Add or edit matches
-by month, enter the competition as text, and record a source URL when one is
-available. Publish the compatible calendar migrations through the normal
+by month, enter the competition as text, and record a source URL and a
+highlights video URL when available. Publish the compatible calendar migrations through the normal
 production release pipeline. The 2026 seed is development data.
 
 Open **Import matches in bulk** at `/admin/fantasy/thai-football/import` to

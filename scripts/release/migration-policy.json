@@ -58,5 +58,9 @@
   "0031_competition_standings_zone_groups": {
     "sha256": "50bfcc5e1b8334812a608210107fad898d89f2a9e50374b4b4a5198765c201e0",
     "compatibility": "compatible"
+  },
+  "0032_thai_football_highlight_url": {
+    "sha256": "7b932fe93c71555e6d8d7492ea438b9d525877010002a84220ec9ce22e7d3ace",
+    "compatibility": "compatible"
   }
 }

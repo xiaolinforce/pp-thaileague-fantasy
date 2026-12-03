@@ -39,6 +39,7 @@ export type ThaiFootballMatch = {
   homePenalties: number | null;
   awayPenalties: number | null;
   sourceUrl: string | null;
+  highlightUrl: string | null;
 };
 
 export async function getThaiLeagueClubOptions(
@@ -173,6 +174,7 @@ export async function getThaiFootballMatches(
       homePenalties: match.homePenalties,
       awayPenalties: match.awayPenalties,
       sourceUrl: match.sourceUrl,
+      highlightUrl: match.highlightUrl,
     };
   });
 }

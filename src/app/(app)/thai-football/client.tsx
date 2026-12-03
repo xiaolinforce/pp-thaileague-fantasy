@@ -5,7 +5,9 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  CirclePlay,
   Clock3,
+  ExternalLink,
   MapPin,
   X,
 } from "lucide-react";
@@ -411,15 +413,44 @@ function ResultDialog({
             </span>
           )}
         </div>
-        {match.sourceUrl && (
-          <a
-            className={styles.source}
-            href={match.sourceUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {pickText("แหล่งข้อมูลการแข่งขัน", "Match source", language)}
-          </a>
+        {(match.highlightUrl || match.sourceUrl) && (
+          <div className={styles.links}>
+            {match.highlightUrl && (
+              <Button
+                size="lg"
+                className={styles.link}
+                nativeButton={false}
+                render={
+                  <a
+                    href={match.highlightUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  />
+                }
+              >
+                <CirclePlay data-icon="inline-start" aria-hidden="true" />
+                {pickText("ไฮไลท์", "Highlights", language)}
+              </Button>
+            )}
+            {match.sourceUrl && (
+              <Button
+                variant="outline"
+                size="lg"
+                className={styles.link}
+                nativeButton={false}
+                render={
+                  <a
+                    href={match.sourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  />
+                }
+              >
+                <ExternalLink data-icon="inline-start" aria-hidden="true" />
+                {pickText("แหล่งข้อมูลการแข่งขัน", "Match source", language)}
+              </Button>
+            )}
+          </div>
         )}
       </DialogContent>
     </Dialog>

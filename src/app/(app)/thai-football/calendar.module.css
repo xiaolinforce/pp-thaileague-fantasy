@@ -118,11 +118,17 @@
   white-space: nowrap;
 }
 
-.source {
-  align-self: center;
-  color: var(--orange-deep);
-  text-align: center;
-  text-decoration: underline;
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.link {
+  height: 44px;
+  padding-inline: 16px;
+  font-size: 15px;
 }
 
 .pending {

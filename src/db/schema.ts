@@ -504,6 +504,7 @@ export const thaiFootballMatches = pgTable(
     homePenalties: smallint("home_penalties"),
     awayPenalties: smallint("away_penalties"),
     sourceUrl: text("source_url"),
+    highlightUrl: text("highlight_url"),
     sourceKey: text("source_key"),
     revision: integer("revision").notNull().default(1),
     ...timestamps,

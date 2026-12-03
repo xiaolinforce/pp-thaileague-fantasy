@@ -39,6 +39,14 @@ test("accepts either team-name language and a shootout in an unequal-score secon
   assert.equal(match.awayScore, 1);
   assert.equal(match.homePenalties, 5);
   assert.equal(match.awayPenalties, 4);
+  assert.equal(match.highlightUrl, null);
+});
+
+test("keeps an optional highlights link alongside the source link", () => {
+  const match = parseThaiFootballForm(
+    matchForm({ highlightUrl: " https://www.youtube.com/watch?v=abc " }),
+  );
+  assert.equal(match.highlightUrl, "https://www.youtube.com/watch?v=abc");
 });
 
 test("rejects incomplete results, invalid dates, and mismatched club links", () => {
@@ -52,6 +60,8 @@ test("rejects incomplete results, invalid dates, and mismatched club links", () 
       homeClubId: "11111111-1111-1111-1111-111111111111",
     },
     { sourceUrl: "javascript:alert(1)" },
+    { highlightUrl: "javascript:alert(1)" },
+    { highlightUrl: "https://user:pass@example.org/clip" },
   ];
   for (const override of rejected) {
     assert.throws(() => parseThaiFootballForm(matchForm(override)));

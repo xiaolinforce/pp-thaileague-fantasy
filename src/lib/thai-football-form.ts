@@ -107,19 +107,29 @@ export function parseThaiFootballForm(form: FormData) {
   )
     throw new MatchInputError("กรุณาตรวจสอบผลดวลจุดโทษ");
 
-  const sourceUrl = field("sourceUrl", 2048);
-  if (sourceUrl) {
-    const parsed = URL.parse(sourceUrl);
-    if (
-      !parsed ||
-      !["https:", "http:"].includes(parsed.protocol) ||
-      parsed.username ||
-      parsed.password
-    )
-      throw new MatchInputError(
-        "กรุณาระบุลิงก์แหล่งข้อมูลที่ขึ้นต้นด้วย https:// หรือ http://",
-      );
+  function link(name: string, message: string) {
+    const value = field(name, 2048);
+    if (value) {
+      const parsed = URL.parse(value);
+      if (
+        !parsed ||
+        !["https:", "http:"].includes(parsed.protocol) ||
+        parsed.username ||
+        parsed.password
+      )
+        throw new MatchInputError(message);
+    }
+    return value;
   }
+
+  const sourceUrl = link(
+    "sourceUrl",
+    "กรุณาระบุลิงก์แหล่งข้อมูลที่ขึ้นต้นด้วย https:// หรือ http://",
+  );
+  const highlightUrl = link(
+    "highlightUrl",
+    "กรุณาระบุลิงก์ไฮไลท์ที่ขึ้นต้นด้วย https:// หรือ http://",
+  );
 
   return {
     matchDate,
@@ -146,5 +156,6 @@ export function parseThaiFootballForm(form: FormData) {
     homePenalties,
     awayPenalties,
     sourceUrl,
+    highlightUrl,
   };
 }

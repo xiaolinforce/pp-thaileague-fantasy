@@ -49,6 +49,7 @@ export const adminFieldLabels: Record<string, string> = {
   homePenalties: "จุดโทษทีมเหย้า",
   awayPenalties: "จุดโทษทีมเยือน",
   sourceUrl: "ลิงก์แหล่งข้อมูล",
+  highlightUrl: "ลิงก์คลิปไฮไลท์",
   sourceKey: "รหัสแมตช์ต้นทาง",
   matchweek: "นัดที่",
   fullNameTh: "ชื่อภาษาไทย",
@@ -105,6 +106,7 @@ export const adminTranslations: Record<string, string> = {
   รอบการแข่งขันภาษาอังกฤษ: "Round in English",
   สนามภาษาอังกฤษ: "Venue in English",
   ลิงก์แหล่งข้อมูล: "Source URL",
+  ลิงก์คลิปไฮไลท์: "Highlights video URL",
   ทีมเหย้า: "Home team",
   ทีมเยือน: "Away team",
   ทีมชาติ: "National team",
@@ -143,6 +145,8 @@ export const adminTranslations: Record<string, string> = {
   กรุณาตรวจสอบผลดวลจุดโทษ: "Check both penalty shootout scores.",
   "กรุณาระบุลิงก์แหล่งข้อมูลที่ขึ้นต้นด้วย https:// หรือ http://":
     "Enter a source link starting with https:// or http://.",
+  "กรุณาระบุลิงก์ไฮไลท์ที่ขึ้นต้นด้วย https:// หรือ http://":
+    "Enter a highlights link starting with https:// or http://.",
   "แมตช์นี้ถูกแก้ไขแล้ว กรุณาโหลดข้อมูลล่าสุดก่อนบันทึก":
     "This match changed. Reload it before saving.",
   "บันทึกผลการแข่งขัน เหตุการณ์ และคะแนนทั้งแมตช์":

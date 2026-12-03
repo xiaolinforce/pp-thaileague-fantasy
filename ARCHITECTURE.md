@@ -85,7 +85,7 @@ dataset has been removed and must not be reintroduced as a runtime fallback.
 
 `/thai-football` reads `thai_football_matches` by Bangkok calendar month. Each
 match carries its competition label, localized team names, schedule, result,
-and optional source. A Thai club can reference a Thai League club for its
+and optional source and highlights video links. A Thai club can reference a Thai League club for its
 existing visual identity. Match records have no Fantasy scoring relationship.
 `/admin/fantasy/thai-football` uses the existing admin role in each environment.
 Its Server Action validates match fields and linked clubs, checks the edit

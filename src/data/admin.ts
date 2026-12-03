@@ -558,6 +558,7 @@ const calendarAuditFields = new Set([
   "homePenalties",
   "awayPenalties",
   "sourceUrl",
+  "highlightUrl",
   "sourceKey",
 ]);
 

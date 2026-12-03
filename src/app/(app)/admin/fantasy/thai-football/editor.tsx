@@ -377,6 +377,16 @@ export function MatchEditor({
                 placeholder="https://"
               />
             </label>
+            <label className={styles.full}>
+              {t("ลิงก์คลิปไฮไลท์")}
+              <input
+                type="url"
+                name="highlightUrl"
+                defaultValue={match?.highlightUrl ?? ""}
+                maxLength={2048}
+                placeholder="https://"
+              />
+            </label>
           </div>
         </section>
       </fieldset>
