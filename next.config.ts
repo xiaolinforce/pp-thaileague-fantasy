@@ -20,6 +20,10 @@ const contentSecurityPolicy = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
+  distDir:
+    isDevelopment && process.env.PP_FANTASY_E2E === "1"
+      ? ".next/e2e"
+      : undefined,
   async redirects() {
     return [
       { source: "/how-to-play", destination: "/rules", permanent: true },

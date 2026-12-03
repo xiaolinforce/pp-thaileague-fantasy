@@ -1,3 +1,6 @@
+import { sql } from "drizzle-orm";
+import { migrate } from "drizzle-orm/neon-serverless/migrator";
+
 const sharedBranches = new Set([
   "br-late-block-a1ewumjr", // PP Dev development root
   "br-floral-silence-azzesg4n", // PP Prod production root
@@ -17,11 +20,46 @@ async function prepare() {
     );
   }
 
-  // The scenario checks the connected Neon branch ID before resetting any data.
   process.env.DATABASE_URL = databaseUrl;
+  const { transactionDb } = await import("../src/db/transaction.ts");
+  const target = await transactionDb.execute<{
+    branch: string | null;
+    database: string;
+  }>(sql`
+    select current_setting('neon.branch_id', true) as branch,
+           current_database() as database
+  `);
+  if (
+    target.rows[0]?.branch !== branchId ||
+    target.rows[0]?.database !== "neondb"
+  ) {
+    throw new Error(
+      "The connected database does not match the requested E2E branch and database.",
+    );
+  }
+
+  await migrate(transactionDb, { migrationsFolder: "./drizzle" });
+
+  const { FANTASY_SEASON_SLUG } =
+    await import("../src/lib/fantasy/provisioning.ts");
   const { runFantasyScenarioCli } =
     await import("../scripts/scenarios/fantasy-scenarios.ts");
-  await runFantasyScenarioCli(["gw1-before", `--branch-id=${branchId}`]);
+  await runFantasyScenarioCli([
+    "gw1-before",
+    `--branch-id=${branchId}`,
+    `--season=${FANTASY_SEASON_SLUG}`,
+  ]);
+
+  // The copied historical GW1 may still use the retired four-tier rule set.
+  await transactionDb.execute(sql`
+    update fantasy_gameweeks as gameweek
+    set tier_rules_version = default
+    from fantasy_seasons as season
+    where gameweek.fantasy_season_id = season.id
+      and season.slug = ${FANTASY_SEASON_SLUG}
+      and gameweek.number = 1
+      and gameweek.status = 'open'
+  `);
 }
 
 prepare().catch((error: unknown) => {

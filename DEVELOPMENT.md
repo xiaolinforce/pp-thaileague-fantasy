@@ -420,11 +420,16 @@ disposable branch from the PP Dev `development` branch. Set
 `E2E_NEON_BRANCH_ID` to its exact branch ID in the shell. Run
 `npm run test:e2e` and delete the disposable branch after testing.
 
-Playwright checks the target through the guarded scenario runner and loads
-`gw1-before` before starting its own Next.js server on port 3016. The mobile
-Chromium test opens `/team` as a Guest, saves an initial squad, promotes the
-vice-captain, and verifies that the new captain survives a full reload. Open a
-failed run's `test-results/**/trace.zip` with `npx playwright show-trace <path>`.
+Playwright verifies the disposable branch ID and database name, applies pending
+workspace migrations to that branch, and loads `gw1-before` through the guarded
+scenario runner. The test Gameweek uses the current tier rules so that squad
+auto-fill and save validation agree. Playwright starts its own Next.js server
+on port 3016 with build output under `.next/e2e`, so the regular development
+server can stay open.
+The mobile Chromium test opens `/team` as a Guest, saves an initial squad,
+promotes the vice-captain, and verifies that the new captain survives a full
+reload. Open a failed run's `test-results/**/trace.zip` with
+`npx playwright show-trace <path>`.
 Use `npm run test:e2e -- --list` to check discovery without a database.
 
 Add a Neon API key scoped to the PP Dev project as the GitHub Actions secret

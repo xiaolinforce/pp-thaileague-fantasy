@@ -7,7 +7,8 @@ const baseURL = `http://${host}:${port}`;
 
 export default defineConfig({
   testDir: "./e2e",
-  timeout: 90_000,
+  timeout: 120_000,
+  expect: { timeout: 20_000 },
   workers: 1,
   forbidOnly: Boolean(process.env.CI),
   projects: [
@@ -31,6 +32,7 @@ export default defineConfig({
     timeout: 240_000,
     env: {
       NODE_ENV: "development",
+      PP_FANTASY_E2E: "1",
       DATABASE_URL: process.env.E2E_DATABASE_URL ?? "",
       BETTER_AUTH_URL: baseURL,
       BETTER_AUTH_SECRET: randomBytes(32).toString("hex"),

@@ -19,6 +19,7 @@ test("saves a new captain for Gameweek 1 on mobile", async ({ page }) => {
     await expect(
       page.getByText("บันทึกทีมเรียบร้อย", { exact: true }),
     ).toBeVisible();
+    await expect(saveTeam).toBeDisabled();
     await page.reload();
     await expect(starters.filter({ has: captainBadge })).toHaveCount(1);
     await expect(starters.filter({ has: viceCaptainBadge })).toHaveCount(1);
@@ -50,6 +51,7 @@ test("saves a new captain for Gameweek 1 on mobile", async ({ page }) => {
     await expect(
       page.getByText("บันทึกทีมเรียบร้อย", { exact: true }),
     ).toBeVisible();
+    await expect(saveTeam).toBeDisabled();
   });
 
   await test.step("Reload and verify the saved captain", async () => {
