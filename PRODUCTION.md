@@ -727,10 +727,10 @@ and audit row are intentionally preserved. Sentry receives an
 `auth-maintenance` check-in for every authorized execution. Review it weekly and
 investigate any failed or missing run alongside the Vercel runtime log.
 
-The [Fantasy ownership production job](https://console.cron-job.org/jobs/8976068)
-calls `POST /api/cron/fantasy-ownership` with the Production-only
-`OWNERSHIP_CRON_SECRET` as a bearer header. Its `43 2,8,14,20 * * *` schedule
-runs at 02:43, 08:43, 14:43, and 20:43 Asia/Bangkok.
+The `fantasy-ownership` entry in Vercel Schedules calls
+`POST /api/cron/fantasy-ownership` with the Production `CRON_SECRET` as a
+bearer header. The `43 2,8,14,20 * * *` schedule uses Asia/Bangkok and
+matches 02:43, 08:43, 14:43, and 20:43, subject to the plan's jitter window.
 
 The route reconciles persisted player ownership for open Gameweeks from
 complete active Guest/member teams, excluding bots, abandoned identities,
@@ -740,10 +740,16 @@ cache and logs `fantasy_ownership_refreshed` in Vercel.
 
 Execution failures return HTTP 500 and send a Sentry exception tagged
 `job=fantasy-ownership`. The [Production alert](https://itsmepp.sentry.io/monitors/alerts/6411865/)
-emails the owner for new or regressed issues with this tag. cron-job.org
-emails the account owner when a request fails or the job is disabled after
-repeated failures. Check the cron-job.org history if an expected invocation
-is missing, and use the Vercel log to investigate a request that reached the app.
+emails the owner for new or regressed issues with this tag. Check the Vercel
+Schedules execution history for missing or failed runs, and use Vercel Runtime
+Logs to investigate requests that reached the app.
+
+For cutover, use **Run Schedule** for the Production schedule outside the
+scheduled window. Verify a successful run in the schedule's history and the
+`fantasy_ownership_refreshed` log with `scheduler=vercel`. Then delete the
+[legacy cron-job.org job](https://console.cron-job.org/jobs/8976068). The
+route accepts the optional `OWNERSHIP_CRON_SECRET` during cutover so the legacy
+job can keep running until Vercel is verified.
 
 ## Monitoring cadence
 

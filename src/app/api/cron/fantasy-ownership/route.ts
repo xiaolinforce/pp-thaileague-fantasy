@@ -8,9 +8,10 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 export async function POST(request: Request) {
-  const secret = process.env.OWNERSHIP_CRON_SECRET;
-  if (!secret) {
-    console.error("Fantasy ownership maintenance secret is missing.");
+  const vercelSecret = process.env.CRON_SECRET;
+  const legacySecret = process.env.OWNERSHIP_CRON_SECRET;
+  if (!vercelSecret && !legacySecret) {
+    console.error("Fantasy ownership maintenance secrets are missing.");
     return Response.json(
       { code: "maintenance_not_configured", ok: false },
       { status: 503 },
@@ -18,8 +19,19 @@ export async function POST(request: Request) {
   }
 
   const actual = Buffer.from(request.headers.get("authorization") ?? "");
-  const expected = Buffer.from(`Bearer ${secret}`);
-  if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) {
+  const matchesSecret = (secret: string | undefined) => {
+    if (!secret) return false;
+    const expected = Buffer.from(`Bearer ${secret}`);
+    return (
+      actual.length === expected.length && timingSafeEqual(actual, expected)
+    );
+  };
+  const scheduler = matchesSecret(vercelSecret)
+    ? "vercel"
+    : matchesSecret(legacySecret)
+      ? "cron-job.org"
+      : null;
+  if (!scheduler) {
     return Response.json({ code: "unauthorized", ok: false }, { status: 401 });
   }
 
@@ -30,13 +42,16 @@ export async function POST(request: Request) {
     const log = {
       event: "fantasy_ownership_refreshed",
       method: request.method,
+      scheduler,
       ...result,
     };
     console.info(JSON.stringify(log));
     Sentry.logger.info("Fantasy ownership refreshed", log);
     return Response.json({ ok: true, ...result });
   } catch (error) {
-    Sentry.captureException(error, { tags: { job: "fantasy-ownership" } });
+    Sentry.captureException(error, {
+      tags: { job: "fantasy-ownership", scheduler },
+    });
     console.error("Fantasy ownership maintenance failed.");
     await Sentry.flush(2_000);
     return Response.json(
