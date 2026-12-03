@@ -260,21 +260,15 @@ export default function StandingsClient({ data }: { data: LeagueTableData }) {
                   )}
                   role="list"
                 >
-                  {zones.map(({ zone, first, last }) => {
-                    const ranks = first === last ? first : `${first}–${last}`;
-                    return (
-                      <li key={zone} className={styles[`zone_${zone}`]}>
-                        <span
-                          className={styles.legendSwatch}
-                          aria-hidden="true"
-                        />
-                        <span>
-                          {text(`อันดับ ${ranks}`, `Rank ${ranks}`)} ·{" "}
-                          {zoneLabels[zone]}
-                        </span>
-                      </li>
-                    );
-                  })}
+                  {zones.map(({ zone }) => (
+                    <li key={zone} className={styles[`zone_${zone}`]}>
+                      <span
+                        className={styles.legendSwatch}
+                        aria-hidden="true"
+                      />
+                      <span>{zoneLabels[zone]}</span>
+                    </li>
+                  ))}
                 </ul>
               )}
             </>

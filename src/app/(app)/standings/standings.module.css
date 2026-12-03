@@ -135,7 +135,6 @@
   border-top: 1px solid var(--line);
   color: var(--muted);
   font-size: 13px;
-  font-variant-numeric: tabular-nums;
   list-style: none;
 }
 
