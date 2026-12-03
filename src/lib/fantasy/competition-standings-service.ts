@@ -9,7 +9,9 @@ import {
 } from "@/db/schema";
 import {
   deriveStanding,
+  resolveStandingsZones,
   validateStandingsSubmission,
+  type StandingZone,
   type StandingsSubmission,
 } from "./competition-standings";
 import type { FantasyTransaction } from "./season-lock";
@@ -21,6 +23,15 @@ export class StandingsSaveError extends Error {
   ) {
     super(message);
   }
+}
+
+function normalizeZones(zones: readonly StandingZone[]): StandingZone[] {
+  return zones.map(({ positions, labelTh, labelEn, color }) => ({
+    positions: [...positions].sort((a, b) => a - b),
+    labelTh: labelTh.trim(),
+    labelEn: labelEn.trim(),
+    color,
+  }));
 }
 
 /**
@@ -44,15 +55,16 @@ export async function saveCompetitionStandings(
     changedBy: string;
   },
 ) {
-  const [oldZones] = await tx
+  const [zoneSettings] = await tx
     .select({
+      standingsZones: competitionSeasons.standingsZones,
       continentalPlaces: competitionSeasons.continentalPlaces,
       relegationPlaces: competitionSeasons.relegationPlaces,
     })
     .from(competitionSeasons)
     .where(eq(competitionSeasons.id, seasonId))
     .for("update");
-  if (!oldZones) throw new Error("Competition season was not found.");
+  if (!zoneSettings) throw new Error("Competition season was not found.");
 
   const [entries, before] = await Promise.all([
     tx
@@ -143,16 +155,21 @@ export async function saveCompetitionStandings(
   const afterSummary = summary(values);
   const tableChanged =
     JSON.stringify(beforeSummary) !== JSON.stringify(afterSummary);
-  const zones = submission.zones;
-  const zonesChanged =
-    oldZones.continentalPlaces !== zones.continentalPlaces ||
-    oldZones.relegationPlaces !== zones.relegationPlaces;
+  // JSONB can return object keys in a different order from the client payload.
+  const oldZones = normalizeZones(
+    resolveStandingsZones(
+      zoneSettings,
+      beforeSummary.rows.at(-1)?.position ?? entries.length,
+    ),
+  );
+  const zones = normalizeZones(submission.zones);
+  const zonesChanged = JSON.stringify(oldZones) !== JSON.stringify(zones);
   if (!tableChanged && !zonesChanged) return { unchanged: true as const };
 
   if (zonesChanged) {
     await tx
       .update(competitionSeasons)
-      .set({ ...zones, updatedAt: now })
+      .set({ standingsZones: zones, updatedAt: now })
       .where(eq(competitionSeasons.id, seasonId));
   }
   const standingsForSeason = eq(

@@ -54,5 +54,9 @@
   "0030_competition_standings_zones": {
     "sha256": "4cd381c49138c2ec2dfbf8581772b4c1f66ffa401ac5d50c488a75fd4d2765cf",
     "compatibility": "compatible"
+  },
+  "0031_competition_standings_zone_groups": {
+    "sha256": "50bfcc5e1b8334812a608210107fad898d89f2a9e50374b4b4a5198765c201e0",
+    "compatibility": "compatible"
   }
 }

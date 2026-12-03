@@ -5,10 +5,11 @@ import {
   deriveStanding,
   EMPTY_STANDING_COUNTS,
   recentForm,
+  resolveStandingsZones,
   standingsFromResults,
-  standingsZoneRanges,
   validateStandingsSubmission,
   validateStandingsZones,
+  type StandingZone,
 } from "./competition-standings.ts";
 
 const results = [
@@ -83,7 +84,7 @@ test("validation requires every active club exactly once with sane values", () =
   const valid = {
     throughMatchweek: 3,
     rows: [row("a"), row("b")],
-    zones: { continentalPlaces: 1, relegationPlaces: 1 },
+    zones: [],
   };
   assert.equal(validateStandingsSubmission(valid, ["a", "b"]), null);
   assert.match(
@@ -126,40 +127,71 @@ test("validation requires every active club exactly once with sane values", () =
   );
 });
 
-test("standing zones use published positions and can be disabled independently", () => {
+test("legacy counts retain their colors and bilingual labels until groups are saved", () => {
+  const legacy = {
+    standingsZones: null,
+    continentalPlaces: 3,
+    relegationPlaces: 3,
+  };
+  assert.deepEqual(resolveStandingsZones(legacy, 16), [
+    {
+      positions: [1, 2, 3],
+      color: "green",
+      labelTh: "พื้นที่โควตาบอลทวีป",
+      labelEn: "Continental qualification zone",
+    },
+    {
+      positions: [14, 15, 16],
+      color: "red",
+      labelTh: "โซนตกชั้น",
+      labelEn: "Relegation zone",
+    },
+  ]);
+  assert.deepEqual(resolveStandingsZones(legacy, 1), []);
   assert.deepEqual(
-    standingsZoneRanges({ continentalPlaces: 3, relegationPlaces: 3 }, 16),
-    [
-      { zone: "continental", first: 1, last: 3 },
-      { zone: "relegation", first: 14, last: 16 },
-    ],
-  );
-  assert.deepEqual(
-    standingsZoneRanges({ continentalPlaces: 0, relegationPlaces: 1 }, 18),
-    [{ zone: "relegation", first: 18, last: 18 }],
-  );
-  assert.deepEqual(
-    standingsZoneRanges({ continentalPlaces: 2, relegationPlaces: 0 }, 16),
-    [{ zone: "continental", first: 1, last: 2 }],
-  );
-  assert.deepEqual(
-    standingsZoneRanges({ continentalPlaces: 0, relegationPlaces: 0 }, 16),
+    resolveStandingsZones({ ...legacy, standingsZones: [] }, 16),
     [],
+  );
+  const custom: StandingZone[] = [
+    { positions: [18, 19, 20], color: "red", labelTh: "ตกชั้น", labelEn: "" },
+  ];
+  assert.deepEqual(
+    resolveStandingsZones({ ...legacy, standingsZones: custom }, 20),
+    custom,
   );
 });
 
-test("standing zones reject non-integer, out-of-range, and overlapping counts", () => {
-  for (const continentalPlaces of [-1, 1.5, NaN, 17, 14]) {
-    assert.ok(
-      validateStandingsZones({ continentalPlaces, relegationPlaces: 3 }, 16),
-    );
-  }
-  assert.equal(
-    validateStandingsZones({ continentalPlaces: 3, relegationPlaces: 3 }, 6),
-    null,
+test("zone groups accept nonconsecutive ranks and reject invalid or conflicting definitions", () => {
+  const green: StandingZone = {
+    positions: [1, 4],
+    color: "green",
+    labelTh: "ไปบอลทวีป",
+    labelEn: "",
+  };
+  const red: StandingZone = {
+    positions: [18, 19, 20],
+    color: "red",
+    labelTh: "ตกชั้น",
+    labelEn: "Relegated",
+  };
+  assert.equal(validateStandingsZones([green, red], 20), null);
+  assert.equal(validateStandingsZones([], 20), null);
+  assert.ok(validateStandingsZones([red], 16));
+  assert.ok(
+    validateStandingsZones([green, { ...red, positions: [4, 20] }], 20),
   );
-  assert.deepEqual(
-    standingsZoneRanges({ continentalPlaces: 3, relegationPlaces: 3 }, 1),
-    [],
+  assert.ok(validateStandingsZones([{ ...red, positions: [18, 18] }], 20));
+  for (const positions of [[], [0], [1.5], [NaN]]) {
+    assert.ok(validateStandingsZones([{ ...red, positions }], 20));
+  }
+  assert.ok(validateStandingsZones([{ ...green, labelTh: " " }], 20));
+  assert.ok(
+    validateStandingsZones([{ ...green, labelEn: "x".repeat(81) }], 20),
+  );
+  assert.ok(
+    validateStandingsZones(
+      [{ ...green, color: "blue" } as unknown as StandingZone],
+      20,
+    ),
   );
 });

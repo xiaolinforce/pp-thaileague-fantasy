@@ -18,6 +18,7 @@ import {
   uuid,
   varchar,
 } from "drizzle-orm/pg-core";
+import type { StandingZone } from "../lib/fantasy/competition-standings";
 
 export const competitionTypeEnum = pgEnum("competition_type", [
   "league",
@@ -336,6 +337,7 @@ export const competitionSeasons = pgTable(
     logoUrl: text("logo_url"),
     continentalPlaces: integer("continental_places").default(0).notNull(),
     relegationPlaces: integer("relegation_places").default(0).notNull(),
+    standingsZones: jsonb("standings_zones").$type<StandingZone[]>(),
     sourceName: text("source_name").notNull(),
     sourceUrl: text("source_url").notNull(),
     externalId: text("external_id").notNull(),
@@ -354,6 +356,10 @@ export const competitionSeasons = pgTable(
     check(
       "competition_seasons_standings_places_check",
       sql`${table.continentalPlaces} >= 0 AND ${table.relegationPlaces} >= 0`,
+    ),
+    check(
+      "competition_seasons_standings_zones_array_check",
+      sql`jsonb_typeof(${table.standingsZones}) = 'array'`,
     ),
     check(
       "competition_seasons_date_order_check",

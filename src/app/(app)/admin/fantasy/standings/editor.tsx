@@ -5,22 +5,41 @@ import {
   ArrowUp,
   Calculator,
   ListRestart,
+  Plus,
+  Trash2,
   Undo2,
 } from "lucide-react";
-import { useEffect, useMemo, useState, useTransition } from "react";
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import { ClubColor } from "@/components/fantasy/club-colors";
 import { useLanguage } from "@/components/fantasy/i18n";
 import { useNavigationBlocker } from "@/components/fantasy/navigation-blocker";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import type { AdminStandingsEditorData } from "@/data/standings";
 import {
   compareStandings,
   deriveStanding,
   STANDING_LIMITS,
+  STANDING_ZONE_LABEL_LIMIT,
   validateStandingsZones,
   type StandingCounts,
   type StandingEntryInput,
-  type StandingsZoneSettings,
+  type StandingZone,
+  type StandingZoneColor,
 } from "@/lib/fantasy/competition-standings";
 import { AdminActionButton } from "../admin-action-button";
 import { AdminNotice } from "../components";
@@ -38,23 +57,22 @@ const fields = [
 ] as const satisfies ReadonlyArray<keyof StandingCounts>;
 type Field = (typeof fields)[number];
 type DraftRow = { entryId: string } & Record<Field, string>;
-type ZoneField = keyof StandingsZoneSettings;
+type DraftZoneFields = Omit<StandingZone, "positions"> & { positions: string };
+type DraftZone = DraftZoneFields & { id: number };
 type Draft = {
   throughMatchweek: string;
   rows: DraftRow[];
-  zones: Record<ZoneField, string>;
+  zones: DraftZone[];
 };
 
-const zoneFields: Record<ZoneField, { th: string; en: string }> = {
-  continentalPlaces: {
-    th: "จำนวนอันดับแรกในพื้นที่โควตาบอลทวีป",
-    en: "Continental qualification places at the top",
-  },
-  relegationPlaces: {
-    th: "จำนวนอันดับท้ายในโซนตกชั้น",
-    en: "Relegation places at the bottom",
-  },
-};
+const zoneColors = [
+  { value: "green", th: "สีเขียว", en: "Green" },
+  { value: "red", th: "สีแดง", en: "Red" },
+] as const satisfies ReadonlyArray<{
+  value: StandingZoneColor;
+  th: string;
+  en: string;
+}>;
 
 const fieldCopy: Record<
   Field,
@@ -116,9 +134,21 @@ function parseField(field: Field, value: string) {
   return number >= min && number <= max ? number : null;
 }
 
-function parseZone(value: string) {
-  const trimmed = value.trim();
-  return /^\d+$/.test(trimmed) ? Number(trimmed) : NaN;
+function parseZone({
+  positions,
+  labelTh,
+  labelEn,
+  color,
+}: DraftZone): StandingZone {
+  return {
+    positions: positions.split(",").map((part) => {
+      const value = part.trim();
+      return /^\d+$/.test(value) ? Number(value) : NaN;
+    }),
+    labelTh: labelTh.trim(),
+    labelEn: labelEn.trim(),
+    color,
+  };
 }
 
 function counts(row: DraftRow): StandingCounts {
@@ -139,10 +169,15 @@ export function StandingsEditor({ data }: { data: AdminStandingsEditorData }) {
     [data.clubs],
   );
   const [baseline, setBaseline] = useState(() =>
-    toDraft(data.rows, data.throughMatchweek, {
-      continentalPlaces: String(data.zones.continentalPlaces),
-      relegationPlaces: String(data.zones.relegationPlaces),
-    }),
+    toDraft(
+      data.rows,
+      data.throughMatchweek,
+      data.zones.map((zone, index) => ({
+        ...zone,
+        id: index,
+        positions: zone.positions.join(", "),
+      })),
+    ),
   );
   const [draft, setDraft] = useState(baseline);
   const [version, setVersion] = useState(data.updatedAt);
@@ -158,11 +193,25 @@ export function StandingsEditor({ data }: { data: AdminStandingsEditorData }) {
   const [notice, setNotice] = useState<{ th: string; en: string } | null>(null);
   const [pending, start] = useTransition();
   const { setNavigationBlocked } = useNavigationBlocker();
+  const zoneEditorId = useId();
+  const nextZoneId = useRef(data.zones.length);
+  const pendingZoneFocus = useRef<string | null>(null);
 
-  const dirty = JSON.stringify(draft) !== JSON.stringify(baseline);
   const zonesEdited =
-    draft.zones.continentalPlaces !== baseline.zones.continentalPlaces ||
-    draft.zones.relegationPlaces !== baseline.zones.relegationPlaces;
+    draft.zones.length !== baseline.zones.length ||
+    draft.zones.some((zone, index) => {
+      const saved = baseline.zones[index];
+      return (
+        zone.positions !== saved.positions ||
+        zone.labelTh !== saved.labelTh ||
+        zone.labelEn !== saved.labelEn ||
+        zone.color !== saved.color
+      );
+    });
+  const dirty =
+    zonesEdited ||
+    draft.throughMatchweek !== baseline.throughMatchweek ||
+    JSON.stringify(draft.rows) !== JSON.stringify(baseline.rows);
   useEffect(() => {
     setNavigationBlocked(dirty || pending);
     return () => setNavigationBlocked(false);
@@ -173,6 +222,12 @@ export function StandingsEditor({ data }: { data: AdminStandingsEditorData }) {
     window.addEventListener("beforeunload", keepEdits);
     return () => window.removeEventListener("beforeunload", keepEdits);
   }, [dirty, pending]);
+  useEffect(() => {
+    const id = pendingZoneFocus.current;
+    if (!id) return;
+    pendingZoneFocus.current = null;
+    document.getElementById(id)?.focus();
+  }, [draft.zones]);
 
   const baselineRows = new Map(
     baseline.rows.map((row, index) => [row.entryId, { row, index }]),
@@ -205,10 +260,7 @@ export function StandingsEditor({ data }: { data: AdminStandingsEditorData }) {
       Number(draft.throughMatchweek) >= 1 &&
       Number(draft.throughMatchweek) <= STANDING_LIMITS.matchweek
     );
-  const zones = {
-    continentalPlaces: parseZone(draft.zones.continentalPlaces),
-    relegationPlaces: parseZone(draft.zones.relegationPlaces),
-  };
+  const zones = draft.zones.map(parseZone);
   const zoneProblem = validateStandingsZones(zones, data.clubs.length);
   const derived = draft.rows.map((row) => deriveStanding(counts(row)));
   const outOfOrder = derived.findIndex(
@@ -219,6 +271,39 @@ export function StandingsEditor({ data }: { data: AdminStandingsEditorData }) {
     setProblem(null);
     setSuccess(null);
     setNotice(null);
+  };
+  const updateZone = (id: number, fields: Partial<DraftZoneFields>) => {
+    clearFeedback();
+    setDraft((current) => ({
+      ...current,
+      zones: current.zones.map((zone) =>
+        zone.id === id ? { ...zone, ...fields } : zone,
+      ),
+    }));
+  };
+  const addZone = () => {
+    const id = nextZoneId.current++;
+    pendingZoneFocus.current = `${zoneEditorId}-${id}-positions`;
+    clearFeedback();
+    setDraft((current) => ({
+      ...current,
+      zones: [
+        ...current.zones,
+        { id, positions: "", labelTh: "", labelEn: "", color: "green" },
+      ],
+    }));
+  };
+  const removeZone = (index: number) => {
+    const nextZone = draft.zones[index + 1] ?? draft.zones[index - 1];
+    pendingZoneFocus.current = nextZone
+      ? `${zoneEditorId}-${nextZone.id}-remove`
+      : `${zoneEditorId}-add`;
+    const id = draft.zones[index].id;
+    clearFeedback();
+    setDraft((current) => ({
+      ...current,
+      zones: current.zones.filter((zone) => zone.id !== id),
+    }));
   };
   const update = (index: number, field: Field, value: string) => {
     clearFeedback();
@@ -401,48 +486,168 @@ export function StandingsEditor({ data }: { data: AdminStandingsEditorData }) {
           }}
         >
           <fieldset className={adminStyles.form} disabled={pending}>
-            <fieldset className={styles.zoneSettings}>
-              <legend>{label("โซนอันดับ", "Standings zones")}</legend>
-              <p id="standings-zone-help" className={adminStyles.fieldNote}>
-                {label(
-                  "ใส่ 0 เพื่อซ่อนโซนนั้นในหน้าตารางคะแนน",
-                  "Enter 0 to hide that zone on the public league table.",
-                )}
+            <fieldset className={styles.zoneSettings} data-localize="off">
+              <legend>{label("กลุ่มอันดับ", "Rank groups")}</legend>
+              <p id={`${zoneEditorId}-help`} className={adminStyles.fieldNote}>
+                {data.clubs.length > 0
+                  ? label(
+                      `กรอกอันดับ 1–${data.clubs.length} คั่นด้วยจุลภาค เช่น 1,2,3 แต่ละอันดับอยู่ได้หนึ่งกลุ่ม หากเว้นข้อความอังกฤษ ระบบจะใช้ข้อความไทย`,
+                      `Enter ranks from 1 to ${data.clubs.length} separated by commas, for example 1,2,3. Each rank can belong to one group. Leave the English label blank to use Thai.`,
+                    )
+                  : label(
+                      "เพิ่มกลุ่มอันดับได้เมื่อมีสโมสรในฤดูกาลนี้",
+                      "Rank groups are available when the season has clubs.",
+                    )}
               </p>
-              <div className={styles.zoneFields}>
-                {(Object.keys(zoneFields) as ZoneField[]).map((field) => (
-                  <label key={field}>
-                    <span>{zoneFields[field][language]}</span>
-                    <Input
-                      type="number"
-                      inputMode="numeric"
-                      min={0}
-                      max={data.clubs.length}
-                      step={1}
-                      value={draft.zones[field]}
-                      aria-invalid={zoneProblem ? true : undefined}
-                      aria-describedby={
-                        zoneProblem
-                          ? "standings-zone-help standings-zone-error"
-                          : "standings-zone-help"
-                      }
-                      onChange={(event) => {
-                        const value = event.target.value;
-                        clearFeedback();
-                        setDraft((current) => ({
-                          ...current,
-                          zones: { ...current.zones, [field]: value },
-                        }));
-                      }}
-                    />
-                  </label>
-                ))}
-              </div>
+              {draft.zones.length === 0 && (
+                <p className={adminStyles.fieldNote}>
+                  {label(
+                    "ยังไม่มีกลุ่มอันดับที่แสดงสีในตารางคะแนน",
+                    "No rank groups display a color on the table yet.",
+                  )}
+                </p>
+              )}
+              {draft.zones.map((zone, index) => {
+                const groupId = `${zoneEditorId}-${zone.id}`;
+                const groupName = label(
+                  `กลุ่ม ${index + 1}`,
+                  `Group ${index + 1}`,
+                );
+                return (
+                  <div
+                    key={zone.id}
+                    role="group"
+                    aria-labelledby={`${groupId}-name`}
+                    className={styles.zoneGroup}
+                  >
+                    <div className={styles.zoneGroupHeader}>
+                      <p id={`${groupId}-name`}>{groupName}</p>
+                      <Button
+                        id={`${groupId}-remove`}
+                        type="button"
+                        variant="ghost"
+                        className={styles.zoneAction}
+                        aria-label={label(
+                          `ลบ${groupName}`,
+                          `Remove ${groupName}`,
+                        )}
+                        onClick={() => removeZone(index)}
+                      >
+                        <Trash2 aria-hidden="true" />
+                        {label("ลบกลุ่ม", "Remove group")}
+                      </Button>
+                    </div>
+                    <div className={styles.zoneFields}>
+                      <label>
+                        <span>{label("อันดับในกลุ่ม", "Ranks")}</span>
+                        <Input
+                          id={`${groupId}-positions`}
+                          type="text"
+                          placeholder="1,2,3"
+                          value={zone.positions}
+                          aria-required="true"
+                          aria-describedby={
+                            zoneProblem
+                              ? `${zoneEditorId}-help ${zoneEditorId}-error`
+                              : `${zoneEditorId}-help`
+                          }
+                          onChange={(event) =>
+                            updateZone(zone.id, {
+                              positions: event.target.value,
+                            })
+                          }
+                        />
+                      </label>
+                      <label>
+                        <span>{label("ข้อความภาษาไทย", "Thai label")}</span>
+                        <Input
+                          type="text"
+                          maxLength={STANDING_ZONE_LABEL_LIMIT}
+                          value={zone.labelTh}
+                          aria-required="true"
+                          aria-invalid={
+                            zoneProblem && !zone.labelTh.trim()
+                              ? true
+                              : undefined
+                          }
+                          onChange={(event) =>
+                            updateZone(zone.id, { labelTh: event.target.value })
+                          }
+                        />
+                      </label>
+                      <label>
+                        <span>
+                          {label(
+                            "ข้อความอังกฤษ (ไม่บังคับ)",
+                            "English label (optional)",
+                          )}
+                        </span>
+                        <Input
+                          type="text"
+                          maxLength={STANDING_ZONE_LABEL_LIMIT}
+                          value={zone.labelEn}
+                          onChange={(event) =>
+                            updateZone(zone.id, { labelEn: event.target.value })
+                          }
+                        />
+                      </label>
+                      <div className={styles.zoneField}>
+                        <span id={`${groupId}-color`}>
+                          {label("สี", "Color")}
+                        </span>
+                        <Select<StandingZoneColor>
+                          value={zone.color}
+                          disabled={pending}
+                          onValueChange={(color) => {
+                            if (color) updateZone(zone.id, { color });
+                          }}
+                        >
+                          <SelectTrigger
+                            className={styles.zoneSelect}
+                            aria-labelledby={`${groupId}-color`}
+                          >
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent align="start">
+                            {zoneColors.map((color) => (
+                              <SelectItem key={color.value} value={color.value}>
+                                <span className={styles.zoneColorLabel}>
+                                  <span
+                                    className={styles.zoneSwatch}
+                                    data-color={color.value}
+                                    aria-hidden="true"
+                                  />
+                                  {color[language]}
+                                </span>
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
               {zoneProblem && (
-                <p id="standings-zone-error" className={styles.zoneError}>
+                <p
+                  id={`${zoneEditorId}-error`}
+                  className={styles.zoneError}
+                  role="status"
+                >
                   {zoneProblem[language]}
                 </p>
               )}
+              <Button
+                id={`${zoneEditorId}-add`}
+                type="button"
+                variant="outline"
+                className={styles.zoneAction}
+                disabled={draft.zones.length >= data.clubs.length}
+                onClick={addZone}
+              >
+                <Plus aria-hidden="true" />
+                {label("เพิ่มกลุ่มอันดับ", "Add rank group")}
+              </Button>
             </fieldset>
             <div className={styles.toolbar}>
               <label className={styles.matchweekField}>

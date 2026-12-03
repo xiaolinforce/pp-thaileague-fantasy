@@ -1,0 +1,2 @@
+ALTER TABLE "competition_seasons" ADD COLUMN "standings_zones" jsonb;--> statement-breakpoint
+ALTER TABLE "competition_seasons" ADD CONSTRAINT "competition_seasons_standings_zones_array_check" CHECK (jsonb_typeof("competition_seasons"."standings_zones") = 'array');

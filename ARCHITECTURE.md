@@ -517,12 +517,15 @@ club entry per season. The admin editor submits counts in display order; the
 server locks the competition season row, rejects a stale editor (last-saved
 timestamp mismatch), validates the submission against fresh active entries,
 recomputes played and points, then deletes and reinserts the season table with
-one audit entry. The same save publishes season-level continental and relegation
-place counts in `competition_seasons`. When only the zone counts change, the
-table rows keep their identities and receive a new save timestamp. The audit
-records both counts before and after every save. The public reader loads the
-counts with the saved ranks in one query, and the save action invalidates the
-standings cache on publication. Database CHECK constraints enforce `played = W + D + L` and
+one audit entry. The same save publishes season-level rank groups as
+`competition_seasons.standings_zones`. Each group has unique ranks, Thai and
+optional English legend text, and a red or green marker. A null column retains
+the legacy top/bottom counts during rollout. A saved empty array clears all
+markers. When only the groups change, table rows keep their identities and
+receive a new save timestamp. The audit records groups before and after a save.
+The public reader loads groups and saved ranks in one query, and the save action
+invalidates the standings cache on publication. Database CHECK constraints
+enforce `played = W + D + L` and
 `points = 3W + D + adjustment`. Positions are administrator-owned because Thai
 League ties are broken head-to-head; the "sort by points" and "fill from
 results" helpers only prefill the editor.

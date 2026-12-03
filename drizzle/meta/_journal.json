@@ -218,6 +218,13 @@
       "when": 1796311362994,
       "tag": "0030_competition_standings_zones",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1796313644688,
+      "tag": "0031_competition_standings_zone_groups",
+      "breakpoints": true
     }
   ]
 }

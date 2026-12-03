@@ -66,7 +66,7 @@ the corresponding admin pages with the selected Gameweek and fixture.
 | `/leagues/[id]`                | Member-only standings and owner/member League controls.                                     |
 | `/fixtures`                    | Competition fixtures grouped by Gameweek.                                                   |
 | `/thai-football`               | Thai football fixtures and results by month in Thailand time.                               |
-| `/standings`                   | Thai League 1 table with continental and relegation zones and recent form.                  |
+| `/standings`                   | Thai League 1 table with configured rank markers and recent form.                           |
 | `/profile`                     | Account details, the public team name, or Guest upgrade.                                    |
 | `/settings`                    | Interface language preference for the current identity/device.                              |
 | `/rules`                       | Public beginner introduction and rules generated from the executable Fantasy configuration. |
@@ -79,7 +79,7 @@ the corresponding admin pages with the selected Gameweek and fixture.
 | `/admin/fantasy/reminders`     | Admin-only recipient preview, frozen campaign, and guarded manual batches.                  |
 | `/admin/fantasy/optimal-team`  | Best possible legal team from each completed Gameweek's results.                            |
 | `/admin/fantasy/matches`       | Fixture-scoped player statistics and corrections.                                           |
-| `/admin/fantasy/standings`     | Edit the Thai League table and its rank zones, with audit history.                          |
+| `/admin/fantasy/standings`     | Edit the Thai League table and set ranks, labels, and colors for rank groups.               |
 | `/admin/fantasy/thai-football` | Add, edit, and import Thai football matches with audit history.                             |
 | `/admin/fantasy/players`       | Current player search, effective tiers and Thai status.                                     |
 | `/admin/fantasy/audit`         | Paginated administrative operation history.                                                 |

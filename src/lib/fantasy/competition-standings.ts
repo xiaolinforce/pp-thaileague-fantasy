@@ -14,16 +14,24 @@ export type StandingCounts = {
 
 export type StandingEntryInput = StandingCounts & { entryId: string };
 
-export type StandingZone = "continental" | "relegation";
+export type StandingZoneColor = "green" | "red";
 
-export type StandingsZoneSettings = {
+export type StandingZone = {
+  positions: number[];
+  labelTh: string;
+  labelEn: string;
+  color: StandingZoneColor;
+};
+
+type SeasonStandingZones = {
+  standingsZones: StandingZone[] | null;
   continentalPlaces: number;
   relegationPlaces: number;
 };
 
 export type StandingsSubmission = {
   throughMatchweek: number | null;
-  zones: StandingsZoneSettings;
+  zones: StandingZone[];
   /** Ordered from first to last place; the order is the stored position. */
   rows: StandingEntryInput[];
 };
@@ -36,6 +44,8 @@ export type MatchResult = {
 };
 
 export type FormResult = "W" | "D" | "L";
+
+export const STANDING_ZONE_LABEL_LIMIT = 80;
 
 export const STANDING_LIMITS = {
   matches: 99,
@@ -136,43 +146,85 @@ function isWholeNumber(value: unknown, min: number, max: number) {
 }
 
 export function validateStandingsZones(
-  { continentalPlaces, relegationPlaces }: StandingsZoneSettings,
+  zones: readonly StandingZone[],
   clubCount: number,
 ): StandingsValidationError | null {
-  if (
-    !isWholeNumber(continentalPlaces, 0, clubCount) ||
-    !isWholeNumber(relegationPlaces, 0, clubCount) ||
-    continentalPlaces + relegationPlaces > clubCount
-  ) {
-    return {
-      th: `แต่ละโซนต้องเป็นจำนวนเต็มตั้งแต่ 0 และรวมกันได้ไม่เกิน ${clubCount} สโมสร`,
-      en: `Each zone must be a whole number of at least 0, and together they cannot exceed ${clubCount} clubs.`,
-    };
+  const invalidPositions = {
+    th: `แต่ละกลุ่มต้องมีอันดับเป็นจำนวนเต็ม 1–${clubCount}`,
+    en: `Each group needs one or more whole-number ranks from 1 to ${clubCount}.`,
+  };
+  if (!Array.isArray(zones) || zones.length > clubCount)
+    return invalidPositions;
+
+  const seen = new Set<number>();
+  for (const zone of zones) {
+    if (
+      !Array.isArray(zone?.positions) ||
+      zone.positions.length === 0 ||
+      zone.positions.length > clubCount
+    )
+      return invalidPositions;
+    for (const position of zone.positions) {
+      if (!isWholeNumber(position, 1, clubCount)) return invalidPositions;
+      if (seen.has(position))
+        return {
+          th: `อันดับ ${position} ถูกระบุซ้ำ แต่ละอันดับอยู่ได้หนึ่งกลุ่ม`,
+          en: `Rank ${position} is listed more than once. Each rank can belong to one group.`,
+        };
+      seen.add(position);
+    }
+    if (zone.color !== "green" && zone.color !== "red")
+      return {
+        th: "เลือกสีเขียวหรือสีแดงให้แต่ละกลุ่ม",
+        en: "Choose green or red for each group.",
+      };
+    if (
+      typeof zone.labelTh !== "string" ||
+      !zone.labelTh.trim() ||
+      typeof zone.labelEn !== "string" ||
+      zone.labelTh.trim().length > STANDING_ZONE_LABEL_LIMIT ||
+      zone.labelEn.trim().length > STANDING_ZONE_LABEL_LIMIT
+    )
+      return {
+        th: `กรอกข้อความภาษาไทย และใช้ข้อความไม่เกิน ${STANDING_ZONE_LABEL_LIMIT} อักขระต่อภาษา`,
+        en: `Enter a Thai label and use up to ${STANDING_ZONE_LABEL_LIMIT} characters per language.`,
+      };
   }
   return null;
 }
 
-export function standingsZoneRanges(
-  zones: StandingsZoneSettings,
+/** Keeps existing top/bottom settings effective until explicit groups are saved. */
+export function resolveStandingsZones(
+  { standingsZones, continentalPlaces, relegationPlaces }: SeasonStandingZones,
   positionCount: number,
-) {
-  const ranges: { zone: StandingZone; first: number; last: number }[] = [];
-  if (validateStandingsZones(zones, positionCount)) return ranges;
-  if (zones.continentalPlaces > 0) {
-    ranges.push({
-      zone: "continental",
-      first: 1,
-      last: zones.continentalPlaces,
+): StandingZone[] {
+  if (standingsZones !== null) return standingsZones;
+  if (continentalPlaces + relegationPlaces > positionCount) return [];
+
+  const zones: StandingZone[] = [];
+  if (continentalPlaces > 0) {
+    zones.push({
+      positions: Array.from(
+        { length: continentalPlaces },
+        (_, index) => index + 1,
+      ),
+      labelTh: "พื้นที่โควตาบอลทวีป",
+      labelEn: "Continental qualification zone",
+      color: "green",
     });
   }
-  if (zones.relegationPlaces > 0) {
-    ranges.push({
-      zone: "relegation",
-      first: positionCount - zones.relegationPlaces + 1,
-      last: positionCount,
+  if (relegationPlaces > 0) {
+    zones.push({
+      positions: Array.from(
+        { length: relegationPlaces },
+        (_, index) => positionCount - relegationPlaces + index + 1,
+      ),
+      labelTh: "โซนตกชั้น",
+      labelEn: "Relegation zone",
+      color: "red",
     });
   }
-  return ranges;
+  return zones;
 }
 
 /**

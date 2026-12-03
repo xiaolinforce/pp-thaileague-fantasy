@@ -775,8 +775,9 @@ authority for point deductions and head-to-head order. Every save writes a
 `create_competition_standings` or `update_competition_standings` audit entry
 with the complete before/after table and season zone settings.
 
-Administrators maintain the table's continental and relegation zones in the
-same editor. The 2026/27 table starts with the top three in the continental zone
+Administrators maintain rank groups in the same editor. Each group lists exact
+positions and defines its public legend label and green or red color. The
+2026/27 table starts with the top three in the continental zone
 and the bottom three in the relegation zone. The initial continental display
 uses three league places, based on Thailand's four AFC slots and the berth
 assigned to the FA Cup winner. The display can be adjusted when the allocation

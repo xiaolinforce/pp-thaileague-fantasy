@@ -107,22 +107,22 @@
   font-weight: 600;
 }
 
-.zone_continental {
+.zone_green {
   --zone-color: var(--green);
 }
 
-.zone_relegation {
+.zone_red {
   --zone-color: var(--red);
 }
 
-.zone_continental .position,
-.zone_relegation .position {
+.zone_green .position,
+.zone_red .position {
   color: var(--zone-color);
   background: color-mix(in srgb, var(--zone-color) 6%, transparent);
 }
 
-.zone_continental > .positionCell,
-.zone_relegation > .positionCell {
+.zone_green > .positionCell,
+.zone_red > .positionCell {
   box-shadow: inset 3px 0 0 var(--zone-color);
 }
 
@@ -142,6 +142,11 @@
   display: flex;
   align-items: baseline;
   gap: 8px;
+  min-width: 0;
+}
+
+.legendLabel {
+  overflow-wrap: anywhere;
 }
 
 .legendSwatch {

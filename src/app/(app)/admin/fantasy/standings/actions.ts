@@ -26,10 +26,7 @@ export async function saveStandingsAction(input: {
         seasonId,
         submission: {
           throughMatchweek: input.submission.throughMatchweek,
-          zones: {
-            continentalPlaces: input.submission.zones?.continentalPlaces,
-            relegationPlaces: input.submission.zones?.relegationPlaces,
-          },
+          zones: input.submission.zones,
           rows: input.submission.rows.map((row) => ({
             entryId: String(row.entryId),
             won: row.won,

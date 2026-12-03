@@ -5,9 +5,9 @@ import { AppShell } from "@/components/fantasy/app-shell";
 import { ClubColor } from "@/components/fantasy/club-colors";
 import { useLanguage } from "@/components/fantasy/i18n";
 import { localize } from "@/lib/competition-types";
-import {
-  standingsZoneRanges,
-  type FormResult,
+import type {
+  FormResult,
+  StandingZone,
 } from "@/lib/fantasy/competition-standings";
 import type { LeagueTableData } from "@/data/standings";
 import styles from "./standings.module.css";
@@ -28,11 +28,13 @@ function signed(value: number) {
 export default function StandingsClient({ data }: { data: LeagueTableData }) {
   const { language } = useLanguage();
   const text = (th: string, en: string) => (language === "th" ? th : en);
-  const zones = standingsZoneRanges(data.zones, data.positionCount);
-  const zoneLabels = {
-    continental: text("พื้นที่โควตาบอลทวีป", "Continental qualification zone"),
-    relegation: text("โซนตกชั้น", "Relegation zone"),
-  };
+  const zoneByPosition = new Map(
+    data.zones.flatMap((zone) =>
+      zone.positions.map((position) => [position, zone] as const),
+    ),
+  );
+  const zoneLabel = (zone: StandingZone) =>
+    text(zone.labelTh, zone.labelEn || zone.labelTh);
 
   return (
     <AppShell localizeContent={false}>
@@ -140,25 +142,27 @@ export default function StandingsClient({ data }: { data: LeagueTableData }) {
                   </thead>
                   <tbody>
                     {data.rows.map((row) => {
-                      const zone = zones.find(
-                        ({ first, last }) =>
-                          row.position >= first && row.position <= last,
-                      )?.zone;
+                      const zone = zoneByPosition.get(row.position);
                       const name = localize(row.club.name, language);
                       const shortName = localize(row.club.shortName, language);
                       return (
                         <tr
                           key={row.entryId}
-                          className={zone ? styles[`zone_${zone}`] : undefined}
+                          className={
+                            zone ? styles[`zone_${zone.color}`] : undefined
+                          }
                         >
                           <td className={styles.positionCell}>
-                            <span className={styles.position}>
+                            <span
+                              className={styles.position}
+                              title={zone && zoneLabel(zone)}
+                            >
                               {row.position}
                             </span>
                             {zone && (
                               <span className="sr-only">
                                 {" "}
-                                {zoneLabels[zone]}
+                                {zoneLabel(zone)}
                               </span>
                             )}
                           </td>
@@ -251,7 +255,7 @@ export default function StandingsClient({ data }: { data: LeagueTableData }) {
                   </tbody>
                 </table>
               </div>
-              {zones.length > 0 && (
+              {data.zones.length > 0 && (
                 <ul
                   className={styles.legend}
                   aria-label={text(
@@ -260,13 +264,18 @@ export default function StandingsClient({ data }: { data: LeagueTableData }) {
                   )}
                   role="list"
                 >
-                  {zones.map(({ zone }) => (
-                    <li key={zone} className={styles[`zone_${zone}`]}>
+                  {data.zones.map((zone) => (
+                    <li
+                      key={zone.positions[0]}
+                      className={styles[`zone_${zone.color}`]}
+                    >
                       <span
                         className={styles.legendSwatch}
                         aria-hidden="true"
                       />
-                      <span>{zoneLabels[zone]}</span>
+                      <span className={styles.legendLabel}>
+                        {zoneLabel(zone)}
+                      </span>
                     </li>
                   ))}
                 </ul>
