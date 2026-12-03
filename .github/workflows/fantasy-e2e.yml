@@ -58,6 +58,25 @@ jobs:
             '.branch | select(.name == $name and .parent_id == $parent) | .id | select(test("^br-[a-z0-9-]+$"))' <<< "$result")
           echo "branch_id=$branch_id" >> "$GITHUB_OUTPUT"
           role_name=$(jq -er '.databases[] | select(.name == "neondb") | .owner_name' <<< "$result")
+          # A cloned role can inherit the parent password. Give CI a branch-only password.
+          role_path=$(jq -nr --arg role "$role_name" '$role | @uri')
+          reset=$(curl --fail --silent --show-error --retry 3 --retry-all-errors --max-time 45 \
+            -X POST -H "Authorization: Bearer $NEON_API_KEY" \
+            "https://console.neon.tech/api/v2/projects/$NEON_PROJECT_ID/branches/$branch_id/roles/$role_path/reset_password")
+          operations=$(jq -r '.operations[]?.id' <<< "$reset")
+          for operation in $operations; do
+            for attempt in {1..30}; do
+              status=$(curl --fail --silent --show-error --max-time 10 \
+                -H "Authorization: Bearer $NEON_API_KEY" \
+                "https://console.neon.tech/api/v2/projects/$NEON_PROJECT_ID/operations/$operation" | jq -er '.operation.status')
+              case "$status" in
+                finished) break ;;
+                failed|cancelled|skipped) echo "Role password reset ended with $status"; exit 1 ;;
+              esac
+              sleep 2
+            done
+            [[ "$status" == finished ]] || { echo "Role password reset timed out"; exit 1; }
+          done
           database_url=$(curl --fail --silent --show-error --retry 2 --max-time 45 \
             -H "Authorization: Bearer $NEON_API_KEY" --get \
             --data-urlencode "branch_id=$branch_id" --data-urlencode "database_name=neondb" \
@@ -65,7 +84,7 @@ jobs:
             "https://console.neon.tech/api/v2/projects/$NEON_PROJECT_ID/connection_uri" | jq -er '.uri')
           echo "::add-mask::$database_url"
           echo "E2E_DATABASE_URL=$database_url" >> "$GITHUB_ENV"
-      - name: Test saving a captain
+      - name: Run Fantasy browser tests
         if: steps.credentials.outputs.available == 'true'
         env:
           E2E_NEON_BRANCH_ID: ${{ steps.neon.outputs.branch_id }}
