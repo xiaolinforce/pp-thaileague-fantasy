@@ -31,14 +31,17 @@ export function teamPage(page: Page) {
       const newCaptain = starters.filter({
         has: page.getByRole("button", { name: playerLabel, exact: true }),
       });
-      await token.click();
-      await page
-        .getByRole("dialog")
-        .getByRole("button", {
-          name: "กัปตัน",
-          exact: true,
-        })
-        .click();
+      const captainAction = page.getByRole("dialog").getByRole("button", {
+        name: "กัปตัน",
+        exact: true,
+      });
+      // The reloaded pitch can be visible before its player actions are ready.
+      await expect(async () => {
+        if (await captainAction.isVisible()) return;
+        await token.tap({ timeout: 2_000 });
+        await expect(captainAction).toBeVisible({ timeout: 4_000 });
+      }).toPass({ timeout: 25_000 });
+      await captainAction.tap();
       await expect(
         newCaptain.getByLabel("กัปตัน", { exact: true }),
       ).toBeVisible();
