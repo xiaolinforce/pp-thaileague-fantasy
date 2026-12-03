@@ -27,6 +27,7 @@ import {
   type FormResult,
   type MatchResult,
   type StandingEntryInput,
+  type StandingsZoneSettings,
 } from "@/lib/fantasy/competition-standings";
 
 export const STANDINGS_CACHE_TAG = "competition-standings";
@@ -56,6 +57,8 @@ export type LeagueTableRow = {
 
 export type LeagueTableData = {
   rows: LeagueTableRow[];
+  zones: StandingsZoneSettings;
+  positionCount: number;
   throughMatchweek: number | null;
   updatedAt: string | null;
 };
@@ -70,6 +73,7 @@ export type AdminStandingsEditorData = {
   clubs: AdminStandingsClub[];
   /** Saved table in position order, or every club at zero when none exists. */
   rows: StandingEntryInput[];
+  zones: StandingsZoneSettings;
   throughMatchweek: number | null;
   updatedAt: string | null;
   updatedBy: string | null;
@@ -172,20 +176,37 @@ async function loadResults(seasonId: string) {
   })) satisfies Array<MatchResult & { matchweek: number }>;
 }
 
-async function loadSavedStandings(seasonId: string) {
-  return db
-    .select()
-    .from(competitionStandings)
-    .where(eq(competitionStandings.competitionSeasonId, seasonId))
+async function loadPublishedStandings(seasonId: string) {
+  // Read ranks and zone settings from the same database snapshot.
+  const rows = await db
+    .select({
+      zones: {
+        continentalPlaces: competitionSeasons.continentalPlaces,
+        relegationPlaces: competitionSeasons.relegationPlaces,
+      },
+      standing: competitionStandings,
+    })
+    .from(competitionSeasons)
+    .leftJoin(
+      competitionStandings,
+      eq(competitionStandings.competitionSeasonId, competitionSeasons.id),
+    )
+    .where(eq(competitionSeasons.id, seasonId))
     .orderBy(asc(competitionStandings.position));
+
+  if (!rows[0]) throw new Error("Competition season was not found.");
+  return {
+    zones: rows[0].zones,
+    saved: rows.flatMap(({ standing }) => (standing ? [standing] : [])),
+  };
 }
 
 async function loadLeagueTable(): Promise<LeagueTableData> {
   const seasonId = await getCompetitionSeasonId();
-  const [clubByEntry, results, saved] = await Promise.all([
+  const [clubByEntry, results, { zones, saved }] = await Promise.all([
     loadClubs(seasonId),
     loadResults(seasonId),
-    loadSavedStandings(seasonId),
+    loadPublishedStandings(seasonId),
   ]);
   const rows = saved.flatMap((row): LeagueTableRow[] => {
     const club = clubByEntry.get(row.competitionEntryId);
@@ -214,6 +235,8 @@ async function loadLeagueTable(): Promise<LeagueTableData> {
   );
   return {
     rows,
+    zones,
+    positionCount: saved.at(-1)?.position ?? 0,
     throughMatchweek: saved[0]?.throughMatchweek ?? null,
     updatedAt: latest?.toISOString() ?? null,
   };
@@ -221,7 +244,7 @@ async function loadLeagueTable(): Promise<LeagueTableData> {
 
 const getCachedLeagueTable = unstable_cache(
   loadLeagueTable,
-  ["competition-standings-table-v1"],
+  ["competition-standings-table-v2"],
   { revalidate: 300, tags: [STANDINGS_CACHE_TAG, "fixtures-dataset"] },
 );
 
@@ -233,10 +256,10 @@ export async function getLeagueTable(): Promise<LeagueTableData> {
 export async function getAdminStandingsEditor(): Promise<AdminStandingsEditorData> {
   await requireAdmin();
   const seasonId = await getCompetitionSeasonId();
-  const [clubByEntry, results, saved] = await Promise.all([
+  const [clubByEntry, results, { zones, saved }] = await Promise.all([
     loadClubs(seasonId),
     loadResults(seasonId),
-    loadSavedStandings(seasonId),
+    loadPublishedStandings(seasonId),
   ]);
   const clubList = [...clubByEntry.entries()]
     .map(([entryId, club]) => ({
@@ -287,6 +310,7 @@ export async function getAdminStandingsEditor(): Promise<AdminStandingsEditorDat
   return {
     clubs: clubList,
     rows,
+    zones,
     throughMatchweek: saved[0]?.throughMatchweek ?? null,
     updatedAt: lastSaved?.updatedAt.toISOString() ?? null,
     updatedBy: lastSaved?.updatedBy ?? null,

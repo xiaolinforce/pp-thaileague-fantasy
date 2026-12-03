@@ -211,6 +211,13 @@
       "when": 1795928197086,
       "tag": "0029_thai_football_aggregate_penalties",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1796311362994,
+      "tag": "0030_competition_standings_zones",
+      "breakpoints": true
     }
   ]
 }

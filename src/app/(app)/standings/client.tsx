@@ -6,13 +6,11 @@ import { ClubColor } from "@/components/fantasy/club-colors";
 import { useLanguage } from "@/components/fantasy/i18n";
 import { localize } from "@/lib/competition-types";
 import {
-  RELEGATION_PLACES,
+  standingsZoneRanges,
   type FormResult,
 } from "@/lib/fantasy/competition-standings";
-import type { LeagueTableData, LeagueTableRow } from "@/data/standings";
+import type { LeagueTableData } from "@/data/standings";
 import styles from "./standings.module.css";
-
-type Zone = "relegation" | null;
 
 const formCopy: Record<
   FormResult,
@@ -23,12 +21,6 @@ const formCopy: Record<
   L: { th: "แพ้", en: "Lost", short: { th: "พ", en: "L" } },
 };
 
-function zoneFor(row: LeagueTableRow, total: number): Zone {
-  if (total < RELEGATION_PLACES + 2) return null;
-  if (row.position > total - RELEGATION_PLACES) return "relegation";
-  return null;
-}
-
 function signed(value: number) {
   return value > 0 ? `+${value}` : value < 0 ? `−${Math.abs(value)}` : "0";
 }
@@ -36,9 +28,11 @@ function signed(value: number) {
 export default function StandingsClient({ data }: { data: LeagueTableData }) {
   const { language } = useLanguage();
   const text = (th: string, en: string) => (language === "th" ? th : en);
-  const total = data.rows.length;
-  const zoneLabel = (zone: Zone) =>
-    zone === "relegation" ? text("โซนตกชั้น", "Relegation zone") : null;
+  const zones = standingsZoneRanges(data.zones, data.positionCount);
+  const zoneLabels = {
+    continental: text("พื้นที่โควตาบอลทวีป", "Continental qualification zone"),
+    relegation: text("โซนตกชั้น", "Relegation zone"),
+  };
 
   return (
     <AppShell localizeContent={false}>
@@ -62,7 +56,7 @@ export default function StandingsClient({ data }: { data: LeagueTableData }) {
           <h2 id="standings-table-title" className="sr-only">
             {text("ตารางคะแนนไทยลีก 1", "Thai League 1 table")}
           </h2>
-          {total === 0 ? (
+          {data.rows.length === 0 ? (
             <div className="inline-empty-state large" role="status">
               <ListOrdered aria-hidden="true" />
               <strong>
@@ -146,7 +140,10 @@ export default function StandingsClient({ data }: { data: LeagueTableData }) {
                   </thead>
                   <tbody>
                     {data.rows.map((row) => {
-                      const zone = zoneFor(row, total);
+                      const zone = zones.find(
+                        ({ first, last }) =>
+                          row.position >= first && row.position <= last,
+                      )?.zone;
                       const name = localize(row.club.name, language);
                       const shortName = localize(row.club.shortName, language);
                       return (
@@ -159,7 +156,10 @@ export default function StandingsClient({ data }: { data: LeagueTableData }) {
                               {row.position}
                             </span>
                             {zone && (
-                              <span className="sr-only">{zoneLabel(zone)}</span>
+                              <span className="sr-only">
+                                {" "}
+                                {zoneLabels[zone]}
+                              </span>
                             )}
                           </td>
                           <th scope="row" className={styles.clubCell}>
@@ -251,6 +251,32 @@ export default function StandingsClient({ data }: { data: LeagueTableData }) {
                   </tbody>
                 </table>
               </div>
+              {zones.length > 0 && (
+                <ul
+                  className={styles.legend}
+                  aria-label={text(
+                    "คำอธิบายสัญลักษณ์อันดับ",
+                    "Standings legend",
+                  )}
+                  role="list"
+                >
+                  {zones.map(({ zone, first, last }) => {
+                    const ranks = first === last ? first : `${first}–${last}`;
+                    return (
+                      <li key={zone} className={styles[`zone_${zone}`]}>
+                        <span
+                          className={styles.legendSwatch}
+                          aria-hidden="true"
+                        />
+                        <span>
+                          {text(`อันดับ ${ranks}`, `Rank ${ranks}`)} ·{" "}
+                          {zoneLabels[zone]}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
             </>
           )}
         </section>

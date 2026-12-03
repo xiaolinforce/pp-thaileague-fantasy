@@ -334,6 +334,8 @@ export const competitionSeasons = pgTable(
     startsOn: date("starts_on", { mode: "string" }).notNull(),
     endsOn: date("ends_on", { mode: "string" }).notNull(),
     logoUrl: text("logo_url"),
+    continentalPlaces: integer("continental_places").default(0).notNull(),
+    relegationPlaces: integer("relegation_places").default(0).notNull(),
     sourceName: text("source_name").notNull(),
     sourceUrl: text("source_url").notNull(),
     externalId: text("external_id").notNull(),
@@ -349,6 +351,10 @@ export const competitionSeasons = pgTable(
       table.externalId,
     ),
     index("competition_seasons_status_idx").on(table.status),
+    check(
+      "competition_seasons_standings_places_check",
+      sql`${table.continentalPlaces} >= 0 AND ${table.relegationPlaces} >= 0`,
+    ),
     check(
       "competition_seasons_date_order_check",
       sql`${table.endsOn} >= ${table.startsOn}`,

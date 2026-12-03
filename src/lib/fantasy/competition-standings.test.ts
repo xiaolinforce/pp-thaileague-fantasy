@@ -6,7 +6,9 @@ import {
   EMPTY_STANDING_COUNTS,
   recentForm,
   standingsFromResults,
+  standingsZoneRanges,
   validateStandingsSubmission,
+  validateStandingsZones,
 } from "./competition-standings.ts";
 
 const results = [
@@ -78,7 +80,11 @@ test("form lists the latest results first", () => {
 
 test("validation requires every active club exactly once with sane values", () => {
   const row = (entryId: string) => ({ entryId, ...EMPTY_STANDING_COUNTS });
-  const valid = { throughMatchweek: 3, rows: [row("a"), row("b")] };
+  const valid = {
+    throughMatchweek: 3,
+    rows: [row("a"), row("b")],
+    zones: { continentalPlaces: 1, relegationPlaces: 1 },
+  };
   assert.equal(validateStandingsSubmission(valid, ["a", "b"]), null);
   assert.match(
     validateStandingsSubmission({ ...valid, rows: [row("a")] }, ["a", "b"])
@@ -117,5 +123,43 @@ test("validation requires every active club exactly once with sane values", () =
     validateStandingsSubmission({ ...valid, throughMatchweek: 0 }, ["a", "b"])
       ?.en ?? "",
     /matchweek/,
+  );
+});
+
+test("standing zones use published positions and can be disabled independently", () => {
+  assert.deepEqual(
+    standingsZoneRanges({ continentalPlaces: 3, relegationPlaces: 3 }, 16),
+    [
+      { zone: "continental", first: 1, last: 3 },
+      { zone: "relegation", first: 14, last: 16 },
+    ],
+  );
+  assert.deepEqual(
+    standingsZoneRanges({ continentalPlaces: 0, relegationPlaces: 1 }, 18),
+    [{ zone: "relegation", first: 18, last: 18 }],
+  );
+  assert.deepEqual(
+    standingsZoneRanges({ continentalPlaces: 2, relegationPlaces: 0 }, 16),
+    [{ zone: "continental", first: 1, last: 2 }],
+  );
+  assert.deepEqual(
+    standingsZoneRanges({ continentalPlaces: 0, relegationPlaces: 0 }, 16),
+    [],
+  );
+});
+
+test("standing zones reject non-integer, out-of-range, and overlapping counts", () => {
+  for (const continentalPlaces of [-1, 1.5, NaN, 17, 14]) {
+    assert.ok(
+      validateStandingsZones({ continentalPlaces, relegationPlaces: 3 }, 16),
+    );
+  }
+  assert.equal(
+    validateStandingsZones({ continentalPlaces: 3, relegationPlaces: 3 }, 6),
+    null,
+  );
+  assert.deepEqual(
+    standingsZoneRanges({ continentalPlaces: 3, relegationPlaces: 3 }, 1),
+    [],
   );
 });

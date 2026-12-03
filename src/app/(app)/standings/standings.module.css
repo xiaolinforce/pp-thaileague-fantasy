@@ -107,13 +107,49 @@
   font-weight: 600;
 }
 
-.zone_relegation .position {
-  color: var(--red);
-  background: color-mix(in srgb, var(--red) 10%, transparent);
+.zone_continental {
+  --zone-color: var(--green);
 }
 
-.zone_relegation > td:first-child {
-  box-shadow: inset 3px 0 0 var(--red);
+.zone_relegation {
+  --zone-color: var(--red);
+}
+
+.zone_continental .position,
+.zone_relegation .position {
+  color: var(--zone-color);
+  background: color-mix(in srgb, var(--zone-color) 6%, transparent);
+}
+
+.zone_continental > .positionCell,
+.zone_relegation > .positionCell {
+  box-shadow: inset 3px 0 0 var(--zone-color);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 0;
+  padding: 12px 14px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  list-style: none;
+}
+
+.legend li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.legendSwatch {
+  flex: 0 0 3px;
+  block-size: 0.8em;
+  border-radius: 2px;
+  background: var(--zone-color);
 }
 
 .table .clubCell {

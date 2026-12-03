@@ -25,6 +25,15 @@ when new behavior invalidates prior coverage.
 
 ## Current route inventory
 
+2026-12-03 Thai League standings: `/standings` rendered all 16 clubs from Neon
+development. Thai at 360px and English at 1440px showed green ranks 1–3, red
+ranks 14–16, and a bilingual rank-range legend below the table. The public
+table fit both viewports without document-level horizontal overflow.
+The authenticated admin editor was checked at 360px in English and 1440px in
+Thai. It loaded the saved zone counts, blocked overlapping zones, preserved edits
+when filling from results, and supported discard and an unchanged save. At 360px,
+horizontal scrolling stayed inside the editable table.
+
 2026-11-22 Thai League standings: `/standings` was rendered as a local Guest
 against the development branch after a table computed from its 16 finished
 results was saved through `saveCompetitionStandings`. Thai at 375×812 showed
@@ -93,7 +102,7 @@ full authentication-flow audit; the route maturity labels below remain valid.
 | `/upgrade`                    | Authentication flow   | Unreviewed  | Audit preservation messaging, provider states, cancellation, and recovery.                                                                                                                                              |
 | `/fixtures`                   | Data browser          | In progress | Focused Gameweek browsing implemented; empty, bilingual, and responsive states remain the next review focus.                                                                                                            |
 | `/thai-football`              | Data browser          | In progress | Month selection, competition labels, club colors and flags, and full-time details.                                                                                                                                      |
-| `/standings`                  | Ranking/community     | In progress | Thai League table with relegation markers and form, no header metadata or footer legend; Thai/English 375/768/1440 reviewed 2026-11-22.                                                                                 |
+| `/standings`                  | Ranking/community     | In progress | Thai League table with recent form, configurable continental and relegation markers, and a rank-range legend. Thai 360px and English 1440px verified 2026-12-03.                                                        |
 | `/leagues`                    | Ranking/community     | In progress | Overall close-during-load and bilingual validation reset were reviewed; populated authenticated Private operations still need rendered evidence.                                                                        |
 | `/profile`                    | Account identity      | In progress | Guest/read-only team identity and responsive states reviewed; member rename evidence remains pending.                                                                                                                   |
 | `/settings`                   | Settings              | In progress | Guest device persistence and responsive language control reviewed; member reload evidence remains pending.                                                                                                              |

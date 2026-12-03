@@ -14,8 +14,16 @@ export type StandingCounts = {
 
 export type StandingEntryInput = StandingCounts & { entryId: string };
 
+export type StandingZone = "continental" | "relegation";
+
+export type StandingsZoneSettings = {
+  continentalPlaces: number;
+  relegationPlaces: number;
+};
+
 export type StandingsSubmission = {
   throughMatchweek: number | null;
+  zones: StandingsZoneSettings;
   /** Ordered from first to last place; the order is the stored position. */
   rows: StandingEntryInput[];
 };
@@ -35,9 +43,6 @@ export const STANDING_LIMITS = {
   adjustment: 99,
   matchweek: 99,
 } as const;
-
-/** Bottom places shown as the relegation zone for a 16-club Thai League 1. */
-export const RELEGATION_PLACES = 3;
 
 export const EMPTY_STANDING_COUNTS: StandingCounts = {
   won: 0,
@@ -130,6 +135,46 @@ function isWholeNumber(value: unknown, min: number, max: number) {
   );
 }
 
+export function validateStandingsZones(
+  { continentalPlaces, relegationPlaces }: StandingsZoneSettings,
+  clubCount: number,
+): StandingsValidationError | null {
+  if (
+    !isWholeNumber(continentalPlaces, 0, clubCount) ||
+    !isWholeNumber(relegationPlaces, 0, clubCount) ||
+    continentalPlaces + relegationPlaces > clubCount
+  ) {
+    return {
+      th: `แต่ละโซนต้องเป็นจำนวนเต็มตั้งแต่ 0 และรวมกันได้ไม่เกิน ${clubCount} สโมสร`,
+      en: `Each zone must be a whole number of at least 0, and together they cannot exceed ${clubCount} clubs.`,
+    };
+  }
+  return null;
+}
+
+export function standingsZoneRanges(
+  zones: StandingsZoneSettings,
+  positionCount: number,
+) {
+  const ranges: { zone: StandingZone; first: number; last: number }[] = [];
+  if (validateStandingsZones(zones, positionCount)) return ranges;
+  if (zones.continentalPlaces > 0) {
+    ranges.push({
+      zone: "continental",
+      first: 1,
+      last: zones.continentalPlaces,
+    });
+  }
+  if (zones.relegationPlaces > 0) {
+    ranges.push({
+      zone: "relegation",
+      first: positionCount - zones.relegationPlaces + 1,
+      last: positionCount,
+    });
+  }
+  return ranges;
+}
+
 /**
  * Validates a submitted table against the season's active entries read from
  * fresh database state. Returns the first problem, or null when valid.
@@ -138,6 +183,11 @@ export function validateStandingsSubmission(
   submission: StandingsSubmission,
   activeEntryIds: readonly string[],
 ): StandingsValidationError | null {
+  const zoneProblem = validateStandingsZones(
+    submission.zones,
+    activeEntryIds.length,
+  );
+  if (zoneProblem) return zoneProblem;
   if (
     submission.throughMatchweek !== null &&
     !isWholeNumber(submission.throughMatchweek, 1, STANDING_LIMITS.matchweek)

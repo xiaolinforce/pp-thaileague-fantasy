@@ -11,13 +11,16 @@ import { useEffect, useMemo, useState, useTransition } from "react";
 import { ClubColor } from "@/components/fantasy/club-colors";
 import { useLanguage } from "@/components/fantasy/i18n";
 import { useNavigationBlocker } from "@/components/fantasy/navigation-blocker";
+import { Input } from "@/components/ui/input";
 import type { AdminStandingsEditorData } from "@/data/standings";
 import {
   compareStandings,
   deriveStanding,
   STANDING_LIMITS,
+  validateStandingsZones,
   type StandingCounts,
   type StandingEntryInput,
+  type StandingsZoneSettings,
 } from "@/lib/fantasy/competition-standings";
 import { AdminActionButton } from "../admin-action-button";
 import { AdminNotice } from "../components";
@@ -35,7 +38,23 @@ const fields = [
 ] as const satisfies ReadonlyArray<keyof StandingCounts>;
 type Field = (typeof fields)[number];
 type DraftRow = { entryId: string } & Record<Field, string>;
-type Draft = { throughMatchweek: string; rows: DraftRow[] };
+type ZoneField = keyof StandingsZoneSettings;
+type Draft = {
+  throughMatchweek: string;
+  rows: DraftRow[];
+  zones: Record<ZoneField, string>;
+};
+
+const zoneFields: Record<ZoneField, { th: string; en: string }> = {
+  continentalPlaces: {
+    th: "จำนวนอันดับแรกในพื้นที่โควตาบอลทวีป",
+    en: "Continental qualification places at the top",
+  },
+  relegationPlaces: {
+    th: "จำนวนอันดับท้ายในโซนตกชั้น",
+    en: "Relegation places at the bottom",
+  },
+};
 
 const fieldCopy: Record<
   Field,
@@ -72,9 +91,11 @@ const limits: Record<Field, [number, number]> = {
 function toDraft(
   rows: StandingEntryInput[],
   throughMatchweek: number | null,
+  zones: Draft["zones"],
 ): Draft {
   return {
     throughMatchweek: throughMatchweek === null ? "" : String(throughMatchweek),
+    zones,
     rows: rows.map((row) => ({
       entryId: row.entryId,
       won: String(row.won),
@@ -95,6 +116,11 @@ function parseField(field: Field, value: string) {
   return number >= min && number <= max ? number : null;
 }
 
+function parseZone(value: string) {
+  const trimmed = value.trim();
+  return /^\d+$/.test(trimmed) ? Number(trimmed) : NaN;
+}
+
 function counts(row: DraftRow): StandingCounts {
   return Object.fromEntries(
     fields.map((field) => [field, parseField(field, row[field]) ?? 0]),
@@ -113,7 +139,10 @@ export function StandingsEditor({ data }: { data: AdminStandingsEditorData }) {
     [data.clubs],
   );
   const [baseline, setBaseline] = useState(() =>
-    toDraft(data.rows, data.throughMatchweek),
+    toDraft(data.rows, data.throughMatchweek, {
+      continentalPlaces: String(data.zones.continentalPlaces),
+      relegationPlaces: String(data.zones.relegationPlaces),
+    }),
   );
   const [draft, setDraft] = useState(baseline);
   const [version, setVersion] = useState(data.updatedAt);
@@ -131,6 +160,9 @@ export function StandingsEditor({ data }: { data: AdminStandingsEditorData }) {
   const { setNavigationBlocked } = useNavigationBlocker();
 
   const dirty = JSON.stringify(draft) !== JSON.stringify(baseline);
+  const zonesEdited =
+    draft.zones.continentalPlaces !== baseline.zones.continentalPlaces ||
+    draft.zones.relegationPlaces !== baseline.zones.relegationPlaces;
   useEffect(() => {
     setNavigationBlocked(dirty || pending);
     return () => setNavigationBlocked(false);
@@ -153,6 +185,13 @@ export function StandingsEditor({ data }: { data: AdminStandingsEditorData }) {
       fields.some((field) => before.row[field] !== row[field])
     );
   }).length;
+  const edits = [
+    changedCount > 0 &&
+      label(`แก้ไขแล้ว ${changedCount} ทีม`, `${changedCount} clubs edited`),
+    zonesEdited && label("แก้ไขโซนอันดับแล้ว", "Standings zones edited"),
+  ]
+    .filter(Boolean)
+    .join(" · ");
   const invalidCount = draft.rows.reduce(
     (sum, row) =>
       sum +
@@ -166,6 +205,11 @@ export function StandingsEditor({ data }: { data: AdminStandingsEditorData }) {
       Number(draft.throughMatchweek) >= 1 &&
       Number(draft.throughMatchweek) <= STANDING_LIMITS.matchweek
     );
+  const zones = {
+    continentalPlaces: parseZone(draft.zones.continentalPlaces),
+    relegationPlaces: parseZone(draft.zones.relegationPlaces),
+  };
+  const zoneProblem = validateStandingsZones(zones, data.clubs.length);
   const derived = draft.rows.map((row) => deriveStanding(counts(row)));
   const outOfOrder = derived.findIndex(
     (row, index) => index > 0 && row.points > derived[index - 1].points,
@@ -227,6 +271,7 @@ export function StandingsEditor({ data }: { data: AdminStandingsEditorData }) {
           };
         }),
         data.fromResults.throughMatchweek,
+        current.zones,
       ),
     );
     setNotice({
@@ -241,6 +286,10 @@ export function StandingsEditor({ data }: { data: AdminStandingsEditorData }) {
 
   const save = () => {
     clearFeedback();
+    if (zoneProblem) {
+      setProblem(zoneProblem);
+      return;
+    }
     if (invalidCount > 0 || matchweekInvalid) {
       setProblem({
         th: "มีช่องที่กรอกไม่ถูกต้อง กรุณาแก้ช่องที่ไฮไลต์ก่อนบันทึก",
@@ -253,6 +302,7 @@ export function StandingsEditor({ data }: { data: AdminStandingsEditorData }) {
         draft.throughMatchweek.trim() === ""
           ? null
           : Number(draft.throughMatchweek),
+      zones,
       rows: draft.rows.map((row) => ({ entryId: row.entryId, ...counts(row) })),
     };
     const saving = draft;
@@ -351,6 +401,49 @@ export function StandingsEditor({ data }: { data: AdminStandingsEditorData }) {
           }}
         >
           <fieldset className={adminStyles.form} disabled={pending}>
+            <fieldset className={styles.zoneSettings}>
+              <legend>{label("โซนอันดับ", "Standings zones")}</legend>
+              <p id="standings-zone-help" className={adminStyles.fieldNote}>
+                {label(
+                  "ใส่ 0 เพื่อซ่อนโซนนั้นในหน้าตารางคะแนน",
+                  "Enter 0 to hide that zone on the public league table.",
+                )}
+              </p>
+              <div className={styles.zoneFields}>
+                {(Object.keys(zoneFields) as ZoneField[]).map((field) => (
+                  <label key={field}>
+                    <span>{zoneFields[field][language]}</span>
+                    <Input
+                      type="number"
+                      inputMode="numeric"
+                      min={0}
+                      max={data.clubs.length}
+                      step={1}
+                      value={draft.zones[field]}
+                      aria-invalid={zoneProblem ? true : undefined}
+                      aria-describedby={
+                        zoneProblem
+                          ? "standings-zone-help standings-zone-error"
+                          : "standings-zone-help"
+                      }
+                      onChange={(event) => {
+                        const value = event.target.value;
+                        clearFeedback();
+                        setDraft((current) => ({
+                          ...current,
+                          zones: { ...current.zones, [field]: value },
+                        }));
+                      }}
+                    />
+                  </label>
+                ))}
+              </div>
+              {zoneProblem && (
+                <p id="standings-zone-error" className={styles.zoneError}>
+                  {zoneProblem[language]}
+                </p>
+              )}
+            </fieldset>
             <div className={styles.toolbar}>
               <label className={styles.matchweekField}>
                 <span>{label("ข้อมูลถึงนัดที่", "Through matchweek")}</span>
@@ -589,17 +682,18 @@ export function StandingsEditor({ data }: { data: AdminStandingsEditorData }) {
               <AdminActionButton
                 pending={pending}
                 pendingLabel="กำลังบันทึก…"
-                disabled={!dirty}
+                disabled={!dirty || Boolean(zoneProblem)}
               >
                 {label("บันทึกตารางคะแนน", "Save table")}
               </AdminActionButton>
               <span className={styles.changeSummary} aria-live="polite">
-                {dirty
-                  ? label(
-                      `แก้ไขแล้ว ${changedCount} ทีม`,
-                      `${changedCount} clubs edited`,
-                    )
-                  : label("ไม่มีการแก้ไขที่ยังไม่บันทึก", "No unsaved changes")}
+                {edits ||
+                  (dirty
+                    ? label("มีการแก้ไขที่ยังไม่บันทึก", "Unsaved changes")
+                    : label(
+                        "ไม่มีการแก้ไขที่ยังไม่บันทึก",
+                        "No unsaved changes",
+                      ))}
               </span>
             </div>
             <div role="status">

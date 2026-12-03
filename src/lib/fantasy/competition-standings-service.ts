@@ -24,8 +24,8 @@ export class StandingsSaveError extends Error {
 }
 
 /**
- * Replaces the season's league table in one transaction. Positions follow the
- * submitted order; played and points are always recomputed on the server.
+ * Publishes the season's standings and rank zones in one transaction. Positions
+ * follow the submitted order; played and points are recomputed on the server.
  */
 export async function saveCompetitionStandings(
   tx: FantasyTransaction,
@@ -44,12 +44,15 @@ export async function saveCompetitionStandings(
     changedBy: string;
   },
 ) {
-  const [season] = await tx
-    .select({ id: competitionSeasons.id })
+  const [oldZones] = await tx
+    .select({
+      continentalPlaces: competitionSeasons.continentalPlaces,
+      relegationPlaces: competitionSeasons.relegationPlaces,
+    })
     .from(competitionSeasons)
     .where(eq(competitionSeasons.id, seasonId))
     .for("update");
-  if (!season) throw new Error("Competition season was not found.");
+  if (!oldZones) throw new Error("Competition season was not found.");
 
   const [entries, before] = await Promise.all([
     tx
@@ -83,7 +86,7 @@ export async function saveCompetitionStandings(
   );
   if (problem) throw new StandingsSaveError(problem.en, problem.th);
 
-  const now = new Date();
+  const now = new Date(Math.max(Date.now(), (lastSaved?.getTime() ?? 0) + 1));
   const values = submission.rows.map((row, index) => {
     const derived = deriveStanding(row);
     return {
@@ -138,13 +141,33 @@ export async function saveCompetitionStandings(
   });
   const beforeSummary = summary(before);
   const afterSummary = summary(values);
-  if (JSON.stringify(beforeSummary) === JSON.stringify(afterSummary))
-    return { unchanged: true as const };
+  const tableChanged =
+    JSON.stringify(beforeSummary) !== JSON.stringify(afterSummary);
+  const zones = submission.zones;
+  const zonesChanged =
+    oldZones.continentalPlaces !== zones.continentalPlaces ||
+    oldZones.relegationPlaces !== zones.relegationPlaces;
+  if (!tableChanged && !zonesChanged) return { unchanged: true as const };
 
-  await tx
-    .delete(competitionStandings)
-    .where(eq(competitionStandings.competitionSeasonId, seasonId));
-  await tx.insert(competitionStandings).values(values);
+  if (zonesChanged) {
+    await tx
+      .update(competitionSeasons)
+      .set({ ...zones, updatedAt: now })
+      .where(eq(competitionSeasons.id, seasonId));
+  }
+  const standingsForSeason = eq(
+    competitionStandings.competitionSeasonId,
+    seasonId,
+  );
+  if (tableChanged) {
+    await tx.delete(competitionStandings).where(standingsForSeason);
+    if (values.length > 0) await tx.insert(competitionStandings).values(values);
+  } else {
+    await tx
+      .update(competitionStandings)
+      .set({ updatedAt: now, updatedBy: changedBy })
+      .where(standingsForSeason);
+  }
   const previous = new Map(
     beforeSummary.rows.map((row) => [row.entryId, JSON.stringify(row)]),
   );
@@ -159,8 +182,8 @@ export async function saveCompetitionStandings(
     entityId: seasonId,
     reason,
     changedBy,
-    before: before.length ? beforeSummary : null,
-    after: { ...afterSummary, changedClubs },
+    before: { ...beforeSummary, zones: oldZones },
+    after: { ...afterSummary, zones, changedClubs },
   });
   return { unchanged: false as const, updatedAt: now.toISOString() };
 }

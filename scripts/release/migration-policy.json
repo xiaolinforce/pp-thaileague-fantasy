@@ -50,5 +50,9 @@
   "0029_thai_football_aggregate_penalties": {
     "sha256": "5053a5ec5e24aff890aa70bdc68d70c8341408ecfe55194eff540e1261580233",
     "compatibility": "compatible"
+  },
+  "0030_competition_standings_zones": {
+    "sha256": "4cd381c49138c2ec2dfbf8581772b4c1f66ffa401ac5d50c488a75fd4d2765cf",
+    "compatibility": "compatible"
   }
 }
