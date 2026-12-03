@@ -21,6 +21,7 @@ import {
 import { AppShell } from "@/components/fantasy/app-shell";
 import { ClubColor } from "@/components/fantasy/club-colors";
 import { useLanguage, type Language } from "@/components/fantasy/i18n";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogClose,
@@ -534,6 +535,115 @@ function MatchRow({ match }: { match: ThaiFootballMatch }) {
   );
 }
 
+function MonthMatches({
+  matches,
+  pending,
+}: {
+  matches: ThaiFootballMatch[];
+  pending: boolean;
+}) {
+  const { language } = useLanguage();
+  const listId = useId();
+  const [view, setView] = useState<"fixtures" | "results">("fixtures");
+  const fixtures = matches.filter(
+    ({ status }) => status === "scheduled" || status === "postponed",
+  );
+  const results = matches.filter(
+    ({ status, homeScore, awayScore }) =>
+      status === "finished" && scoreline(homeScore, awayScore) !== null,
+  );
+  const hasBothViews = fixtures.length > 0 && results.length > 0;
+  const visibleMatches = hasBothViews ? { fixtures, results }[view] : matches;
+  const matchesByDate = new Map<string, ThaiFootballMatch[]>();
+  for (const match of visibleMatches) {
+    const day = matchesByDate.get(match.matchDate);
+    if (day) day.push(match);
+    else matchesByDate.set(match.matchDate, [match]);
+  }
+  const days = [...matchesByDate];
+  if (hasBothViews && view === "results") days.reverse();
+
+  return (
+    <>
+      {hasBothViews && (
+        <div
+          className="mb-4 flex flex-wrap justify-center gap-2"
+          role="group"
+          aria-label={pickText("มุมมองรายการแข่ง", "Match view", language)}
+        >
+          <Button
+            type="button"
+            className="min-h-11"
+            variant={view === "fixtures" ? "default" : "outline"}
+            aria-pressed={view === "fixtures"}
+            aria-controls={listId}
+            disabled={pending}
+            onClick={() => setView("fixtures")}
+          >
+            {pickText("โปรแกรมแข่ง", "Fixtures", language)}
+          </Button>
+          <Button
+            type="button"
+            className="min-h-11"
+            variant={view === "results" ? "default" : "outline"}
+            aria-pressed={view === "results"}
+            aria-controls={listId}
+            disabled={pending}
+            onClick={() => setView("results")}
+          >
+            {pickText("ผลการแข่งขัน", "Results", language)}
+          </Button>
+        </div>
+      )}
+      <div className="fixtures-layout">
+        <section
+          id={listId}
+          className="product-card fixture-list-card"
+          aria-label={pickText("รายการแข่งขัน", "Matches", language)}
+          aria-busy={pending}
+        >
+          {pending && (
+            <div className={styles.pending} role="status">
+              {pickText("กำลังโหลดโปรแกรม…", "Loading fixtures…", language)}
+            </div>
+          )}
+          {days.map(([date, day]) => (
+            <div className="fixture-day-group" key={date}>
+              <h2 className="match-day">
+                <time dateTime={date}>
+                  {dates[language].day.format(new Date(date))}
+                </time>
+              </h2>
+              {day.map((match) => (
+                <MatchRow key={match.id} match={match} />
+              ))}
+            </div>
+          ))}
+          {days.length === 0 && (
+            <div className="inline-empty-state large" role="status">
+              <CalendarDays aria-hidden="true" />
+              <strong>
+                {pickText(
+                  "ยังไม่มีโปรแกรมในเดือนนี้",
+                  "No fixtures this month",
+                  language,
+                )}
+              </strong>
+              <span>
+                {pickText(
+                  "ลองเลือกเดือนอื่น",
+                  "Choose another month",
+                  language,
+                )}
+              </span>
+            </div>
+          )}
+        </section>
+      </div>
+    </>
+  );
+}
+
 export default function ThaiFootballCalendar({
   month,
   matches,
@@ -546,12 +656,6 @@ export default function ThaiFootballCalendar({
   const { language } = useLanguage();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const matchesByDate = new Map<string, ThaiFootballMatch[]>();
-  for (const match of matches) {
-    const day = matchesByDate.get(match.matchDate);
-    if (day) day.push(match);
-    else matchesByDate.set(match.matchDate, [match]);
-  }
 
   function changeMonth(value: string) {
     startTransition(() =>
@@ -571,50 +675,7 @@ export default function ThaiFootballCalendar({
           pending={pending}
           onChange={changeMonth}
         />
-        <div className="fixtures-layout">
-          <section
-            className="product-card fixture-list-card"
-            aria-label={pickText("รายการแข่งขัน", "Matches", language)}
-            aria-busy={pending}
-          >
-            {pending && (
-              <div className={styles.pending} role="status">
-                {pickText("กำลังโหลดโปรแกรม…", "Loading fixtures…", language)}
-              </div>
-            )}
-            {[...matchesByDate].map(([date, day]) => (
-              <div className="fixture-day-group" key={date}>
-                <h2 className="match-day">
-                  <time dateTime={date}>
-                    {dates[language].day.format(new Date(date))}
-                  </time>
-                </h2>
-                {day.map((match) => (
-                  <MatchRow key={match.id} match={match} />
-                ))}
-              </div>
-            ))}
-            {matchesByDate.size === 0 && (
-              <div className="inline-empty-state large" role="status">
-                <CalendarDays aria-hidden="true" />
-                <strong>
-                  {pickText(
-                    "ยังไม่มีโปรแกรมในเดือนนี้",
-                    "No fixtures this month",
-                    language,
-                  )}
-                </strong>
-                <span>
-                  {pickText(
-                    "ลองเลือกเดือนอื่น",
-                    "Choose another month",
-                    language,
-                  )}
-                </span>
-              </div>
-            )}
-          </section>
-        </div>
+        <MonthMatches key={month} matches={matches} pending={pending} />
       </main>
     </AppShell>
   );
