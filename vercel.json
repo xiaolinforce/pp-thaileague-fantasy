@@ -6,13 +6,13 @@
       "main": false
     }
   },
-  "crons": [
-    {
-      "path": "/api/cron/auth-maintenance",
-      "schedule": "17 19 * * *"
-    }
-  ],
   "schedules": {
+    "auth-maintenance": {
+      "schedule": "17 2 * * *",
+      "timezone": "Asia/Bangkok",
+      "path": "/api/cron/auth-maintenance",
+      "requestMethod": "GET"
+    },
     "fantasy-ownership": {
       "schedule": "43 2,8,14,20 * * *",
       "timezone": "Asia/Bangkok",

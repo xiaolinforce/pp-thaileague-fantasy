@@ -38,8 +38,7 @@ export async function GET(request: Request) {
       {
         schedule: { type: "crontab", value: "17 2 * * *" },
         timezone: "Asia/Bangkok",
-        // Vercel Hobby can invoke daily jobs anywhere within the scheduled hour.
-        // Allow scheduling jitter without reporting successful late runs as missed.
+        // Allow for scheduler jitter and delayed delivery.
         checkinMargin: 60,
         maxRuntime: 5,
         failureIssueThreshold: 1,

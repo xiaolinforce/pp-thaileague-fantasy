@@ -714,8 +714,9 @@ do not independently deploy/promote around the Actions migration/readiness gate.
 
 ## Daily automation and retention
 
-Vercel Cron calls `/api/cron/auth-maintenance` at 02:17 Asia/Bangkok. The route
-requires the Production-only `CRON_SECRET` and deletes only:
+Vercel Schedules calls `GET /api/cron/auth-maintenance` daily at 02:17
+Asia/Bangkok, subject to the plan's jitter window. The route requires the
+Production-only `CRON_SECRET` and deletes only:
 
 - expired sessions;
 - expired OTP verification rows;
@@ -725,7 +726,8 @@ requires the Production-only `CRON_SECRET` and deletes only:
 Accounts and every Fantasy manager, team, selection, score, transfer, league,
 and audit row are intentionally preserved. Sentry receives an
 `auth-maintenance` check-in for every authorized execution. Review it weekly and
-investigate any failed or missing run alongside the Vercel runtime log.
+investigate any failed or missing run alongside the Vercel Schedules execution
+history and Runtime Logs.
 
 The `fantasy-ownership` entry in Vercel Schedules calls
 `POST /api/cron/fantasy-ownership` with the Production `CRON_SECRET` as a

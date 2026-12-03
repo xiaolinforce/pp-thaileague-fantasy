@@ -180,13 +180,11 @@ mobile browser; a clean desktop reload alone does not establish recovery.
 | `npm run db:verify:player-stats` | Verify stored official current-season player-stat rows.                           |
 | `npm run db:verify:transaction`  | Prove rollback on the exact development branch.                                   |
 
-The production deployment runs `/api/cron/auth-maintenance` daily at 02:17
-Asia/Bangkok (19:17 UTC). Vercel supplies `CRON_SECRET` as a bearer token. The
-Sentry monitor allows 60 minutes for check-in scheduling jitter, matching the
-hour-level timing of Vercel Hobby daily jobs; execution still times out after
-five minutes. The monitor configuration is code-managed and takes effect at
-the next check-in after deployment. A late successful run must not produce a
-missed-check-in alert merely because it started more than ten minutes late.
+Vercel Schedules calls `GET /api/cron/auth-maintenance` daily at 02:17
+Asia/Bangkok with `CRON_SECRET` as a bearer token. The Sentry monitor retains
+its 60-minute check-in margin and five-minute runtime limit. The monitor
+configuration is code-managed and takes effect at the next check-in after
+deployment.
 The job deletes only expired sessions and OTP verification rows, rate-limit rows
 older than two days, and privacy-safe email delivery records older than 90
 days. It must never delete accounts, Fantasy managers, teams, selections,
