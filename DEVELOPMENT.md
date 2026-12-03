@@ -164,7 +164,7 @@ mobile browser; a clean desktop reload alone does not establish recovery.
 | `npm run test:email:integration` | Exercise real delivery orchestration with fake provider/database HTTP transports. |
 | `npm run test:auth`              | Run authentication preference parsing tests.                                      |
 | `npm run test:rules`             | Run squad, transfer, deadline, scoring, and substitution tests.                   |
-| `npm run test:e2e`               | Run the mobile Chromium smoke test against a disposable Neon branch.              |
+| `npm run test:e2e`               | Run the mobile Chromium tests against a disposable Neon branch.                   |
 | `npm run format:check`           | Check repository formatting with Prettier.                                        |
 | `npm run format`                 | Rewrite formatting across the repository; use intentionally.                      |
 | `npm run db:check`               | Verify that the configured database can be reached.                               |
@@ -424,9 +424,12 @@ scenario runner. The test Gameweek uses the current tier rules so that squad
 auto-fill and save validation agree. Playwright starts its own Next.js server
 on port 3016 with build output under `.next/e2e`, so the regular development
 server can stay open.
-The mobile Chromium test opens `/team` as a Guest, saves an initial squad,
-promotes the vice-captain, and verifies that the new captain survives a full
-reload. Open a failed run's `test-results/**/trace.zip` with
+The mobile Chromium suite covers captain persistence after reload, rejection
+of a stale Team edit after the server deadline, and historical Gameweek Points
+with a persisted English language preference. The Points case uses `gw2-final`
+and restores `gw1-before` when it finishes. The suite runs with one worker
+because it changes shared Gameweek data on its disposable branch.
+Open a failed run's `test-results/**/trace.zip` with
 `npx playwright show-trace <path>`.
 Use `npm run test:e2e -- --list` to check discovery without a database.
 
