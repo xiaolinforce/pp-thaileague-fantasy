@@ -417,88 +417,329 @@ export function StandingsEditor({ data }: { data: AdminStandingsEditorData }) {
       timeZone: "Asia/Bangkok",
     }).format(new Date(value));
 
-  return (
-    <>
-      <section className={adminStyles.panel}>
-        <h2>{label("สถานะข้อมูล", "Data status")}</h2>
-        <dl className={styles.summary}>
-          <div>
-            <dt>{label("บันทึกล่าสุด", "Last saved")}</dt>
-            <dd>
-              {lastSaved.at
-                ? formatDate(lastSaved.at)
-                : label("ยังไม่เคยบันทึก", "Never saved")}
-              {lastSaved.by && (
-                <small data-localize="off">{lastSaved.by}</small>
-              )}
-            </dd>
-          </div>
-          <div>
-            <dt>{label("ผลการแข่งขันที่จบแล้ว", "Finished matches")}</dt>
-            <dd>
-              {label(
-                `${data.fromResults.resultCount} นัด`,
-                `${data.fromResults.resultCount} matches`,
-              )}
-              {data.fromResults.throughMatchweek !== null && (
-                <small>
-                  {label(
-                    `ล่าสุดนัดที่ ${data.fromResults.throughMatchweek}`,
-                    `Latest matchweek ${data.fromResults.throughMatchweek}`,
-                  )}
-                </small>
-              )}
-            </dd>
-          </div>
-          <div>
-            <dt>{label("จำนวนสโมสร", "Clubs")}</dt>
-            <dd>{data.clubs.length}</dd>
-          </div>
-        </dl>
-        {!data.saved && (
-          <AdminNotice
-            tone="info"
-            title={label("ยังไม่มีตารางคะแนน", "No table saved yet")}
-          >
-            {label(
-              "ผู้เล่นจะเห็นข้อความว่ายังไม่มีตารางคะแนนจนกว่าจะบันทึกครั้งแรก เริ่มจากดึงข้อมูลผลการแข่งขันหรือกรอกเองได้",
-              "Players see an empty state until the first save. Start from finished results or enter the values manually.",
-            )}
-          </AdminNotice>
-        )}
-      </section>
+  const zoneByPosition = new Map<number, StandingZoneColor>();
+  zones.forEach((zone) =>
+    zone.positions.forEach((position) => {
+      if (Number.isInteger(position) && !zoneByPosition.has(position))
+        zoneByPosition.set(position, zone.color);
+    }),
+  );
+  const savedBy = lastSaved.by;
 
-      <section className={adminStyles.panel}>
-        <h2>{label("แก้ไขตารางคะแนน", "Edit the table")}</h2>
-        <form
-          className={adminStyles.form}
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (!pending) save();
-          }}
+  return (
+    <form
+      className={styles.editor}
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!pending) save();
+      }}
+    >
+      <fieldset className={styles.body} disabled={pending}>
+        <section
+          className={adminStyles.panel}
+          aria-labelledby={`${zoneEditorId}-table`}
         >
-          <fieldset className={adminStyles.form} disabled={pending}>
-            <fieldset className={styles.zoneSettings} data-localize="off">
-              <legend>{label("กลุ่มอันดับ", "Rank groups")}</legend>
-              <p id={`${zoneEditorId}-help`} className={adminStyles.fieldNote}>
+          <div className={styles.panelHeader}>
+            <div>
+              <h2 id={`${zoneEditorId}-table`}>
+                {label("แก้ไขตารางคะแนน", "Edit the table")}
+              </h2>
+              <dl className={styles.status}>
+                <div>
+                  <dt>{label("บันทึกล่าสุด", "Last saved")}</dt>
+                  <dd>
+                    {lastSaved.at
+                      ? formatDate(lastSaved.at)
+                      : label("ยังไม่เคยบันทึก", "Never saved")}
+                    {savedBy && (
+                      <span
+                        className={styles.savedBy}
+                        title={savedBy}
+                        data-localize="off"
+                      >
+                        {label(`โดย ${savedBy}`, `by ${savedBy}`)}
+                      </span>
+                    )}
+                  </dd>
+                </div>
+                <div>
+                  <dt>{label("ผลที่จบแล้ว", "Finished results")}</dt>
+                  <dd>
+                    {label(
+                      `${data.fromResults.resultCount} นัด`,
+                      `${data.fromResults.resultCount} matches`,
+                    )}
+                    {data.fromResults.throughMatchweek !== null &&
+                      label(
+                        ` · ถึงนัดที่ ${data.fromResults.throughMatchweek}`,
+                        ` · to matchweek ${data.fromResults.throughMatchweek}`,
+                      )}
+                  </dd>
+                </div>
+                <div>
+                  <dt>{label("สโมสร", "Clubs")}</dt>
+                  <dd>{data.clubs.length}</dd>
+                </div>
+              </dl>
+            </div>
+            <label className={styles.matchweekField}>
+              <span>{label("ข้อมูลถึงนัดที่", "Through matchweek")}</span>
+              <Input
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={STANDING_LIMITS.matchweek}
+                step={1}
+                value={draft.throughMatchweek}
+                aria-invalid={matchweekInvalid || undefined}
+                onChange={(event) => {
+                  clearFeedback();
+                  setDraft((current) => ({
+                    ...current,
+                    throughMatchweek: event.target.value,
+                  }));
+                }}
+              />
+            </label>
+          </div>
+
+          {!data.saved && (
+            <AdminNotice
+              tone="info"
+              title={label("ยังไม่มีตารางคะแนน", "No table saved yet")}
+            >
+              {label(
+                "ผู้เล่นจะเห็นข้อความว่ายังไม่มีตารางคะแนนจนกว่าจะบันทึกครั้งแรก เริ่มจากดึงข้อมูลผลการแข่งขันหรือกรอกเองได้",
+                "Players see an empty state until the first save. Start from finished results or enter the values manually.",
+              )}
+            </AdminNotice>
+          )}
+
+          <div className={styles.tools}>
+            <Button
+              type="button"
+              variant="outline"
+              className={styles.action}
+              onClick={fillFromResults}
+              disabled={data.fromResults.resultCount === 0}
+            >
+              <Calculator aria-hidden="true" />
+              {label("ดึงจากผลการแข่งขัน", "Fill from results")}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              className={styles.action}
+              onClick={sortByPoints}
+            >
+              <ListRestart aria-hidden="true" />
+              {label("เรียงตามคะแนน", "Sort by points")}
+            </Button>
+            <p className={adminStyles.fieldNote}>
+              {label(
+                "ลำดับแถวคืออันดับที่จะแสดง ใช้ลูกศรย้ายแถวเมื่อต้องตัดสินด้วยผลการพบกัน จำนวนนัดและคะแนนคำนวณให้อัตโนมัติ",
+                "Row order is the published position. Use the arrows for head-to-head tie-breaks. Played and points are calculated for you.",
+              )}
+            </p>
+          </div>
+
+          {notice && <AdminNotice tone="info">{notice[language]}</AdminNotice>}
+          {outOfOrder > 0 && (
+            <AdminNotice
+              tone="warning"
+              title={label("ตรวจลำดับอีกครั้ง", "Check the order")}
+            >
+              {label(
+                `อันดับ ${outOfOrder + 1} มีคะแนนมากกว่าอันดับ ${outOfOrder} กดเรียงตามคะแนนหรือย้ายแถวก่อนบันทึก`,
+                `Position ${outOfOrder + 1} has more points than position ${outOfOrder}. Sort by points or move the row before saving.`,
+              )}
+            </AdminNotice>
+          )}
+
+          <div
+            className={`${adminStyles.scroll} ${styles.scroll}`}
+            tabIndex={0}
+            role="region"
+            aria-label={label("ตารางคะแนนที่แก้ไขได้", "Editable league table")}
+          >
+            <table className={styles.table}>
+              <thead>
+                <tr>
+                  <th scope="col">#</th>
+                  <th scope="col" className={styles.clubHead}>
+                    {label("สโมสร", "Club")}
+                  </th>
+                  {fields.map((field) => (
+                    <th scope="col" key={field}>
+                      <abbr title={fieldCopy[field].full[language]}>
+                        {label(fieldCopy[field].th, fieldCopy[field].en)}
+                      </abbr>
+                    </th>
+                  ))}
+                  <th scope="col">{label("แข่ง", "P")}</th>
+                  <th scope="col">+/-</th>
+                  <th scope="col">{label("คะแนน", "Pts")}</th>
+                  <th scope="col">
+                    <span className="sr-only">
+                      {label("ย้ายอันดับ", "Move")}
+                    </span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {draft.rows.map((row, index) => {
+                  const club = clubs.get(row.entryId);
+                  const name = club
+                    ? language === "th"
+                      ? club.name.th
+                      : club.name.en
+                    : row.entryId;
+                  const before = baselineRows.get(row.entryId);
+                  const changed =
+                    !before ||
+                    before.index !== index ||
+                    fields.some((field) => before.row[field] !== row[field]);
+                  const result = derived[index];
+                  return (
+                    <tr
+                      key={row.entryId}
+                      className={changed ? styles.changed : undefined}
+                      data-standings-zone-color={zoneByPosition.get(index + 1)}
+                    >
+                      <td className={styles.positionCell}>
+                        <span className={styles.position}>{index + 1}</span>
+                        {changed && (
+                          <span className="sr-only">
+                            {label(" (แก้ไขแล้ว)", " (edited)")}
+                          </span>
+                        )}
+                      </td>
+                      <th scope="row" className={styles.club}>
+                        <span>
+                          {club && (
+                            <ClubColor
+                              color={club.colors[0]}
+                              secondaryColor={club.colors[1]}
+                              size="small"
+                              label={label(
+                                `สีประจำทีม ${name}`,
+                                `${name} team colours`,
+                              )}
+                            />
+                          )}
+                          <span title={name}>{name}</span>
+                        </span>
+                      </th>
+                      {fields.map((field) => {
+                        const invalid = parseField(field, row[field]) === null;
+                        return (
+                          <td key={field}>
+                            <Input
+                              className={styles.number}
+                              type="number"
+                              inputMode="numeric"
+                              step={1}
+                              min={limits[field][0]}
+                              max={limits[field][1]}
+                              value={row[field]}
+                              aria-label={`${name} — ${fieldCopy[field].full[language]}`}
+                              aria-invalid={invalid || undefined}
+                              onChange={(event) =>
+                                update(index, field, event.target.value)
+                              }
+                            />
+                          </td>
+                        );
+                      })}
+                      <td className={styles.computed}>{result.played}</td>
+                      <td className={styles.computed}>
+                        {signed(result.goalDifference)}
+                      </td>
+                      <td className={styles.points}>{result.points}</td>
+                      <td>
+                        <span className={styles.moves}>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="icon"
+                            className={styles.move}
+                            onClick={() => move(index, -1)}
+                            disabled={index === 0}
+                            aria-label={label(
+                              `เลื่อน ${name} ขึ้น`,
+                              `Move ${name} up`,
+                            )}
+                          >
+                            <ArrowUp aria-hidden="true" />
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="icon"
+                            className={styles.move}
+                            onClick={() => move(index, 1)}
+                            disabled={index === draft.rows.length - 1}
+                            aria-label={label(
+                              `เลื่อน ${name} ลง`,
+                              `Move ${name} down`,
+                            )}
+                          >
+                            <ArrowDown aria-hidden="true" />
+                          </Button>
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section
+          className={adminStyles.panel}
+          aria-labelledby={`${zoneEditorId}-zones`}
+          data-localize="off"
+        >
+          <div className={styles.panelHeader}>
+            <div>
+              <h2 id={`${zoneEditorId}-zones`}>
+                {label("กลุ่มอันดับและสี", "Rank groups and colors")}
+              </h2>
+              <p id={`${zoneEditorId}-help`} className={adminStyles.hint}>
                 {data.clubs.length > 0
                   ? label(
-                      `กรอกอันดับ 1–${data.clubs.length} คั่นด้วยจุลภาค เช่น 1,2,3 แต่ละอันดับอยู่ได้หนึ่งกลุ่ม หากเว้นข้อความอังกฤษ ระบบจะใช้ข้อความไทย`,
-                      `Enter ranks from 1 to ${data.clubs.length} separated by commas, for example 1,2,3. Each rank can belong to one group. Leave the English label blank to use Thai.`,
+                      `กำหนดสีให้อันดับ 1–${data.clubs.length} คั่นด้วยจุลภาค เช่น 1,2,3 แต่ละอันดับอยู่ได้หนึ่งกลุ่ม สีจะแสดงที่ช่องอันดับในตารางด้านบนทันที หากเว้นข้อความอังกฤษ ระบบจะใช้ข้อความไทย`,
+                      `Color ranks 1 to ${data.clubs.length}, separated by commas, for example 1,2,3. Each rank can belong to one group. The table above previews the colors. Leave the English label blank to use Thai.`,
                     )
                   : label(
                       "เพิ่มกลุ่มอันดับได้เมื่อมีสโมสรในฤดูกาลนี้",
                       "Rank groups are available when the season has clubs.",
                     )}
               </p>
-              {draft.zones.length === 0 && (
-                <p className={adminStyles.fieldNote}>
-                  {label(
-                    "ยังไม่มีกลุ่มอันดับที่แสดงสีในตารางคะแนน",
-                    "No rank groups display a color on the table yet.",
-                  )}
-                </p>
+            </div>
+          </div>
+          {draft.zones.length === 0 ? (
+            <p className={styles.emptyZones}>
+              {label(
+                "ยังไม่มีกลุ่มอันดับที่แสดงสีในตารางคะแนน",
+                "No rank groups display a color on the table yet.",
               )}
+            </p>
+          ) : (
+            <div className={styles.zoneList}>
+              <div className={styles.zoneHead} aria-hidden="true">
+                <span>{label("สี", "Color")}</span>
+                <span>{label("อันดับ", "Ranks")}</span>
+                <span>{label("ข้อความภาษาไทย", "Thai label")}</span>
+                <span>
+                  {label(
+                    "ข้อความอังกฤษ (ไม่บังคับ)",
+                    "English label (optional)",
+                  )}
+                </span>
+                <span />
+              </div>
               {draft.zones.map((zone, index) => {
                 const groupId = `${zoneEditorId}-${zone.id}`;
                 const groupName = label(
@@ -509,408 +750,217 @@ export function StandingsEditor({ data }: { data: AdminStandingsEditorData }) {
                   <div
                     key={zone.id}
                     role="group"
-                    aria-labelledby={`${groupId}-name`}
-                    className={styles.zoneGroup}
+                    aria-label={groupName}
+                    className={styles.zoneRow}
+                    data-standings-zone-color={zone.color}
                   >
-                    <div className={styles.zoneGroupHeader}>
-                      <p id={`${groupId}-name`}>{groupName}</p>
-                      <Button
-                        id={`${groupId}-remove`}
-                        type="button"
-                        variant="ghost"
-                        className={styles.zoneAction}
-                        aria-label={label(
-                          `ลบ${groupName}`,
-                          `Remove ${groupName}`,
-                        )}
-                        onClick={() => removeZone(index)}
+                    <div className={styles.zoneField}>
+                      <span
+                        id={`${groupId}-color`}
+                        className={styles.zoneLabel}
                       >
-                        <Trash2 aria-hidden="true" />
-                        {label("ลบกลุ่ม", "Remove group")}
-                      </Button>
-                    </div>
-                    <div className={styles.zoneFields}>
-                      <label>
-                        <span>{label("อันดับในกลุ่ม", "Ranks")}</span>
-                        <Input
-                          id={`${groupId}-positions`}
-                          type="text"
-                          placeholder="1,2,3"
-                          value={zone.positions}
-                          aria-required="true"
-                          aria-describedby={
-                            zoneProblem
-                              ? `${zoneEditorId}-help ${zoneEditorId}-error`
-                              : `${zoneEditorId}-help`
-                          }
-                          onChange={(event) =>
-                            updateZone(zone.id, {
-                              positions: event.target.value,
-                            })
-                          }
-                        />
-                      </label>
-                      <label>
-                        <span>{label("ข้อความภาษาไทย", "Thai label")}</span>
-                        <Input
-                          type="text"
-                          maxLength={STANDING_ZONE_LABEL_LIMIT}
-                          value={zone.labelTh}
-                          aria-required="true"
-                          aria-invalid={
-                            zoneProblem && !zone.labelTh.trim()
-                              ? true
-                              : undefined
-                          }
-                          onChange={(event) =>
-                            updateZone(zone.id, { labelTh: event.target.value })
-                          }
-                        />
-                      </label>
-                      <label>
-                        <span>
-                          {label(
-                            "ข้อความอังกฤษ (ไม่บังคับ)",
-                            "English label (optional)",
-                          )}
-                        </span>
-                        <Input
-                          type="text"
-                          maxLength={STANDING_ZONE_LABEL_LIMIT}
-                          value={zone.labelEn}
-                          onChange={(event) =>
-                            updateZone(zone.id, { labelEn: event.target.value })
-                          }
-                        />
-                      </label>
-                      <div className={styles.zoneField}>
-                        <span id={`${groupId}-color`}>
-                          {label("สี", "Color")}
-                        </span>
-                        <Select<StandingZoneColor>
-                          value={zone.color}
-                          disabled={pending}
-                          onValueChange={(color) => {
-                            if (color) updateZone(zone.id, { color });
-                          }}
+                        {label("สี", "Color")}
+                      </span>
+                      <Select<StandingZoneColor>
+                        value={zone.color}
+                        disabled={pending}
+                        onValueChange={(color) => {
+                          if (color) updateZone(zone.id, { color });
+                        }}
+                      >
+                        <SelectTrigger
+                          className={styles.zoneSelect}
+                          aria-labelledby={`${groupId}-color`}
                         >
-                          <SelectTrigger
-                            className={styles.zoneSelect}
-                            aria-labelledby={`${groupId}-color`}
-                          >
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent align="start">
-                            {STANDING_ZONE_COLORS.map((color) => (
-                              <SelectItem key={color.value} value={color.value}>
-                                <span className={styles.zoneColorLabel}>
-                                  <span
-                                    className={styles.zoneSwatch}
-                                    data-standings-zone-color={color.value}
-                                    aria-hidden="true"
-                                  />
-                                  {color[language]}
-                                </span>
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent align="start">
+                          {STANDING_ZONE_COLORS.map((color) => (
+                            <SelectItem key={color.value} value={color.value}>
+                              <span className={styles.zoneColorLabel}>
+                                <span
+                                  className={styles.zoneSwatch}
+                                  data-standings-zone-color={color.value}
+                                  aria-hidden="true"
+                                />
+                                {color[language]}
+                              </span>
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </div>
+                    <label className={styles.zoneField}>
+                      <span className={styles.zoneLabel}>
+                        {label("อันดับ", "Ranks")}
+                      </span>
+                      <Input
+                        id={`${groupId}-positions`}
+                        type="text"
+                        inputMode="numeric"
+                        placeholder="1,2,3"
+                        value={zone.positions}
+                        aria-required="true"
+                        aria-describedby={
+                          zoneProblem
+                            ? `${zoneEditorId}-help ${zoneEditorId}-error`
+                            : `${zoneEditorId}-help`
+                        }
+                        onChange={(event) =>
+                          updateZone(zone.id, { positions: event.target.value })
+                        }
+                      />
+                    </label>
+                    <label className={styles.zoneField}>
+                      <span className={styles.zoneLabel}>
+                        {label("ข้อความภาษาไทย", "Thai label")}
+                      </span>
+                      <Input
+                        type="text"
+                        maxLength={STANDING_ZONE_LABEL_LIMIT}
+                        value={zone.labelTh}
+                        aria-required="true"
+                        aria-invalid={
+                          zoneProblem && !zone.labelTh.trim() ? true : undefined
+                        }
+                        onChange={(event) =>
+                          updateZone(zone.id, { labelTh: event.target.value })
+                        }
+                      />
+                    </label>
+                    <label className={styles.zoneField}>
+                      <span className={styles.zoneLabel}>
+                        {label(
+                          "ข้อความอังกฤษ (ไม่บังคับ)",
+                          "English label (optional)",
+                        )}
+                      </span>
+                      <Input
+                        type="text"
+                        maxLength={STANDING_ZONE_LABEL_LIMIT}
+                        value={zone.labelEn}
+                        onChange={(event) =>
+                          updateZone(zone.id, { labelEn: event.target.value })
+                        }
+                      />
+                    </label>
+                    <Button
+                      id={`${groupId}-remove`}
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className={styles.removeZone}
+                      aria-label={label(
+                        `ลบ${groupName}`,
+                        `Remove ${groupName}`,
+                      )}
+                      title={label(`ลบ${groupName}`, `Remove ${groupName}`)}
+                      onClick={() => removeZone(index)}
+                    >
+                      <Trash2 aria-hidden="true" />
+                    </Button>
                   </div>
                 );
               })}
-              {zoneProblem && (
-                <p
-                  id={`${zoneEditorId}-error`}
-                  className={styles.zoneError}
-                  role="status"
-                >
-                  {zoneProblem[language]}
-                </p>
-              )}
-              <Button
-                id={`${zoneEditorId}-add`}
-                type="button"
-                variant="outline"
-                className={styles.zoneAction}
-                disabled={draft.zones.length >= data.clubs.length}
-                onClick={addZone}
-              >
-                <Plus aria-hidden="true" />
-                {label("เพิ่มกลุ่มอันดับ", "Add rank group")}
-              </Button>
-            </fieldset>
-            <div className={styles.toolbar}>
-              <label className={styles.matchweekField}>
-                <span>{label("ข้อมูลถึงนัดที่", "Through matchweek")}</span>
-                <input
-                  type="number"
-                  inputMode="numeric"
-                  min={1}
-                  max={STANDING_LIMITS.matchweek}
-                  step={1}
-                  value={draft.throughMatchweek}
-                  aria-invalid={matchweekInvalid || undefined}
-                  onChange={(event) => {
-                    clearFeedback();
-                    setDraft((current) => ({
-                      ...current,
-                      throughMatchweek: event.target.value,
-                    }));
-                  }}
-                />
-              </label>
-              <div className={styles.tools}>
-                <button
-                  type="button"
-                  className="secondary-button"
-                  onClick={fillFromResults}
-                  disabled={data.fromResults.resultCount === 0}
-                >
-                  <Calculator size={16} aria-hidden="true" />
-                  {label("ดึงจากผลการแข่งขัน", "Fill from results")}
-                </button>
-                <button
-                  type="button"
-                  className="secondary-button"
-                  onClick={sortByPoints}
-                >
-                  <ListRestart size={16} aria-hidden="true" />
-                  {label("เรียงตามคะแนน", "Sort by points")}
-                </button>
-                <button
-                  type="button"
-                  className="secondary-button"
-                  onClick={reset}
-                  disabled={!dirty}
-                >
-                  <Undo2 size={16} aria-hidden="true" />
-                  {label("ยกเลิกการแก้ไข", "Discard changes")}
-                </button>
-              </div>
             </div>
-            <p className={adminStyles.fieldNote}>
-              {label(
-                "ลำดับแถวคืออันดับที่จะแสดง ใช้ปุ่มลูกศรย้ายแถวเมื่อต้องตัดสินด้วยผลการพบกัน จำนวนนัดและคะแนนคำนวณให้อัตโนมัติ",
-                "Row order is the published position. Use the arrows for head-to-head tie-breaks. Played and points are calculated for you.",
-              )}
-            </p>
-
-            <div
-              className={`${adminStyles.scroll} ${styles.scroll}`}
-              tabIndex={0}
-              role="region"
-              aria-label={label(
-                "ตารางคะแนนที่แก้ไขได้",
-                "Editable league table",
-              )}
+          )}
+          <Button
+            id={`${zoneEditorId}-add`}
+            type="button"
+            variant="outline"
+            className={`${styles.action} ${styles.addZone}`}
+            disabled={draft.zones.length >= data.clubs.length}
+            onClick={addZone}
+          >
+            <Plus aria-hidden="true" />
+            {label("เพิ่มกลุ่ม", "Add group")}
+          </Button>
+          {zoneProblem && (
+            <p
+              id={`${zoneEditorId}-error`}
+              className={styles.zoneError}
+              role="status"
             >
-              <table className={styles.table}>
-                <thead>
-                  <tr>
-                    <th scope="col">#</th>
-                    <th scope="col" className={styles.clubHead}>
-                      {label("สโมสร", "Club")}
-                    </th>
-                    {fields.map((field) => (
-                      <th scope="col" key={field}>
-                        <abbr title={fieldCopy[field].full[language]}>
-                          {label(fieldCopy[field].th, fieldCopy[field].en)}
-                        </abbr>
-                      </th>
-                    ))}
-                    <th scope="col">{label("แข่ง", "P")}</th>
-                    <th scope="col">+/-</th>
-                    <th scope="col">{label("คะแนน", "Pts")}</th>
-                    <th scope="col">
-                      <span className="sr-only">
-                        {label("ย้ายอันดับ", "Move")}
-                      </span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {draft.rows.map((row, index) => {
-                    const club = clubs.get(row.entryId);
-                    const name = club
-                      ? language === "th"
-                        ? club.name.th
-                        : club.name.en
-                      : row.entryId;
-                    const before = baselineRows.get(row.entryId);
-                    const changed =
-                      !before ||
-                      before.index !== index ||
-                      fields.some((field) => before.row[field] !== row[field]);
-                    const result = derived[index];
-                    return (
-                      <tr
-                        key={row.entryId}
-                        className={changed ? styles.changed : undefined}
-                      >
-                        <td className={styles.position}>
-                          {index + 1}
-                          {changed && (
-                            <span className="sr-only">
-                              {label(" (แก้ไขแล้ว)", " (edited)")}
-                            </span>
-                          )}
-                        </td>
-                        <th scope="row" className={styles.club}>
-                          <span>
-                            {club && (
-                              <ClubColor
-                                color={club.colors[0]}
-                                secondaryColor={club.colors[1]}
-                                size="small"
-                                label={label(
-                                  `สีประจำทีม ${name}`,
-                                  `${name} team colours`,
-                                )}
-                              />
-                            )}
-                            <span title={name}>{name}</span>
-                          </span>
-                        </th>
-                        {fields.map((field) => {
-                          const invalid =
-                            parseField(field, row[field]) === null;
-                          return (
-                            <td key={field}>
-                              <input
-                                className={styles.number}
-                                type="number"
-                                inputMode="numeric"
-                                step={1}
-                                min={limits[field][0]}
-                                max={limits[field][1]}
-                                value={row[field]}
-                                aria-label={`${name} — ${fieldCopy[field].full[language]}`}
-                                aria-invalid={invalid || undefined}
-                                onChange={(event) =>
-                                  update(index, field, event.target.value)
-                                }
-                              />
-                            </td>
-                          );
-                        })}
-                        <td className={styles.computed}>{result.played}</td>
-                        <td className={styles.computed}>
-                          {signed(result.goalDifference)}
-                        </td>
-                        <td className={styles.points}>{result.points}</td>
-                        <td>
-                          <span className={styles.moves}>
-                            <button
-                              type="button"
-                              onClick={() => move(index, -1)}
-                              disabled={index === 0}
-                              aria-label={label(
-                                `เลื่อน ${name} ขึ้น`,
-                                `Move ${name} up`,
-                              )}
-                            >
-                              <ArrowUp size={16} aria-hidden="true" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => move(index, 1)}
-                              disabled={index === draft.rows.length - 1}
-                              aria-label={label(
-                                `เลื่อน ${name} ลง`,
-                                `Move ${name} down`,
-                              )}
-                            >
-                              <ArrowDown size={16} aria-hidden="true" />
-                            </button>
-                          </span>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+              {zoneProblem[language]}
+            </p>
+          )}
+        </section>
 
-            {outOfOrder > 0 && (
-              <AdminNotice
-                tone="warning"
-                title={label("ตรวจลำดับอีกครั้ง", "Check the order")}
-              >
-                {label(
-                  `อันดับ ${outOfOrder + 1} มีคะแนนมากกว่าอันดับ ${outOfOrder} กดเรียงตามคะแนนหรือย้ายแถวก่อนบันทึก`,
-                  `Position ${outOfOrder + 1} has more points than position ${outOfOrder}. Sort by points or move the row before saving.`,
-                )}
-              </AdminNotice>
-            )}
-            {notice && (
-              <AdminNotice tone="info">{notice[language]}</AdminNotice>
-            )}
-
-            <label>
-              <span>
-                {label(
-                  "เหตุผลการแก้ไข (ไม่บังคับ)",
-                  "Reason for change (optional)",
-                )}
-              </span>
-              <textarea
-                value={reason}
-                maxLength={500}
-                rows={2}
-                onChange={(event) => setReason(event.target.value)}
-                placeholder={label(
-                  "เช่น อัปเดตหลังจบนัดที่ 12",
-                  "e.g. Updated after matchweek 12",
-                )}
-              />
-            </label>
-
-            {problem && (
-              <AdminNotice
-                tone="danger"
-                title={label("ยังบันทึกไม่ได้", "Could not save")}
-              >
-                {problem[language]}
-              </AdminNotice>
-            )}
-            <div className={adminStyles.actions}>
-              <AdminActionButton
-                pending={pending}
-                pendingLabel="กำลังบันทึก…"
-                disabled={!dirty || Boolean(zoneProblem)}
-              >
-                {label("บันทึกตารางคะแนน", "Save table")}
-              </AdminActionButton>
-              <span className={styles.changeSummary} aria-live="polite">
-                {edits ||
-                  (dirty
-                    ? label("มีการแก้ไขที่ยังไม่บันทึก", "Unsaved changes")
-                    : label(
-                        "ไม่มีการแก้ไขที่ยังไม่บันทึก",
-                        "No unsaved changes",
-                      ))}
-              </span>
-            </div>
-            <div role="status">
-              {success && (
-                <AdminNotice tone="success">
-                  {success === "saved"
-                    ? label(
-                        "บันทึกตารางคะแนนแล้ว หน้าตารางคะแนนแสดงข้อมูลใหม่แล้ว",
-                        "Table saved. The public standings page now shows the update.",
-                      )
-                    : label(
-                        "ข้อมูลตรงกับที่บันทึกไว้แล้ว",
-                        "Nothing changed. The table is already up to date.",
-                      )}
-                </AdminNotice>
+        <section className={adminStyles.panel}>
+          <label className={styles.reason}>
+            <span>
+              {label(
+                "เหตุผลการแก้ไข (ไม่บังคับ)",
+                "Reason for change (optional)",
               )}
-            </div>
-          </fieldset>
-        </form>
-      </section>
-    </>
+            </span>
+            <textarea
+              value={reason}
+              maxLength={500}
+              rows={2}
+              onChange={(event) => setReason(event.target.value)}
+              placeholder={label(
+                "เช่น อัปเดตหลังจบนัดที่ 12",
+                "e.g. Updated after matchweek 12",
+              )}
+            />
+          </label>
+        </section>
+      </fieldset>
+
+      <div className={styles.saveBar}>
+        {problem && (
+          <AdminNotice
+            tone="danger"
+            title={label("ยังบันทึกไม่ได้", "Could not save")}
+          >
+            {problem[language]}
+          </AdminNotice>
+        )}
+        <div role="status">
+          {success && (
+            <AdminNotice tone="success">
+              {success === "saved"
+                ? label(
+                    "บันทึกตารางคะแนนแล้ว หน้าตารางคะแนนแสดงข้อมูลใหม่แล้ว",
+                    "Table saved. The public standings page now shows the update.",
+                  )
+                : label(
+                    "ข้อมูลตรงกับที่บันทึกไว้แล้ว",
+                    "Nothing changed. The table is already up to date.",
+                  )}
+            </AdminNotice>
+          )}
+        </div>
+        <div className={styles.saveActions}>
+          <span
+            className={dirty ? styles.dirtySummary : styles.changeSummary}
+            aria-live="polite"
+          >
+            {edits ||
+              (dirty
+                ? label("มีการแก้ไขที่ยังไม่บันทึก", "Unsaved changes")
+                : label("ไม่มีการแก้ไขที่ยังไม่บันทึก", "No unsaved changes"))}
+          </span>
+          <Button
+            type="button"
+            variant="outline"
+            className={styles.action}
+            onClick={reset}
+            disabled={!dirty || pending}
+          >
+            <Undo2 aria-hidden="true" />
+            {label("ยกเลิกการแก้ไข", "Discard changes")}
+          </Button>
+          <AdminActionButton
+            pending={pending}
+            pendingLabel="กำลังบันทึก…"
+            disabled={!dirty || Boolean(zoneProblem)}
+          >
+            {label("บันทึกตารางคะแนน", "Save table")}
+          </AdminActionButton>
+        </div>
+      </div>
+    </form>
   );
 }

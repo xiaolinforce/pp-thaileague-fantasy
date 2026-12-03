@@ -1,157 +1,101 @@
-.summary {
+.editor {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 12px;
-  margin: 0 0 16px;
 }
 
-.summary > div {
+.body {
+  display: grid;
   min-width: 0;
-  padding: 14px 16px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--warm);
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 
-.summary dt {
+.panelHeader {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px 24px;
+  margin-bottom: 18px;
+}
+
+.panelHeader h2 {
+  margin: 0 0 6px;
+}
+
+.panelHeader p {
+  margin: 0;
+}
+
+/* One-line data status instead of a separate summary panel. */
+.status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin: 0;
   color: var(--muted);
   font-size: 13px;
 }
 
-.summary dd {
-  margin: 2px 0 0;
-  font-size: 16px;
+.status > div {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+}
+
+.status dd {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  color: var(--ink);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 
-.summary small {
-  display: block;
-  margin-top: 2px;
+.savedBy {
+  max-width: 220px;
   overflow: hidden;
   color: var(--muted);
-  font-size: 12px;
   font-weight: 400;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.zoneSettings {
-  display: grid;
-  gap: 12px;
-  margin: 0;
-}
-
-.zoneSettings > legend {
-  padding: 0;
-}
-
-.zoneGroup {
-  display: grid;
-  gap: 6px;
-  padding-block-start: 6px;
-  border-block-start: 1px solid var(--line);
-}
-
-.zoneGroupHeader {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 4px 12px;
-}
-
-.zoneGroupHeader p {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 500;
-}
-
-.zoneFields {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 156px), 1fr));
-  gap: 12px 16px;
-}
-
-.zoneFields label,
-.zoneField {
-  display: grid;
-  grid-template-rows: 1fr auto;
-  gap: 6px;
-  min-width: 0;
-  color: var(--ink);
-  font-size: 14px;
-}
-
-.zoneFields input,
-.zoneSelect {
-  min-height: 44px;
-}
-
-.zoneSelect {
-  width: 100%;
-  padding-inline: 12px;
-  border-color: var(--line);
-  background: var(--paper);
-  color: var(--ink);
-  font: inherit;
-}
-
-.zoneColorLabel {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.zoneSwatch {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--standings-zone-color);
-}
-
-.zoneAction {
-  justify-self: start;
-  min-height: 44px;
-}
-
-.zoneError {
-  margin: 0;
-  color: var(--red);
-  font-size: 13px;
-}
-
-.toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 14px;
-}
-
 .matchweekField {
   display: grid;
-  gap: 8px;
-  width: min(100%, 180px);
+  gap: 6px;
+  width: min(100%, 160px);
   font-size: 14px;
 }
 
 .tools {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  align-items: center;
+  gap: 10px 12px;
+  margin-bottom: 16px;
 }
 
-.tools :global(.secondary-button) {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+.tools p {
+  flex: 1 1 280px;
+  margin: 0;
+}
+
+.action.action {
   min-height: 44px;
+  padding-inline: 14px;
+  border-color: var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
 }
 
 .scroll {
   position: relative;
   max-width: 100%;
+  margin-top: 16px;
 }
 
 .table {
@@ -190,19 +134,34 @@
   text-align: left;
 }
 
-.table .position {
-  width: 44px;
-  padding-inline-start: 14px;
-  font-weight: 600;
+.positionCell {
+  width: 52px;
+  padding-inline-start: 12px;
   text-align: left;
+}
+
+.position {
+  display: inline-grid;
+  place-items: center;
+  min-width: 28px;
+  height: 28px;
+  padding-inline: 4px;
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+/* Rank-group preview, matching the public table's position marker. */
+.table tr[data-standings-zone-color] .position {
+  color: var(--standings-zone-text, var(--standings-zone-color));
+  background: color-mix(in srgb, var(--standings-zone-color) 10%, transparent);
+}
+
+.table tr[data-standings-zone-color] > .positionCell {
+  box-shadow: inset 3px 0 0 var(--standings-zone-color);
 }
 
 .changed {
   background: var(--orange-soft);
-}
-
-.changed > td:first-child {
-  box-shadow: inset 3px 0 0 var(--orange);
 }
 
 .table .club {
@@ -226,7 +185,7 @@
 }
 
 .table input.number {
-  width: 64px;
+  width: 62px;
   min-height: 40px;
   padding: 6px 4px;
   text-align: center;
@@ -256,34 +215,212 @@
   gap: 4px;
 }
 
-.moves button {
-  display: grid;
-  place-items: center;
+.move.move {
   width: 40px;
   height: 40px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  color: var(--ink);
+  border-color: var(--line);
   background: var(--paper);
-  cursor: pointer;
+  color: var(--ink);
 }
 
-.moves button:hover:not(:disabled) {
+.move.move:hover:not(:disabled) {
   border-color: var(--orange);
   color: var(--orange-deep);
 }
 
-.moves button:focus-visible {
-  outline: 2px solid var(--orange-deep);
-  outline-offset: 2px;
+.zoneList {
+  display: grid;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
 }
 
-.moves button:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
+.zoneHead,
+.zoneRow {
+  display: grid;
+  grid-template-columns:
+    minmax(150px, 0.9fr) minmax(120px, 0.8fr) minmax(0, 1.3fr)
+    minmax(0, 1.3fr) 44px;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+}
+
+.zoneHead {
+  padding-block: 10px;
+  background: var(--warm);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.zoneRow {
+  border-top: 1px solid var(--line);
+  box-shadow: inset 3px 0 0 var(--standings-zone-color);
+}
+
+.zoneField {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  font-size: 14px;
+}
+
+/* Column headings name the fields on wide screens. */
+.zoneLabel {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.zoneSelect {
+  width: 100%;
+  min-height: 44px;
+  padding-inline: 12px;
+  border-color: var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+}
+
+.zoneColorLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.zoneSwatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--standings-zone-color);
+}
+
+.removeZone.removeZone {
+  width: 44px;
+  height: 44px;
+  color: var(--muted);
+}
+
+.removeZone.removeZone:hover {
+  color: var(--red);
+}
+
+.emptyZones {
+  margin: 0;
+  padding: 20px 16px;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.addZone {
+  margin-top: 12px;
+}
+
+.zoneError {
+  margin: 12px 0 0;
+  color: var(--red);
+  font-size: 13px;
+}
+
+.reason {
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+}
+
+/* The save action stays reachable while the 16-row table scrolls. */
+.saveBar {
+  position: sticky;
+  bottom: 12px;
+  z-index: 2;
+  display: grid;
+  gap: 10px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper);
+  box-shadow: 0 10px 30px rgb(20 24 28 / 12%);
+}
+
+.saveActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px 12px;
+}
+
+.changeSummary,
+.dirtySummary {
+  flex: 1 1 200px;
+  font-size: 14px;
 }
 
 .changeSummary {
   color: var(--muted);
-  font-size: 14px;
+}
+
+.dirtySummary {
+  color: var(--orange-deep);
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .zoneHead {
+    display: none;
+  }
+
+  .zoneRow {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px;
+    align-items: end;
+  }
+
+  .zoneRow > :nth-child(3),
+  .zoneRow > :nth-child(4) {
+    grid-column: span 1;
+  }
+
+  .zoneRow > :last-child {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .zoneLabel {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    color: var(--muted);
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 600px) {
+  .zoneRow {
+    grid-template-columns: minmax(0, 1fr) 44px;
+  }
+
+  .zoneRow > :nth-child(n + 2):not(:last-child) {
+    grid-column: 1 / -1;
+  }
+
+  .zoneRow > :last-child {
+    grid-column: 2;
+  }
+
+  .saveBar {
+    bottom: 8px;
+    padding: 10px 12px;
+  }
+
+  .saveActions > :global(button) {
+    flex: 1 1 auto;
+  }
 }

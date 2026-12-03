@@ -128,6 +128,21 @@ The Reference labels for Team and Points reflect the product owner's accepted
 baseline and their use as the source for `UI_PATTERNS.md`. This documentation
 change does not claim that every state has fresh screenshot evidence.
 
+### 2026-12-04 — Thai League standings editor layout
+
+- `/admin/fantasy/standings` now opens on the editable table. The separate
+  status panel became a one-line header summary. Rank groups moved below the
+  table as single-row entries, and save and discard moved to a sticky bar.
+  Controls use the shared `Button`, `Input` and `Select` components.
+- The signed-in local admin session was checked in Chrome at 1280px in Thai
+  and English. Group colors rendered in the rank column. Editing a win count
+  highlighted the row, showed the out-of-order warning and enabled save.
+  Sort by points kept the colors on rank positions, and discard restored the
+  saved table. No standings were saved.
+- The mobile layout was not rendered: the admin route forbids framing and
+  the Chrome window was not resized. Save, conflict and server-error states
+  were not exercised.
+
 ### 2026-11-30 — Thai and English line wrapping
 
 - Local Chrome at 360px and 1280px confirmed that the Team transfer deduction

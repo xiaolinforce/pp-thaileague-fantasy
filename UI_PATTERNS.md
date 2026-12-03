@@ -445,6 +445,12 @@ with before-and-after values, duplicates, and issues to correct. Confirming
 the preview saves the batch. Editing the input invalidates the preview and
 failed requests preserve the text.
 
+The Thai League standings editor leads with the editable table. A one-line
+status (last save, finished results, clubs) and the through-matchweek field
+sit in its header. Rank groups are compact rows below it, and their colors
+preview in the table's rank column while editing. A sticky save bar keeps the
+change summary, discard and save reachable along the 16-row table.
+
 The match operations portal keeps Gameweek and fixture selections in the URL.
 For a provisional Gameweek, the editor loads the latest whole-match import or
 provides a template with roster IDs and blank scores and minutes. Operators
