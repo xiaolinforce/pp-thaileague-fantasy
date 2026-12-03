@@ -23,7 +23,7 @@ import {
 import { AppShell } from "@/components/fantasy/app-shell";
 import { ClubColor } from "@/components/fantasy/club-colors";
 import { useLanguage, type Language } from "@/components/fantasy/i18n";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Dialog,
   DialogClose,
@@ -47,6 +47,7 @@ import {
   isThaiFootballMonth,
   toThaiFootballMonth,
 } from "@/lib/thai-football-month";
+import { cn } from "@/lib/utils";
 import styles from "./calendar.module.css";
 
 type Team = ThaiFootballMatch["home"];
@@ -415,40 +416,31 @@ function ResultDialog({
         </div>
         {(match.highlightUrl || match.sourceUrl) && (
           <div className={styles.links}>
+            {/* Links keep the link role; buttonVariants only supplies the look. */}
             {match.highlightUrl && (
-              <Button
-                size="lg"
-                className={styles.link}
-                nativeButton={false}
-                render={
-                  <a
-                    href={match.highlightUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  />
-                }
+              <a
+                className={cn(buttonVariants({ size: "lg" }), styles.link)}
+                href={match.highlightUrl}
+                target="_blank"
+                rel="noopener noreferrer"
               >
                 <CirclePlay data-icon="inline-start" aria-hidden="true" />
                 {pickText("ไฮไลท์", "Highlights", language)}
-              </Button>
+              </a>
             )}
             {match.sourceUrl && (
-              <Button
-                variant="outline"
-                size="lg"
-                className={styles.link}
-                nativeButton={false}
-                render={
-                  <a
-                    href={match.sourceUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  />
-                }
+              <a
+                className={cn(
+                  buttonVariants({ variant: "outline", size: "lg" }),
+                  styles.link,
+                )}
+                href={match.sourceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
               >
                 <ExternalLink data-icon="inline-start" aria-hidden="true" />
                 {pickText("แหล่งข้อมูลการแข่งขัน", "Match source", language)}
-              </Button>
+              </a>
             )}
           </div>
         )}
