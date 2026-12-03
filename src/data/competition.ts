@@ -278,6 +278,7 @@ async function loadCompetitionDataset() {
             ? localized(venue.nameTh, venue.nameEn, venue.nameTh)
             : null,
           status: fixture.status,
+          highlightUrl: fixture.highlightUrl,
         },
       ];
     },
@@ -463,7 +464,7 @@ async function loadCompetitionDataset() {
 
 const getCachedCompetitionDataset = unstable_cache(
   loadCompetitionDataset,
-  ["competition-dataset-v2"],
+  ["competition-dataset-v3"],
   { revalidate: 300, tags: ["competition-dataset"] },
 );
 

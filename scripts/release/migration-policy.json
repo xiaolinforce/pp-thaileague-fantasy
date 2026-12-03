@@ -62,5 +62,9 @@
   "0032_thai_football_highlight_url": {
     "sha256": "7b932fe93c71555e6d8d7492ea438b9d525877010002a84220ec9ce22e7d3ace",
     "compatibility": "compatible"
+  },
+  "0033_fixture_highlight_url": {
+    "sha256": "1ccba7497ef9608c84515222049ff58174543d2f19d6cacbb37c9e0ba3f04581",
+    "compatibility": "compatible"
   }
 }

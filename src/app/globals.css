@@ -11710,6 +11710,19 @@ body {
   gap: 6px;
 }
 
+.fixture-match-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.fixture-match-link {
+  height: 44px;
+  padding-inline: 16px;
+  font-size: 15px;
+}
+
 .fixture-match-section {
   display: grid;
   gap: 10px;

@@ -1,4 +1,5 @@
 import { footballFlagCodes } from "./football-flags";
+import { isPublicHttpUrl } from "./http-url";
 
 export const thaiFootballStatuses = [
   ["scheduled", "ตามกำหนด"],
@@ -109,16 +110,7 @@ export function parseThaiFootballForm(form: FormData) {
 
   function link(name: string, message: string) {
     const value = field(name, 2048);
-    if (value) {
-      const parsed = URL.parse(value);
-      if (
-        !parsed ||
-        !["https:", "http:"].includes(parsed.protocol) ||
-        parsed.username ||
-        parsed.password
-      )
-        throw new MatchInputError(message);
-    }
+    if (value && !isPublicHttpUrl(value)) throw new MatchInputError(message);
     return value;
   }
 

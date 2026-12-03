@@ -107,6 +107,10 @@ export const adminTranslations: Record<string, string> = {
   สนามภาษาอังกฤษ: "Venue in English",
   ลิงก์แหล่งข้อมูล: "Source URL",
   ลิงก์คลิปไฮไลท์: "Highlights video URL",
+  บันทึกลิงก์ไฮไลท์: "Save highlights link",
+  แก้ไขลิงก์ไฮไลท์: "Edit highlights link",
+  "แสดงปุ่มไฮไลท์ในรายละเอียดผลการแข่งขัน เว้นว่างเพื่อซ่อนปุ่ม ไม่มีผลต่อคะแนน Fantasy":
+    "Shows a Highlights button in the match result details. Leave blank to hide it. It does not affect Fantasy scores.",
   ทีมเหย้า: "Home team",
   ทีมเยือน: "Away team",
   ทีมชาติ: "National team",

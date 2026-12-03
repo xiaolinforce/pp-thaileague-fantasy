@@ -415,11 +415,14 @@ function ResultDialog({
           )}
         </div>
         {(match.highlightUrl || match.sourceUrl) && (
-          <div className={styles.links}>
+          <div className="fixture-match-links">
             {/* Links keep the link role; buttonVariants only supplies the look. */}
             {match.highlightUrl && (
               <a
-                className={cn(buttonVariants({ size: "lg" }), styles.link)}
+                className={cn(
+                  buttonVariants({ size: "lg" }),
+                  "fixture-match-link",
+                )}
                 href={match.highlightUrl}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -432,7 +435,7 @@ function ResultDialog({
               <a
                 className={cn(
                   buttonVariants({ variant: "outline", size: "lg" }),
-                  styles.link,
+                  "fixture-match-link",
                 )}
                 href={match.sourceUrl}
                 target="_blank"

@@ -78,7 +78,7 @@ the corresponding admin pages with the selected Gameweek and fixture.
 | `/admin/fantasy/gameweeks`     | Gameweek status, locking, and finalization.                                                 |
 | `/admin/fantasy/reminders`     | Admin-only recipient preview, frozen campaign, and guarded manual batches.                  |
 | `/admin/fantasy/optimal-team`  | Best possible legal team from each completed Gameweek's results.                            |
-| `/admin/fantasy/matches`       | Fixture-scoped player statistics and corrections.                                           |
+| `/admin/fantasy/matches`       | Fixture-scoped player statistics, corrections, and highlights links.                        |
 | `/admin/fantasy/standings`     | Edit the Thai League table and set ranks, labels, and colors for rank groups.               |
 | `/admin/fantasy/thai-football` | Add, edit, and import Thai football matches with audit history.                             |
 | `/admin/fantasy/players`       | Current player search, effective tiers and Thai status.                                     |

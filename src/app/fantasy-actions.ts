@@ -19,6 +19,7 @@ import { parseInterfaceLanguage } from "@/lib/auth/preferences";
 import { getFantasyAutoFillCandidates } from "@/data/fantasy-auto-fill";
 import { autoFillSquadDraft } from "@/lib/fantasy/auto-fill";
 import { getTierRelief } from "@/lib/fantasy/tier-relief-service";
+import { saveFixtureHighlight } from "@/lib/fixture-highlight-service";
 import {
   savePlayerMatchStats,
   updateFantasyPlayerClassification,
@@ -291,13 +292,19 @@ export async function updateInterfaceLanguageAction(input: {
 }
 
 function refreshFantasyMutation(
-  kind: "squad" | "name" | "stats" | "classification" | "lifecycle",
+  kind: "squad" | "name" | "stats" | "classification" | "lifecycle" | "fixture",
 ) {
   if (kind === "squad" || kind === "lifecycle")
     revalidateTag("fantasy-ownership", "max");
-  if (kind === "stats" || kind === "classification" || kind === "lifecycle")
+  if (
+    kind === "stats" ||
+    kind === "classification" ||
+    kind === "lifecycle" ||
+    kind === "fixture"
+  )
     revalidateTag("competition-dataset", "max");
-  if (kind === "lifecycle") revalidateTag("fixtures-dataset", "max");
+  if (kind === "lifecycle" || kind === "fixture")
+    revalidateTag("fixtures-dataset", "max");
   // Refresh dynamic account data without expiring shared roster/fixture caches.
   refresh();
 }
@@ -330,6 +337,14 @@ export async function savePlayerMatchStatsAction(formData: FormData) {
     savePlayerMatchStats(formData, auditActor, tx),
   );
   refreshFantasyMutation("stats");
+}
+
+export async function saveFixtureHighlightAction(formData: FormData) {
+  const { auditActor } = await requireAdmin();
+  await transactionDb.transaction((tx) =>
+    saveFixtureHighlight(formData, auditActor, tx),
+  );
+  refreshFantasyMutation("fixture");
 }
 
 export async function updateFantasyPlayerClassificationAction(

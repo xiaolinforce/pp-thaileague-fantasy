@@ -192,7 +192,10 @@ club colors, and centered time or score. Start at the read model's current
 Gameweek and browse locally with previous/next controls. On Mobile, stack
 team names beside the time or score.
 Unknown times and postponed matches need explicit written labels. Finished
-matches open their details for visitors, Guests, and members.
+matches open their details for visitors, Guests, and members. Match details
+on `/fixtures` and `/thai-football` show a primary Highlights link with a play
+icon only when a highlights URL is set; external links keep the link role and
+reuse `buttonVariants` for their appearance.
 
 The public `/thai-football` route uses the same date groups and fixture rows.
 It opens at the current Bangkok month and shows the competition on every

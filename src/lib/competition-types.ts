@@ -85,6 +85,7 @@ export type CompetitionFixtureView = {
   away: CompetitionClubView;
   venue: LocalizedText | null;
   status: string;
+  highlightUrl: string | null;
 };
 
 export type CompetitionDataset = {

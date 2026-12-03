@@ -325,11 +325,12 @@ export async function getAdminMatchOptions(params: AdminParams) {
     kickoff_at: string | null;
     home_score: number | null;
     away_score: number | null;
+    highlight_url: string | null;
     stat_rows: number;
   }>(sql`
     select f.id, f.matchweek, home.display_name_th home_th, home.display_name_en home_en,
       away.display_name_th away_th, away.display_name_en away_en, f.status::text,
-      f.kickoff_at::text kickoff_at, f.home_score, f.away_score,
+      f.kickoff_at::text kickoff_at, f.home_score, f.away_score, f.highlight_url,
       (select count(*)::int from fantasy_player_match_stats s where s.fixture_id = f.id) stat_rows
     from fixtures f join competition_entries home on home.id=f.home_entry_id join competition_entries away on away.id=f.away_entry_id
     where f.matchweek=${gw} and f.competition_season_id=${context.season.competitionSeasonId}::uuid order by f.kickoff_at nulls last, f.id`);
@@ -528,6 +529,7 @@ const auditAllowedFields = new Set([
   "awayScore",
   "homePenaltyScore",
   "awayPenaltyScore",
+  "highlightUrl",
   "matchweek",
   "fullNameTh",
   "fullNameEn",

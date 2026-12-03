@@ -29,6 +29,7 @@ const actions: Record<string, string> = {
   reschedule_gameweek_deadline: "ปรับ Deadline ของ Gameweek",
   finish_fixture: "บันทึกจบการแข่งขัน",
   update_fixture_result: "แก้ไขผลการแข่งขัน",
+  update_fixture_highlight: "แก้ไขลิงก์ไฮไลท์",
   import_match_batch: "นำเข้าสถิติทั้ง Gameweek",
   complete_match_import: "นำเข้าสถิติแมตช์เสร็จสิ้น",
   correct_player_thai_name: "แก้ไขชื่อภาษาไทยของนักเตะ",

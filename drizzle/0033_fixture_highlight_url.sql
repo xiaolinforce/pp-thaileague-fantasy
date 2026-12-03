@@ -1,0 +1,1 @@
+ALTER TABLE "fixtures" ADD COLUMN "highlight_url" text;

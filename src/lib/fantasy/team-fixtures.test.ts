@@ -37,6 +37,7 @@ function fixture(
     dateLabel: { th: "3 ม.ค.", en: "3 Jan" },
     timeLabel: { th: "19:00", en: "19:00" },
     status: "scheduled",
+    highlightUrl: null,
     ...overrides,
   };
 }

@@ -676,6 +676,7 @@ export const fixtures = pgTable(
     homePenaltyScore: smallint("home_penalty_score"),
     awayPenaltyScore: smallint("away_penalty_score"),
     attendance: integer("attendance"),
+    highlightUrl: text("highlight_url"),
     sourceName: text("source_name").notNull(),
     sourceUrl: text("source_url").notNull(),
     externalId: text("external_id").notNull(),

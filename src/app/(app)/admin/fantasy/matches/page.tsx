@@ -1,5 +1,8 @@
 import Link from "next/link";
-import { savePlayerMatchStatsAction } from "@/app/fantasy-actions";
+import {
+  saveFixtureHighlightAction,
+  savePlayerMatchStatsAction,
+} from "@/app/fantasy-actions";
 import { getAdminMatchOptions, type AdminParams } from "@/data/admin";
 import {
   AdminFilters,
@@ -153,6 +156,38 @@ export default async function Matches({
           </div>
         ) : null}
       </section>
+
+      {fixture ? (
+        <section className={styles.panel} aria-labelledby="highlight-heading">
+          <h2 id="highlight-heading">ลิงก์คลิปไฮไลท์</h2>
+          <p className={styles.hint}>
+            แสดงปุ่มไฮไลท์ในรายละเอียดผลการแข่งขัน เว้นว่างเพื่อซ่อนปุ่ม
+            ไม่มีผลต่อคะแนน Fantasy
+          </p>
+          <AdminForm
+            key={`${fixture.id}:${fixture.highlight_url ?? ""}`}
+            action={saveFixtureHighlightAction}
+            label="บันทึกลิงก์ไฮไลท์"
+            initialValues={{ highlightUrl: fixture.highlight_url ?? "" }}
+            confirmation={{
+              th: `บันทึกลิงก์คลิปไฮไลท์ของ ${fixture.home_th} พบ ${fixture.away_th}`,
+              en: `Save the highlights link for ${fixture.home_en} vs ${fixture.away_en}.`,
+            }}
+          >
+            <input type="hidden" name="fixtureId" value={fixture.id} />
+            <label>
+              <span>ลิงก์คลิปไฮไลท์</span>
+              <input
+                type="url"
+                name="highlightUrl"
+                defaultValue={fixture.highlight_url ?? ""}
+                maxLength={2048}
+                placeholder="https://"
+              />
+            </label>
+          </AdminForm>
+        </section>
+      ) : null}
 
       {fixture ? (
         <div className={styles.workbench}>

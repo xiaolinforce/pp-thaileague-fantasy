@@ -155,6 +155,7 @@ async function loadFixturesDataset(): Promise<
             ? localized(venue.nameTh, venue.nameEn, venue.nameTh)
             : null,
           status: fixture.status,
+          highlightUrl: fixture.highlightUrl,
         },
       ];
     },
@@ -171,7 +172,7 @@ async function loadFixturesDataset(): Promise<
 
 const getCachedFixturesDataset = unstable_cache(
   loadFixturesDataset,
-  ["fixtures-dataset-v2"],
+  ["fixtures-dataset-v3"],
   { revalidate: 300, tags: ["fixtures-dataset"] },
 );
 

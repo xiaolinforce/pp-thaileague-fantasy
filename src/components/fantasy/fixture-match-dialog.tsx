@@ -3,6 +3,7 @@
 import {
   CalendarDays,
   CircleAlert,
+  CirclePlay,
   Clock3,
   Goal,
   MapPin,
@@ -14,7 +15,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { ClubColor } from "@/components/fantasy/club-colors";
 import { useLanguage } from "@/components/fantasy/i18n";
 import { PositionBadge } from "@/components/fantasy/position-badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Dialog,
   DialogClose,
@@ -32,6 +33,7 @@ import {
   type MatchEventEntry,
   type MatchSide,
 } from "@/lib/fantasy/match-details";
+import { cn } from "@/lib/utils";
 
 const SIDES = ["home", "away"] as const satisfies readonly MatchSide[];
 
@@ -204,6 +206,23 @@ export function FixtureMatchDialog({
             </span>
           ) : null}
         </DialogDescription>
+
+        {fixture.highlightUrl ? (
+          <div className="fixture-match-links">
+            <a
+              className={cn(
+                buttonVariants({ size: "lg" }),
+                "fixture-match-link",
+              )}
+              href={fixture.highlightUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <CirclePlay data-icon="inline-start" aria-hidden="true" />
+              {text("ไฮไลท์", "Highlights")}
+            </a>
+          </div>
+        ) : null}
 
         {state.status === "loading" || state.status === "idle" ? (
           <div className="fixture-match-loading" role="status">
