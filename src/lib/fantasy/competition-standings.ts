@@ -14,7 +14,14 @@ export type StandingCounts = {
 
 export type StandingEntryInput = StandingCounts & { entryId: string };
 
-export type StandingZoneColor = "green" | "red";
+export const STANDING_ZONE_COLORS = [
+  { value: "green", th: "สีเขียว", en: "Green" },
+  { value: "light-green", th: "สีเขียวอ่อน", en: "Light green" },
+  { value: "yellow", th: "สีเหลือง", en: "Yellow" },
+  { value: "red", th: "สีแดง", en: "Red" },
+] as const;
+
+export type StandingZoneColor = (typeof STANDING_ZONE_COLORS)[number]["value"];
 
 export type StandingZone = {
   positions: number[];
@@ -173,10 +180,10 @@ export function validateStandingsZones(
         };
       seen.add(position);
     }
-    if (zone.color !== "green" && zone.color !== "red")
+    if (!STANDING_ZONE_COLORS.some(({ value }) => value === zone.color))
       return {
-        th: "เลือกสีเขียวหรือสีแดงให้แต่ละกลุ่ม",
-        en: "Choose green or red for each group.",
+        th: "เลือกสีจากรายการสำหรับแต่ละกลุ่ม",
+        en: "Choose a color from the list for each group.",
       };
     if (
       typeof zone.labelTh !== "string" ||

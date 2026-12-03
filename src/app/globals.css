@@ -63,6 +63,24 @@
   --border: var(--line);
 }
 
+[data-standings-zone-color="green"] {
+  --standings-zone-color: var(--green);
+}
+
+[data-standings-zone-color="light-green"] {
+  --standings-zone-color: #709632;
+  --standings-zone-text: #405920;
+}
+
+[data-standings-zone-color="yellow"] {
+  --standings-zone-color: #b98800;
+  --standings-zone-text: #745000;
+}
+
+[data-standings-zone-color="red"] {
+  --standings-zone-color: var(--red);
+}
+
 * {
   box-sizing: border-box;
 }

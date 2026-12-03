@@ -148,9 +148,7 @@ export default function StandingsClient({ data }: { data: LeagueTableData }) {
                       return (
                         <tr
                           key={row.entryId}
-                          className={
-                            zone ? styles[`zone_${zone.color}`] : undefined
-                          }
+                          data-standings-zone-color={zone?.color}
                         >
                           <td className={styles.positionCell}>
                             <span
@@ -267,7 +265,7 @@ export default function StandingsClient({ data }: { data: LeagueTableData }) {
                   {data.zones.map((zone) => (
                     <li
                       key={zone.positions[0]}
-                      className={styles[`zone_${zone.color}`]}
+                      data-standings-zone-color={zone.color}
                     >
                       <span
                         className={styles.legendSwatch}

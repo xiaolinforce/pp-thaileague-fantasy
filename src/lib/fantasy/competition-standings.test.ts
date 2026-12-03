@@ -175,6 +175,9 @@ test("zone groups accept nonconsecutive ranks and reject invalid or conflicting 
     labelEn: "Relegated",
   };
   assert.equal(validateStandingsZones([green, red], 20), null);
+  for (const color of ["light-green", "yellow"] as const) {
+    assert.equal(validateStandingsZones([{ ...green, color }, red], 20), null);
+  }
   assert.equal(validateStandingsZones([], 20), null);
   assert.ok(validateStandingsZones([red], 16));
   assert.ok(

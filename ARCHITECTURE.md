@@ -519,10 +519,11 @@ timestamp mismatch), validates the submission against fresh active entries,
 recomputes played and points, then deletes and reinserts the season table with
 one audit entry. The same save publishes season-level rank groups as
 `competition_seasons.standings_zones`. Each group has unique ranks, Thai and
-optional English legend text, and a red or green marker. A null column retains
-the legacy top/bottom counts during rollout. A saved empty array clears all
-markers. When only the groups change, table rows keep their identities and
-receive a new save timestamp. The audit records groups before and after a save.
+optional English legend text, and a marker in green, light green, yellow, or
+red. A null column retains the legacy top/bottom counts during rollout.
+A saved empty array clears all markers. When only the groups change, table rows
+keep their identities and receive a new save timestamp. The audit records groups
+before and after a save.
 The public reader loads groups and saved ranks in one query, and the save action
 invalidates the standings cache on publication. Database CHECK constraints
 enforce `played = W + D + L` and

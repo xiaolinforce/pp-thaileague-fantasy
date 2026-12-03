@@ -776,11 +776,11 @@ authority for point deductions and head-to-head order. Every save writes a
 with the complete before/after table and season zone settings.
 
 Administrators maintain rank groups in the same editor. Each group lists exact
-positions and defines its public legend label and green or red color. The
-2026/27 table starts with the top three in the continental zone
-and the bottom three in the relegation zone. The initial continental display
-uses three league places, based on Thailand's four AFC slots and the berth
-assigned to the FA Cup winner. The display can be adjusted when the allocation
+positions and defines its public legend label and color (green, light green,
+yellow, or red). The 2026/27 table starts with the top three in the continental
+zone and the bottom three in the relegation zone. The initial continental
+display uses three league places, based on Thailand's four AFC slots and the
+berth assigned to the FA Cup winner. The display can be adjusted when the allocation
 changes. See the [AFC allocation for 2027/28](https://www.the-afc.com/en/more/content/afc-club-competitions-2027-28-slot-allocation),
 the [FA Cup announcement](https://fathailand.org/news-detail/BDYcx), and
 [Thai League 1 regulations, section 15.1](https://www.fathailand.org/uploads/download/36f8382579f05aecd4723bd7f0787fc2.pdf#page=21).

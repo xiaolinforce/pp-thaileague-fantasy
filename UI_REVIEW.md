@@ -33,6 +33,8 @@ English and 1440px in Thai loaded the existing groups. The English checks
 covered adding and removing a group, the two color choices, duplicate and
 out-of-range ranks, prefill preserving edits, and an unchanged save. A separate
 rolled-back QA transaction verified persistence and audit history.
+The light-green and yellow options were later verified in both admin display
+languages and on the public table and stacked legend at 360px.
 
 2026-12-03 Thai League standings: `/standings` rendered all 16 clubs from Neon
 development. Thai at 360px and English at 1440px showed green ranks 1–3, red

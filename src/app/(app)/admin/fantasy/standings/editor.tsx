@@ -34,6 +34,7 @@ import {
   compareStandings,
   deriveStanding,
   STANDING_LIMITS,
+  STANDING_ZONE_COLORS,
   STANDING_ZONE_LABEL_LIMIT,
   validateStandingsZones,
   type StandingCounts,
@@ -64,15 +65,6 @@ type Draft = {
   rows: DraftRow[];
   zones: DraftZone[];
 };
-
-const zoneColors = [
-  { value: "green", th: "สีเขียว", en: "Green" },
-  { value: "red", th: "สีแดง", en: "Red" },
-] as const satisfies ReadonlyArray<{
-  value: StandingZoneColor;
-  th: string;
-  en: string;
-}>;
 
 const fieldCopy: Record<
   Field,
@@ -609,12 +601,12 @@ export function StandingsEditor({ data }: { data: AdminStandingsEditorData }) {
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent align="start">
-                            {zoneColors.map((color) => (
+                            {STANDING_ZONE_COLORS.map((color) => (
                               <SelectItem key={color.value} value={color.value}>
                                 <span className={styles.zoneColorLabel}>
                                   <span
                                     className={styles.zoneSwatch}
-                                    data-color={color.value}
+                                    data-standings-zone-color={color.value}
                                     aria-hidden="true"
                                   />
                                   {color[language]}

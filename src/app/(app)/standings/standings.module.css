@@ -107,23 +107,13 @@
   font-weight: 600;
 }
 
-.zone_green {
-  --zone-color: var(--green);
+.table tr[data-standings-zone-color] .position {
+  color: var(--standings-zone-text, var(--standings-zone-color));
+  background: color-mix(in srgb, var(--standings-zone-color) 6%, transparent);
 }
 
-.zone_red {
-  --zone-color: var(--red);
-}
-
-.zone_green .position,
-.zone_red .position {
-  color: var(--zone-color);
-  background: color-mix(in srgb, var(--zone-color) 6%, transparent);
-}
-
-.zone_green > .positionCell,
-.zone_red > .positionCell {
-  box-shadow: inset 3px 0 0 var(--zone-color);
+.table tr[data-standings-zone-color] > .positionCell {
+  box-shadow: inset 3px 0 0 var(--standings-zone-color);
 }
 
 .legend {
@@ -152,7 +142,7 @@
   flex: 0 0 3px;
   block-size: 0.8em;
   border-radius: 2px;
-  background: var(--zone-color);
+  background: var(--standings-zone-color);
 }
 
 .table .clubCell {

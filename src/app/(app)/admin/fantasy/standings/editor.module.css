@@ -107,11 +107,7 @@
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: var(--green);
-}
-
-.zoneSwatch[data-color="red"] {
-  background: var(--red);
+  background: var(--standings-zone-color);
 }
 
 .zoneAction {
