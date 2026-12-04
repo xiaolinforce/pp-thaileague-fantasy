@@ -1,6 +1,6 @@
 "use client";
 
-import { ListOrdered } from "lucide-react";
+import { ListOrdered, LoaderCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useId, useTransition } from "react";
 import { AppShell } from "@/components/fantasy/app-shell";
@@ -84,9 +84,6 @@ export default function StandingsClient({ data }: { data: LeagueTableData }) {
               />
             )}
             <h1>{text("ตารางคะแนน", "League table")}</h1>
-            <span role="status" className={styles.pending}>
-              {pending && text("กำลังโหลดตารางคะแนน…", "Loading league table…")}
-            </span>
           </div>
         </header>
 
@@ -107,6 +104,9 @@ export default function StandingsClient({ data }: { data: LeagueTableData }) {
             />
           );
         })}
+        <span role="status" className="sr-only">
+          {pending && text("กำลังโหลดตารางคะแนน…", "Loading league table…")}
+        </span>
       </main>
     </AppShell>
   );
@@ -347,6 +347,11 @@ function LeagueTableCard({
             </ul>
           )}
         </>
+      )}
+      {pending && (
+        <div className={styles.loadingOverlay} aria-hidden="true">
+          <LoaderCircle className="spin" size={28} />
+        </div>
       )}
     </section>
   );

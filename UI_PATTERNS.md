@@ -454,7 +454,8 @@ Keep drafts when switching between tables and save the whole season together.
 
 The public standings title opens a dialog with dependent competition and season
 selects. The apply action changes the URL and displays every table in that
-competition season. Each named table displays its heading, including when it is
+competition season. While switching, dim the visible tables and show a spinner
+inside each card. Each named table displays its heading, including when it is
 the only table in the season. A multi-table view has separate ranks for each group.
 Admins keep one catalog selector while changing the competition or season.
 The featured season is the public default, and explicit links keep their

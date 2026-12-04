@@ -75,13 +75,6 @@
   font-size: 12px;
 }
 
-.pending:not(:empty) {
-  display: block;
-  margin-top: 8px;
-  color: #ffcfb5;
-  font-size: 13px;
-}
-
 .selectorDialog [data-slot="dialog-header"] {
   padding-inline-end: 40px;
 }
@@ -137,8 +130,19 @@
 }
 
 .card {
+  position: relative;
   min-width: 0;
   container-type: inline-size;
+}
+
+.loadingOverlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--orange-deep);
+  background: color-mix(in srgb, var(--paper) 68%, transparent);
+  pointer-events: none;
 }
 
 .groupTitle {
