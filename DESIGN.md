@@ -185,8 +185,10 @@ short screens, enlarged text, keyboard display and taller authentication states.
 
 News lists pair visible search and team filters with a responsive article grid
 and numbered pages. Search updates after a short typing pause. Team selection
-updates immediately and both filters reset pagination. Cards use the orange
-floodlit stadium artwork when an article image is missing or fails to load.
+updates immediately and both filters reset pagination. Team options include
+the shared circular club colors or the Thailand flag beside the team name.
+Cards use the orange floodlit stadium artwork when an article image is missing
+or fails to load.
 News articles use a single reading column with a clear heading, publication
 date, linked team tags, and named source links. When the external image is
 absent or fails, the article reads continuously.

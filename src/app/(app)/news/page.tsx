@@ -21,7 +21,7 @@ import {
   PaginationPrevious,
 } from "@/components/ui/pagination";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getNewsTagOptions, listPublishedNews } from "@/data/news";
+import { getNewsTeamFilterOptions, listPublishedNews } from "@/data/news";
 import type { InterfaceLanguage } from "@/lib/auth/preferences";
 import { getRequestLanguage } from "@/lib/i18n/server";
 import type { NewsTag } from "@/lib/news";
@@ -67,7 +67,7 @@ export default async function NewsPage({ searchParams }: Props) {
   const [language, params, tags] = await Promise.all([
     getRequestLanguage(),
     searchParams,
-    getNewsTagOptions(),
+    getNewsTeamFilterOptions(),
   ]);
   const requestedSearch = readNewsSearch(params);
   const activeTag = tags.find(({ key }) => key === requestedSearch.tag);

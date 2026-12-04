@@ -18,6 +18,23 @@
   font-weight: 500;
 }
 
+.filterTeam {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.filterTeamOption > :first-child {
+  min-width: 0;
+}
+
+.filterTeamName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .filterActions {
   justify-self: end;
 }

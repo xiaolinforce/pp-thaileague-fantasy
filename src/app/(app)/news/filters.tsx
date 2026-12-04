@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { FootballTeamMarker } from "@/components/fantasy/football-team-marker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -11,8 +12,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import type { getNewsTeamFilterOptions } from "@/data/news";
 import type { InterfaceLanguage } from "@/lib/auth/preferences";
-import type { NewsTag } from "@/lib/news";
 import { newsHref, type NewsSearch } from "@/components/news/news-urls";
 import styles from "@/components/news/news.module.css";
 
@@ -25,7 +26,7 @@ export function NewsFilters({
 }: {
   language: InterfaceLanguage;
   search: NewsSearch;
-  tags: NewsTag[];
+  tags: Awaited<ReturnType<typeof getNewsTeamFilterOptions>>;
 }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
@@ -63,12 +64,30 @@ export function NewsFilters({
   }, [composing, draftHref, navigate, requestedHref]);
 
   const th = language === "th";
+  const allTeams = th ? "ทุกทีม" : "All teams";
   const options = [
-    { value: "", label: th ? "ทุกทีม" : "All teams" },
-    ...tags.map(({ key, nameTh, nameEn }) => ({
-      value: key,
-      label: th ? nameTh : nameEn,
-    })),
+    { value: "", name: allTeams, label: allTeams },
+    ...tags.map(({ key, nameTh, nameEn, color, secondaryColor, flagCode }) => {
+      const name = th ? nameTh : nameEn;
+      return {
+        value: key,
+        name,
+        label: (
+          <span className={styles.filterTeam}>
+            <span className="contents" aria-hidden="true">
+              <FootballTeamMarker
+                color={color}
+                secondaryColor={secondaryColor}
+                flagCode={flagCode}
+                label={name}
+                size="small"
+              />
+            </span>
+            <span className={styles.filterTeamName}>{name}</span>
+          </span>
+        ),
+      };
+    }),
   ];
 
   return (
@@ -116,11 +135,16 @@ export function NewsFilters({
             aria-labelledby="news-team-label"
             className="w-full min-w-0 data-[size=default]:h-10"
           >
-            <SelectValue />
+            <SelectValue className="min-w-0" />
           </SelectTrigger>
           <SelectContent alignItemWithTrigger={false}>
-            {options.map(({ value, label }) => (
-              <SelectItem key={value} value={value}>
+            {options.map(({ value, name, label }) => (
+              <SelectItem
+                key={value}
+                value={value}
+                label={name}
+                className={styles.filterTeamOption}
+              >
                 {label}
               </SelectItem>
             ))}

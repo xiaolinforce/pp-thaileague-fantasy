@@ -22,6 +22,7 @@ import {
   type NewsArticle,
   type NewsTag,
 } from "@/lib/news";
+import { getFootballClubIdentities } from "./football-team-identities";
 import { getThaiLeagueClubOptions } from "./thai-football";
 
 type ArticleRow = typeof newsArticles.$inferSelect;
@@ -36,6 +37,26 @@ export async function getNewsTagOptions(): Promise<NewsTag[]> {
       nameEn,
     })),
   ];
+}
+
+export async function getNewsTeamFilterOptions() {
+  const [tags, { byId }] = await Promise.all([
+    getNewsTagOptions(),
+    getFootballClubIdentities(),
+  ]);
+  const colorsBySlug = new Map(
+    Array.from(byId.values(), ({ slug, colors }) => [slug, colors] as const),
+  );
+
+  return tags.map((tag) => {
+    const colors = colorsBySlug.get(tag.key);
+    return {
+      ...tag,
+      color: colors?.[0] ?? null,
+      secondaryColor: colors?.[1] ?? null,
+      flagCode: tag.key === thailandNewsTag.key ? "th" : null,
+    };
+  });
 }
 
 async function addTags(rows: ArticleRow[]): Promise<NewsArticle[]> {
