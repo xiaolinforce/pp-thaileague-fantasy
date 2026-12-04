@@ -8,6 +8,7 @@ const paths = [
   "/privacy",
   "/terms",
   "/fixtures",
+  "/standings",
   "/thai-football",
   "/news",
 ];
@@ -56,7 +57,13 @@ for (const language of ["th", "en"]) {
   assert.match(html, new RegExp(`<html[^>]+lang="${language}"`));
   const main = html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1];
   assert.ok(main, `home ${language}: server-rendered content`);
-  for (const path of ["/rules", "/fixtures", "/help"]) {
+  for (const path of [
+    "/rules",
+    "/fixtures",
+    "/standings",
+    "/thai-football",
+    "/help",
+  ]) {
     assert.ok(
       main.includes(`href="${path}"`),
       `home ${language}: link to ${path}`,
@@ -75,6 +82,65 @@ for (const language of ["th", "en"]) {
   }
   console.log(`PASS home ${language} is localized before hydration`);
 }
+for (const language of ["th", "en"]) {
+  for (const [path, target, labels] of [
+    ["/fixtures", "/standings", { th: "ดูตารางคะแนน", en: "View standings" }],
+    [
+      "/standings",
+      "/fixtures",
+      { th: "ดูโปรแกรมไทยลีก 1", en: "View Thai League 1 fixtures" },
+    ],
+  ]) {
+    const response = await fetch(origin + path, {
+      headers: {
+        Cookie: `thai-fantasy-language=${language}`,
+        "User-Agent": "Googlebot",
+      },
+      signal: AbortSignal.timeout(60000),
+    });
+    assert.equal(response.status, 200, path);
+    const html = await response.text();
+    const link = new RegExp(
+      `<a\\b[^>]*href="${target}"[^>]*>${labels[language]}</a>`,
+    );
+    // A streamed loading boundary can include its own main before the page.
+    const main = Array.from(
+      html.matchAll(/<main\b[^>]*>([\s\S]*?)<\/main>/g),
+      ([, content]) => content,
+    ).find((content) => link.test(content));
+    assert.ok(main, `${path} ${language}: server-rendered link to ${target}`);
+    if (path === "/standings") {
+      assert.match(
+        main,
+        /<tbody><tr\b/,
+        "published standings rows are in the HTML",
+      );
+      assert.match(
+        html,
+        language === "th" ? /<title>ตารางคะแนน/ : /<title>[^<]+ standings /,
+      );
+    }
+  }
+  console.log(`PASS reciprocal football links and standings in ${language}`);
+}
+for (const query of [
+  "competition=unused-competition",
+  "season=unused-season",
+  "competition=&competition=unused-competition",
+]) {
+  const response = await fetch(`${origin}/standings?${query}`, {
+    headers: { "User-Agent": "Googlebot" },
+    signal: AbortSignal.timeout(60000),
+  });
+  assert.equal(response.status, 200, "standings selectors remain usable");
+  const html = await response.text();
+  assert.match(html, /name="robots" content="noindex, follow"/);
+  assert.match(
+    html,
+    /rel="canonical" href="https:\/\/fantasy\.ppfootball\.net\/standings"/,
+  );
+}
+console.log("PASS standings selector URLs use noindex and the main canonical");
 const retiredPaths = [
   ["/how-to-play", "/rules"],
   ["/thai-league/2026-27/fixtures", "/fixtures"],

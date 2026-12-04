@@ -9,7 +9,8 @@ not a separate locale route. Do not publish `/en` hreflang until real English
 routes and their canonical policy exist.
 
 Indexable routes include `/`, `/rules`, `/help`, `/privacy`, `/terms`,
-`/fixtures`, `/thai-football`, `/news`, and published news articles. Each has its own title, description,
+`/fixtures`, `/thai-football`, `/standings` when populated, `/news`, and
+published news articles. Each has its own title, description,
 canonical, Open Graph and Twitter metadata. The home page includes a WebSite
 schema with the real PP Football publisher. No invented ratings, FAQ rich-result
 promises, injury news or automatic mass-generated player pages.
@@ -18,7 +19,9 @@ Rules includes a short beginner introduction followed by the executable-rule
 reference. `/how-to-play` and `/thai-league/2026-27/fixtures` permanently redirect
 to `/rules` and `/fixtures`, respectively. The home page contains the
 authentication choices, a short game description and compact links to the
-in-game Rules, Fixtures and Help pages.
+Rules, Thai League fixtures, standings, Thai football calendar and Help pages.
+The Thai League fixtures and standings pages link to each other in the main
+content.
 
 The shared root defaults to noindex; public pages opt in. Private/auth/admin/API
 route families also receive `X-Robots-Tag: noindex, nofollow`, including redirects.
@@ -46,6 +49,11 @@ at the current Gameweek and renders that week's matches in the initial HTML.
 The previous and next controls browse other weeks locally. Fixture status and
 times reflect the database for the selected environment.
 Development scenarios are not evidence of production match results.
+
+`/standings` uses the displayed competition and season in its bilingual
+metadata. The default table appears in the sitemap and allows indexing when it
+has published rows. Selections made with `competition` or `season` and empty
+tables use `noindex, follow` and point to the main `/standings` canonical.
 
 `/thai-football` is the public monthly calendar for Thai football. The
 selected Bangkok month is shareable through `?month=YYYY-MM`; all selections
@@ -75,7 +83,9 @@ Withdrawal removes host-only GA cookies and reloads to unload the library.
 
 Only approved route labels, origin-only referrers and event names are sent.
 Query strings, hashes, account IDs, team names and emails are not sent. League
-detail paths are grouped. Auth, unsubscribe and admin routes are excluded.
+detail paths are grouped. The standings, Thai football calendar and news index
+use their main paths. News articles report `/news/detail` for each article
+navigation. Auth, unsubscribe and admin routes are excluded.
 Google Signals and advertising personalisation are disabled. Cookies expire
 after 90 days and may renew on activity. GA4's own retention settings govern
 received data; withdrawing consent does not delete historical measurements.

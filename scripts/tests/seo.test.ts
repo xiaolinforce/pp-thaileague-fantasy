@@ -74,6 +74,20 @@ test("analytics never exposes private URL parameters or league identifiers", () 
   }
 });
 
+test("public football analytics uses safe labels for filters and news articles", () => {
+  assert.equal(
+    analyticsPath("/standings?competition=thai-league-1"),
+    "/standings",
+  );
+  assert.equal(analyticsPath("/thai-football?month=2026-12"), "/thai-football");
+  assert.equal(analyticsPath("/news?q=private#results"), "/news");
+  assert.equal(
+    analyticsPath("/news/match-preview?tag=private"),
+    "/news/detail",
+  );
+  assert.equal(analyticsPath("/news/match-preview/extra"), null);
+});
+
 test("only the current rules and fixtures URLs are indexed and measured", () => {
   for (const retired of ["/how-to-play", "/thai-league/2026-27/fixtures"]) {
     assert.ok(!PUBLIC_PATHS.some((path) => path === retired));

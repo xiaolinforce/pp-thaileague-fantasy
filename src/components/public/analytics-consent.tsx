@@ -65,7 +65,10 @@ export function AnalyticsConsent() {
     (window as unknown as Record<string, unknown>)[
       `ga-disable-${ANALYTICS_ID}`
     ] = !enabled;
-    if (!enabled || !path) return;
+    if (!enabled || !path) {
+      lastPage.current = null;
+      return;
+    }
     if (!window.gtag) {
       window.dataLayer = window.dataLayer || [];
       window.gtag = function () {
@@ -110,13 +113,13 @@ export function AnalyticsConsent() {
       page_title: path,
       page_referrer: previous,
     });
-    if (lastPage.current !== path) {
+    if (lastPage.current !== pathname) {
       window.gtag("event", "page_view", {
         page_location: `https://fantasy.ppfootball.net${path}`,
         page_title: path,
         page_referrer: previous,
       });
-      lastPage.current = path;
+      lastPage.current = pathname;
     }
     if (
       identity &&

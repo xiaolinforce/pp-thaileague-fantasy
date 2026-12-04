@@ -685,7 +685,15 @@ export default function OnboardingClient({
                   : "Rules and how to play"}
               </Link>
               <Link href="/fixtures">
-                {language === "th" ? "โปรแกรมแข่งขัน" : "Fixtures"}
+                {language === "th"
+                  ? "โปรแกรมไทยลีก 1"
+                  : "Thai League 1 fixtures"}
+              </Link>
+              <Link href="/standings" prefetch={false}>
+                {language === "th" ? "ตารางคะแนน" : "Standings"}
+              </Link>
+              <Link href="/thai-football" prefetch={false}>
+                {language === "th" ? "ปฏิทินบอลไทย" : "Thai football calendar"}
               </Link>
               <Link href="/help">
                 {language === "th" ? "ช่วยเหลือ" : "Help"}

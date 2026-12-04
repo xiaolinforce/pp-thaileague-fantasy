@@ -1,11 +1,13 @@
 "use client";
 
 import { ListOrdered, LoaderCircle } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useTransition } from "react";
 import { AppShell } from "@/components/fantasy/app-shell";
 import { FootballTeamMarker } from "@/components/fantasy/football-team-marker";
 import { useLanguage } from "@/components/fantasy/i18n";
+import { buttonVariants } from "@/components/ui/button";
 import { localize } from "@/lib/competition-types";
 import type {
   FormResult,
@@ -104,6 +106,16 @@ export default function StandingsClient({ data }: { data: LeagueTableData }) {
             />
           );
         })}
+        <Link
+          href="/fixtures"
+          prefetch={false}
+          className={buttonVariants({
+            variant: "link",
+            className: "h-11 w-fit px-0 underline",
+          })}
+        >
+          {text("ดูโปรแกรมไทยลีก 1", "View Thai League 1 fixtures")}
+        </Link>
         <span role="status" className="sr-only">
           {pending && text("กำลังโหลดตารางคะแนน…", "Loading league table…")}
         </span>

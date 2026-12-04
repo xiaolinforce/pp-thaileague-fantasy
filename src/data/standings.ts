@@ -85,6 +85,10 @@ export type LeagueTableData = {
   selection: { competition: string; season: string };
 };
 
+export function hasStandingsRows(data: LeagueTableData) {
+  return data.tables.some(({ rows }) => rows.length > 0);
+}
+
 export type AdminStandingsWorkspace = {
   revision: string | null;
   tables: StandingsEditorTable[];

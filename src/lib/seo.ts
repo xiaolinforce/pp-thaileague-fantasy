@@ -6,6 +6,7 @@ export const PUBLIC_PATHS = [
   "/",
   "/rules",
   "/fixtures",
+  "/standings",
   "/thai-football",
   "/news",
   "/help",
@@ -45,6 +46,16 @@ const copy: Record<PublicPath, { th: [string, string]; en: [string, string] }> =
       en: [
         "Thai League 1 fixtures and results 2026/27",
         "Browse Thai League 1 fixtures and results for 2026/27 by matchweek, with kickoff times in Thailand, to plan your fantasy squad.",
+      ],
+    },
+    "/standings": {
+      th: [
+        "ตารางคะแนนฟุตบอลไทย",
+        "ดูอันดับและคะแนนของทีมในรายการฟุตบอลไทยและรายการที่สโมสรไทยลงแข่งขัน",
+      ],
+      en: [
+        "Thai football standings",
+        "Browse team rankings and points for Thai football and competitions featuring Thai clubs.",
       ],
     },
     "/thai-football": {
@@ -102,8 +113,9 @@ const copy: Record<PublicPath, { th: [string, string]; en: [string, string] }> =
 export function publicMetadata(
   path: PublicPath,
   language: "th" | "en",
+  pageCopy = copy[path][language],
 ): Metadata {
-  const [heading, description] = copy[path][language];
+  const [heading, description] = pageCopy;
   const title = `${heading} | ${SITE_NAME}`;
   const url = new URL(path, SITE_URL).href;
   return {

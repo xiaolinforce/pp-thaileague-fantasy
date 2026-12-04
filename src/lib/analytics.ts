@@ -16,6 +16,7 @@ export function analyticsPath(path: string): string | null {
   const clean = path.split(/[?#]/)[0];
   if (/^\/(admin|auth|api|email|upgrade)(\/|$)/.test(clean)) return null;
   if (/^\/leagues\/[^/]+/.test(clean)) return "/leagues/detail";
+  if (/^\/news\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(clean)) return "/news/detail";
   return [
     "/",
     "/rules",
@@ -25,6 +26,9 @@ export function analyticsPath(path: string): string | null {
     "/team",
     "/points",
     "/fixtures",
+    "/standings",
+    "/thai-football",
+    "/news",
     "/leagues",
     "/profile",
     "/settings",
