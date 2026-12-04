@@ -53,17 +53,18 @@ export function NewsTags({
         const name = compact ? shortName?.trim() || fullName : fullName;
         return (
           <li key={key}>
-            {preview ? (
-              <span className={className}>{name}</span>
+            {compact || preview ? (
+              <span
+                className={className}
+                title={name !== fullName ? fullName : undefined}
+              >
+                {name}
+              </span>
             ) : (
               <Link
                 className={className}
                 href={newsHref({ tags: [key] })}
                 prefetch={false}
-                title={name !== fullName ? fullName : undefined}
-                aria-label={
-                  name !== fullName ? `${name} (${fullName})` : undefined
-                }
               >
                 {name}
               </Link>

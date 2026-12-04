@@ -97,20 +97,45 @@
   overflow-wrap: anywhere;
 }
 
+.cardTitle a {
+  text-decoration: none;
+}
+
 .cardTitle a::after {
   position: absolute;
   inset: 0;
   content: "";
 }
 
-.cardTitle a:is(:hover, :focus-visible) {
+.cardTitle a:focus-visible {
   color: var(--orange-deep);
-  text-decoration: underline;
 }
 
 .card:has(.cardTitle a:focus-visible) {
   outline: 3px solid var(--orange);
   outline-offset: 3px;
+}
+
+@media (hover: hover) {
+  .card:hover {
+    border-color: color-mix(in srgb, var(--orange) 35%, var(--line));
+  }
+
+  .card:hover .cardTitle a {
+    color: var(--orange-deep);
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .card {
+    transition:
+      transform 160ms ease,
+      border-color 160ms ease;
+  }
+
+  .card:hover {
+    transform: translateY(-2px);
+  }
 }
 
 .date {
