@@ -29,21 +29,28 @@ export function NewsTags({
   tags,
   language,
   preview = false,
+  compact = false,
 }: {
   tags: NewsTag[];
   language: InterfaceLanguage;
   preview?: boolean;
+  compact?: boolean;
 }) {
   if (tags.length === 0) return null;
   const className = cn(badgeVariants({ variant: "secondary" }), styles.tag);
+  const visibleTags = compact ? tags.slice(0, 2) : tags;
+  const remaining = tags.length - visibleTags.length;
+  const th = language === "th";
 
   return (
     <ul
       className={styles.tags}
-      aria-label={language === "th" ? "ทีมที่เกี่ยวข้อง" : "Related teams"}
+      aria-label={th ? "ทีมที่เกี่ยวข้อง" : "Related teams"}
     >
-      {tags.map(({ key, nameTh, nameEn }) => {
-        const name = language === "th" ? nameTh : nameEn;
+      {visibleTags.map(({ key, nameTh, nameEn, shortNameTh, shortNameEn }) => {
+        const fullName = th ? nameTh : nameEn;
+        const shortName = th ? shortNameTh : shortNameEn;
+        const name = compact ? shortName?.trim() || fullName : fullName;
         return (
           <li key={key}>
             {preview ? (
@@ -53,6 +60,10 @@ export function NewsTags({
                 className={className}
                 href={newsHref({ tags: [key] })}
                 prefetch={false}
+                title={name !== fullName ? fullName : undefined}
+                aria-label={
+                  name !== fullName ? `${name} (${fullName})` : undefined
+                }
               >
                 {name}
               </Link>
@@ -60,6 +71,16 @@ export function NewsTags({
           </li>
         );
       })}
+      {remaining > 0 && (
+        <li>
+          <span className={className}>
+            <span aria-hidden="true">+{remaining}</span>
+            <span className="sr-only">
+              {th ? `อีก ${remaining} ทีม` : `${remaining} more teams`}
+            </span>
+          </span>
+        </li>
+      )}
     </ul>
   );
 }

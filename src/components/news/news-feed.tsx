@@ -166,7 +166,7 @@ export function NewsFeed({
                   {th ? article.titleTh : article.titleEn}
                 </Link>
               </h2>
-              <NewsTags language={language} tags={article.tags} />
+              <NewsTags language={language} tags={article.tags} compact />
             </div>
           </article>
         ))}

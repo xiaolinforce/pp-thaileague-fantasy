@@ -192,7 +192,8 @@ selection shows its name and marker. Multiple selections show only their
 markers and a count of the ones that do not fit. The first batch is visible
 on arrival, and more articles append while scrolling.
 Cards use the orange floodlit stadium artwork when an article image is missing
-or fails to load.
+or fails to load. Each card shows up to two short team names and a count
+badge when more teams are tagged.
 News articles use a single reading column with a clear heading, publication
 date, linked team tags, and named source links. When the external image is
 absent or fails, the article reads continuously.

@@ -73,6 +73,8 @@ async function addTags<Row extends { id: string; includesThailand: boolean }>(
       key: clubs.slug,
       nameTh: clubs.nameTh,
       nameEn: clubs.nameEn,
+      shortNameTh: clubs.shortNameTh,
+      shortNameEn: clubs.shortNameEn,
     })
     .from(newsArticleClubs)
     .innerJoin(clubs, eq(newsArticleClubs.clubId, clubs.id))

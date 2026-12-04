@@ -1,10 +1,18 @@
 export type NewsSource = { nameTh: string; nameEn: string; url: string };
-export type NewsTag = { key: string; nameTh: string; nameEn: string };
+export type NewsTag = {
+  key: string;
+  nameTh: string;
+  nameEn: string;
+  shortNameTh?: string | null;
+  shortNameEn?: string | null;
+};
 
 export const thailandNewsTag: NewsTag = {
   key: "thailand",
   nameTh: "ทีมชาติไทย",
   nameEn: "Thailand national team",
+  shortNameTh: "ไทย",
+  shortNameEn: "Thailand",
 };
 
 type NewsContent = {
