@@ -14,6 +14,10 @@ import {
   fixtures,
 } from "@/db/schema";
 import { requireAdmin } from "@/lib/auth/context";
+import {
+  DEFAULT_STANDINGS_COMPETITION,
+  FIXTURE_STANDINGS_SEASON,
+} from "@/lib/standings-snapshot";
 import type {
   ClubColorPalette,
   CompetitionClubView,
@@ -30,9 +34,14 @@ import {
   type StandingEntryInput,
   type StandingZone,
 } from "@/lib/fantasy/competition-standings";
+import {
+  FIXTURE_COMPETITION_EXTERNAL_ID,
+  readPublishedStandingsCatalog,
+  readPublishedStandingsSnapshot,
+  type StandingsCatalogCompetition,
+} from "./standings-catalog";
 
 export const STANDINGS_CACHE_TAG = "competition-standings";
-const COMPETITION_SEASON_EXTERNAL_ID = "224";
 const DEFAULT_CLUB_COLORS: ClubColorPalette = [
   "#E7E5E4",
   "#D6D3D1",
@@ -56,11 +65,23 @@ export type LeagueTableRow = {
   form: FormResult[];
 };
 
-export type LeagueTableData = {
+type LeagueTable = {
   rows: LeagueTableRow[];
   zones: StandingZone[];
   throughMatchweek: number | null;
   updatedAt: string | null;
+};
+
+export type LeagueTableData = LeagueTable & {
+  catalog: StandingsCatalogCompetition[];
+  selection: { competition: string; season: string };
+  sourceUrl?: string;
+  groups?: {
+    id: string;
+    name: LocalizedText;
+    rows: LeagueTableRow[];
+    zones: StandingZone[];
+  }[];
 };
 
 export type AdminStandingsClub = {
@@ -97,7 +118,7 @@ function localized(
 export async function getCompetitionSeasonId() {
   const season = await db.query.competitionSeasons.findFirst({
     columns: { id: true },
-    where: eq(competitionSeasons.externalId, COMPETITION_SEASON_EXTERNAL_ID),
+    where: eq(competitionSeasons.externalId, FIXTURE_COMPETITION_EXTERNAL_ID),
   });
   if (!season) throw new Error("Competition season 2026/27 was not found.");
   return season.id;
@@ -202,7 +223,7 @@ async function loadPublishedStandings(seasonId: string) {
   };
 }
 
-async function loadLeagueTable(): Promise<LeagueTableData> {
+async function loadFixtureLeagueTable(): Promise<LeagueTable> {
   const seasonId = await getCompetitionSeasonId();
   const [clubByEntry, results, { zoneSettings, saved }] = await Promise.all([
     loadClubs(seasonId),
@@ -250,14 +271,123 @@ async function loadLeagueTable(): Promise<LeagueTableData> {
 }
 
 const getCachedLeagueTable = unstable_cache(
-  loadLeagueTable,
+  loadFixtureLeagueTable,
   ["competition-standings-table-v3"],
   { revalidate: 300, tags: [STANDINGS_CACHE_TAG, "fixtures-dataset"] },
 );
 
-export async function getLeagueTable(): Promise<LeagueTableData> {
+const getCachedCatalog = unstable_cache(
+  readPublishedStandingsCatalog,
+  ["standings-catalog"],
+  { revalidate: 300, tags: [STANDINGS_CACHE_TAG] },
+);
+
+const getCachedSnapshot = unstable_cache(
+  readPublishedStandingsSnapshot,
+  ["standings-snapshot"],
+  { revalidate: 300, tags: [STANDINGS_CACHE_TAG] },
+);
+
+export async function getLeagueTable(
+  request: { competition?: string; season?: string } = {},
+): Promise<LeagueTableData> {
   await connection();
-  return getCachedLeagueTable();
+  const published = await getCachedCatalog();
+  const catalogBySlug = new Map<string, StandingsCatalogCompetition>();
+  for (const entry of published) {
+    let competition = catalogBySlug.get(entry.competitionSlug);
+    if (!competition) {
+      competition = {
+        slug: entry.competitionSlug,
+        name: { th: entry.nameTh, en: entry.nameEn },
+        seasons: [],
+      };
+      catalogBySlug.set(competition.slug, competition);
+    }
+    competition.seasons.push({
+      slug: entry.seasonSlug,
+      name: { th: entry.label, en: entry.label },
+      isCurrent: entry.isCurrent,
+    });
+  }
+  const catalog = [...catalogBySlug.values()];
+  const defaultSelection = {
+    competition: DEFAULT_STANDINGS_COMPETITION,
+    season: FIXTURE_STANDINGS_SEASON,
+  };
+  const competition =
+    catalogBySlug.get(request.competition ?? DEFAULT_STANDINGS_COMPETITION) ??
+    catalogBySlug.get(DEFAULT_STANDINGS_COMPETITION);
+  const season =
+    competition?.seasons.find(
+      (entry) =>
+        entry.slug === request.season &&
+        competition.slug === request.competition,
+    ) ??
+    competition?.seasons.find((entry) => entry.isCurrent) ??
+    competition?.seasons[0];
+  const selected = published.find(
+    (entry) =>
+      entry.competitionSlug === competition?.slug &&
+      entry.seasonSlug === season?.slug,
+  );
+  if (
+    selected &&
+    (selected.competitionSlug !== defaultSelection.competition ||
+      selected.seasonSlug !== defaultSelection.season)
+  ) {
+    const saved = await getCachedSnapshot(selected.id);
+    if (saved?.snapshot && saved.sourceUrl) {
+      const groups = saved.snapshot.groups.map((group) => ({
+        id: group.id,
+        name: group.name,
+        zones: [],
+        rows: group.rows.map(
+          ({ name, abbreviation, ...row }, index): LeagueTableRow => {
+            const id = `${group.id}-${index + 1}`;
+            return {
+              ...row,
+              position: index + 1,
+              entryId: id,
+              club: {
+                id,
+                name,
+                shortName: name,
+                abbreviation: abbreviation ?? name.en.slice(0, 3).toUpperCase(),
+                colors: DEFAULT_CLUB_COLORS,
+              },
+              goalDifference: row.goalsFor - row.goalsAgainst,
+              pointsAdjustment: row.points - row.won * 3 - row.drawn,
+              form: [],
+            };
+          },
+        ),
+      }));
+      const namedGroups = groups.flatMap((group) =>
+        group.name ? [{ ...group, name: group.name }] : [],
+      );
+      return {
+        catalog,
+        selection: {
+          competition: selected.competitionSlug,
+          season: selected.seasonSlug,
+        },
+        rows: namedGroups.length ? [] : (groups[0]?.rows ?? []),
+        groups: namedGroups,
+        zones: [],
+        updatedAt: saved.updatedAt
+          ? new Date(saved.updatedAt).toISOString()
+          : null,
+        throughMatchweek: null,
+        sourceUrl: saved.sourceUrl,
+      };
+    }
+  }
+  return {
+    ...(await getCachedLeagueTable()),
+    catalog,
+    selection: defaultSelection,
+  };
 }
 
 export async function getAdminStandingsEditor(): Promise<AdminStandingsEditorData> {

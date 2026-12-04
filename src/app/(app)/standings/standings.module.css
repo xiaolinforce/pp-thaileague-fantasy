@@ -31,10 +31,116 @@
   line-height: 1.2;
 }
 
-.eyebrow {
+.heroContent {
+  min-width: 0;
+  width: 100%;
+}
+
+.hero .selectorTrigger {
+  max-width: 100%;
+  min-height: 44px;
+  height: auto;
+  margin-inline-start: -9px;
+  padding: 4px 8px;
   color: #ffb98f;
   font-size: 14px;
   font-weight: 500;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: start;
+  cursor: pointer;
+}
+
+.hero .selectorTrigger:is(:hover, [aria-expanded="true"]) {
+  color: #ffcfb5;
+  background: rgb(255 255 255 / 9%);
+}
+
+.hero .selectorTrigger:focus-visible {
+  outline: 2px solid #ffb98f;
+  outline-offset: 2px;
+}
+
+.hero .selectorTrigger[aria-disabled="true"] {
+  cursor: wait;
+}
+
+.pending:not(:empty) {
+  display: block;
+  margin-top: 8px;
+  color: #ffcfb5;
+  font-size: 13px;
+}
+
+.selectorDialog [data-slot="dialog-header"] {
+  padding-inline-end: 40px;
+}
+
+.selectorDialog [data-slot="dialog-close"] {
+  width: 44px;
+  height: 44px;
+}
+
+.selectorForm,
+.selectorField {
+  display: grid;
+  min-width: 0;
+}
+
+.selectorForm {
+  gap: 16px;
+}
+
+.selectorField {
+  gap: 4px;
+}
+
+.selectorField .select {
+  width: 100%;
+  min-height: 44px;
+  min-width: 0;
+  padding-inline: 12px;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+.selectorForm .submit {
+  justify-self: end;
+  min-height: 44px;
+  padding-inline: 16px;
+}
+
+@media (width >= 48rem) {
+  [data-slot="dialog-content"].selectorDialog {
+    width: min(400px, calc(100% - 32px));
+  }
+}
+
+.tables {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.provenance {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.provenance a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.groupTitle {
+  margin: 0;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+  font-size: 15px;
+  font-weight: 600;
 }
 
 .card {

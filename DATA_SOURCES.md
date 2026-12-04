@@ -777,12 +777,25 @@ Nationality determines the implemented Thai-player eligibility decision. It is
 not a quality proxy in player ranking. Individual performance, expected
 minutes, market evidence, position, and club context take precedence.
 
-The league table is not imported from an external feed. Administrators enter
-or confirm it at `/admin/fantasy/standings`, optionally prefilled from finished
+Administrators enter or confirm the current fixture-backed Thai League 1 table
+at `/admin/fantasy/standings`, optionally prefilled from finished
 `fixtures` rows with recorded scores; the official Thai League table remains the
 authority for point deductions and head-to-head order. Every save writes a
 `create_competition_standings` or `update_competition_standings` audit entry
 with the complete before/after table and season zone settings.
+
+Operators manually import tables for other competition seasons. Each import
+records its source URL and the time the site saved the table. The row order is
+the published source rank, including group-specific ranks for competitions such
+as ACL Elite. Review match counts, goals, points adjustments and tie-break order
+against the source before replacing a snapshot.
+
+Development examples cover the Thai League 2 regular season through 25 April
+2026, ACL Elite 2025/26 through the end of its league stage, and ACL Elite
+2026/27 through East matchday 6 and West matchday 5. See the [Thai League 2
+table](https://www.sportingnews.com/th/football/news/live-watch-thai-league-2-2025-26-last-match/19bcd9586d00a3647cb2ec56),
+the [ACL Elite 2025/26 archive](https://soccer-db.net/competition/index/211/2025?la=e),
+and the [current AFC standings](https://www.the-afc.com/en/club/afc_champions_league_elite/fixtures__standings.html).
 
 Administrators maintain rank groups in the same editor. Each group lists exact
 positions and defines its public legend label and color (green, light green,

@@ -344,6 +344,13 @@ export const adminTranslations: Record<string, string> = {
   นำเข้าแมตช์หลายรายการ: "Import matches in bulk",
   ข้อมูลนักเตะ: "Player data",
   ตารางคะแนนไทยลีก: "Thai League table",
+  จัดการตารางคะแนน: "Manage standings",
+  เพิ่มรายการตารางคะแนน: "Add standings competition",
+  แก้ไขรายการตารางคะแนน: "Edit standings competition",
+  เพิ่มฤดูกาลตารางคะแนน: "Add standings season",
+  แก้ไขฤดูกาลตารางคะแนน: "Edit standings season",
+  นำเข้าตารางคะแนน: "Import standings",
+  ฤดูกาลตารางคะแนน: "Standings season",
   "แก้ไขสถิติแต่ละสโมสรและลำดับในตาราง แล้วบันทึกเพื่อเผยแพร่ในหน้าตารางคะแนน":
     "Edit each club's record and table order, then save to publish it on the standings page.",
   สร้างตารางคะแนนไทยลีก: "Create Thai League table",

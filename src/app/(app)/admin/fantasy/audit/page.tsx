@@ -39,6 +39,11 @@ const actions: Record<string, string> = {
   reconcile_migration_checksum: "ปรับข้อมูลตรวจสอบ migration",
   create_competition_standings: "สร้างตารางคะแนนไทยลีก",
   update_competition_standings: "แก้ไขตารางคะแนนไทยลีก",
+  create_standings_competition: "เพิ่มรายการตารางคะแนน",
+  update_standings_competition: "แก้ไขรายการตารางคะแนน",
+  create_standings_season: "เพิ่มฤดูกาลตารางคะแนน",
+  update_standings_season: "แก้ไขฤดูกาลตารางคะแนน",
+  import_standings_snapshot: "นำเข้าตารางคะแนน",
   create_thai_football_match: "เพิ่มแมตช์",
   update_thai_football_match: "แก้ไขแมตช์",
 };
@@ -54,6 +59,8 @@ const entityLabels: Record<string, string> = {
   fantasy_team_selection: "การจัดทีม",
   migration_metadata: "ระบบภายใน",
   competition_standings: "ตารางคะแนนไทยลีก",
+  standings_competition: "รายการแข่งขัน",
+  standings_season: "ฤดูกาลตารางคะแนน",
   thai_football_match: "โปรแกรมบอลไทย",
 };
 

@@ -1,0 +1,100 @@
+.catalog,
+.snapshot,
+.form,
+.fields {
+  display: grid;
+  min-width: 0;
+  gap: 16px;
+}
+
+.fields {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.form p,
+.catalog p,
+.snapshot > p {
+  margin: 0;
+}
+
+.controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 320px));
+  gap: 12px;
+}
+
+.catalogActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.catalogActions > button,
+.control {
+  min-height: 44px;
+  white-space: normal;
+}
+
+.field {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.toggle {
+  display: flex;
+  min-height: 32px;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.snapshot > h2 {
+  margin: 0;
+}
+
+.metadata {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin: 0;
+  font-size: 14px;
+}
+
+.metadata > div {
+  display: flex;
+  gap: 6px;
+}
+
+.metadata dt {
+  color: var(--muted);
+}
+
+.metadata dd {
+  margin: 0;
+}
+
+.snapshot textarea.json,
+.example {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 13px;
+}
+
+.example {
+  max-height: 250px;
+  overflow: auto;
+  margin: 8px 0 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--warm);
+}
+
+@media (max-width: 550px) {
+  .controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

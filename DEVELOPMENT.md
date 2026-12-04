@@ -453,7 +453,22 @@ algorithm-version marker is stale; bump `OPTIMAL_TEAM_ALGORITHM_VERSION`
 whenever persisted output can change. The admin page reads only the saved result
 and never runs the optimizer.
 
-### League standings workflow
+### Public football standings workflow
+
+For public football standings, open `/admin/fantasy/standings`, add the
+competition and season, then import a reviewed JSON table with its source URL.
+Publish the season after importing its first table. To refresh it on request,
+the agent can submit a reviewed replacement through the editor or call the same
+server-only `importStandingsTable` service after confirming the intended database
+branch. Use the existing Thai League 1 editor for its fixture-backed 2026/27
+table. Public reads may take up to five minutes to reflect a direct maintenance
+write. The admin action invalidates the public cache immediately.
+
+The development catalog includes Thai League 2 2025/26 and the league stages
+of ACL Elite 2025/26 and 2026/27. Review them at `/standings` on the development
+environment. The schema migration initializes the Thai League 1 catalog entry.
+
+### Fantasy league standings workflow
 
 Gameweek lock, finalization, and later score corrections rebuild current
 Overall standings in the scoring transaction. A new schema deployment can run

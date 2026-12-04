@@ -119,14 +119,14 @@ not create a campaign or require the bulk-send gate.
 | `/leagues`                 | Server-loads summaries, opens Overall standings, and links each Private League to its detail route. |
 | `/leagues/[id]`            | Authorizes membership, then renders paginated standings, invite details, and role controls.         |
 | `/fixtures`                | Server-loads a fixture-only read model, then delegates interactive browsing to a Client Component.  |
-| `/standings`               | Server-loads the cached `competition_standings` table plus form derived from finished fixtures.     |
+| `/standings`               | Loads the published catalog and selected table, defaulting to the current Thai League 1 season.     |
 | `/profile`                 | Authenticated account/team identity, member naming, and Guest upgrade.                              |
 | `/settings`                | Authenticated language preference; member value persists on the manager row.                        |
 | `/rules`                   | Public long-form rules built from shared executable rule and scoring constants.                     |
 | `/help`                    | Public support destinations and legal links; no account data is required.                           |
 | `/admin/fantasy`           | Role-protected controls for stats, classification, locking, and finalization.                       |
 | `/admin/fantasy/reminders` | Role-protected masked preview, recipient snapshot, and manual guarded batches.                      |
-| `/admin/fantasy/standings` | Role-protected league-table editor; one Server Action replaces the season table transactionally.    |
+| `/admin/fantasy/standings` | Role-protected competition catalog, season publication, and manual table updates.                   |
 | `/email/unsubscribe`       | Public signed-link confirmation for opting out of reminder emails.                                  |
 
 The `(app)` root layout resolves identity, language and navigation for game and
@@ -532,6 +532,17 @@ enforce `played = W + D + L` and
 `points = 3W + D + adjustment`. Positions are administrator-owned because Thai
 League ties are broken head-to-head; the "sort by points" and "fill from
 results" helpers only prefill the editor.
+
+The standings catalog stores stable URL slugs and bilingual competition names
+in `standings_competitions`. Each `standings_seasons` entry controls publication
+and the current-season flag. A bare `/standings` request resolves to the current
+published Thai League 1 season. Published links can also identify the competition
+and season. Thai League 1 2026/27 uses the existing fixture-backed editor and read
+model. Other tables use an ordered snapshot with one table or multiple ranked
+groups, bilingual names, source URL, and last save time. Snapshot imports validate
+before writing, reject stale edits, replace one season atomically, and record the
+previous and new data in the audit log. The application serves reviewed data on
+request and operators initiate each update.
 
 Admin pages defer recursive localization of server-authored content until
 hydration. Lazy RSC table rows may not be traversable during server rendering;

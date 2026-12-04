@@ -19,6 +19,7 @@ import {
   varchar,
 } from "drizzle-orm/pg-core";
 import type { StandingZone } from "../lib/fantasy/competition-standings";
+import type { StandingsSnapshot } from "../lib/standings-snapshot";
 
 export const competitionTypeEnum = pgEnum("competition_type", [
   "league",
@@ -761,6 +762,50 @@ export const competitionStandings = pgTable(
     check(
       "competition_standings_points_check",
       sql`${table.points} = ${table.won} * 3 + ${table.drawn} + ${table.pointsAdjustment}`,
+    ),
+  ],
+);
+
+export const standingsCompetitions = pgTable("standings_competitions", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  slug: varchar("slug", { length: 64 }).notNull().unique(),
+  nameTh: text("name_th").notNull(),
+  nameEn: text("name_en").notNull(),
+  ...timestamps,
+});
+
+export const standingsSeasons = pgTable(
+  "standings_seasons",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    competitionId: uuid("competition_id")
+      .notNull()
+      .references(() => standingsCompetitions.id),
+    slug: varchar("slug", { length: 64 }).notNull(),
+    label: varchar("label", { length: 40 }).notNull(),
+    isCurrent: boolean("is_current").default(false).notNull(),
+    isPublished: boolean("is_published").default(false).notNull(),
+    snapshot: jsonb("snapshot").$type<StandingsSnapshot>(),
+    sourceUrl: text("source_url"),
+    snapshotUpdatedAt: timestamp("snapshot_updated_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex("standings_seasons_competition_slug_unique").on(
+      table.competitionId,
+      table.slug,
+    ),
+    uniqueIndex("standings_seasons_current_unique")
+      .on(table.competitionId)
+      .where(sql`${table.isCurrent}`),
+    check(
+      "standings_seasons_current_published_check",
+      sql`not ${table.isCurrent} or ${table.isPublished}`,
+    ),
+    check(
+      "standings_seasons_snapshot_metadata_check",
+      sql`(${table.snapshot} is null and ${table.sourceUrl} is null and ${table.snapshotUpdatedAt} is null)
+        or (${table.snapshot} is not null and ${table.sourceUrl} is not null and ${table.snapshotUpdatedAt} is not null)`,
     ),
   ],
 );

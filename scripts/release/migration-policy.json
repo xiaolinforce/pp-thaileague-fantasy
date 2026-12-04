@@ -70,5 +70,9 @@
   "0034_complex_domino": {
     "sha256": "1d202d2fe155f877970b1c986f4f2926c0c0bcc23344ee018f745e5ada68c634",
     "compatibility": "app-first"
+  },
+  "0035_standings_catalog": {
+    "sha256": "33f7334b306133e83cb4c5522d1fe7f01fb0ac8c23b9df869121966122c872e5",
+    "compatibility": "compatible"
   }
 }

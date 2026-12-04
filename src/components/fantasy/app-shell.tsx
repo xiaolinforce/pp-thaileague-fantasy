@@ -160,7 +160,7 @@ const adminNavigation = [
     icon: CalendarRange,
   },
   {
-    label: "ตารางคะแนนไทยลีก",
+    label: "จัดการตารางคะแนน",
     href: "/admin/fantasy/standings",
     icon: ListOrdered,
   },

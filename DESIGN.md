@@ -132,7 +132,7 @@ Reuse `AppShell` and `PageHeader` for product routes.
 - Mobile and Tablet use a navy Top bar with a hamburger that opens the same full
   navigation in a left drawer.
 - The six primary destinations are Team, Points, Leagues, Thai League
-  fixtures, Thai football fixtures, and Standings (the Thai League table).
+  fixtures, Thai football fixtures, and Standings (Thai League 1 by default).
   Profile, Settings, Game Rules, Help, Guest upgrade, and sign-out live in the
   manager menu at the bottom of the Desktop sidebar and inside the compact
   drawer. Compact modes must not remove information that Desktop users can reach.
