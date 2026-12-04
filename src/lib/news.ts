@@ -23,7 +23,6 @@ type NewsContent = {
   imageUrl: string | null;
   imageAltTh: string;
   imageAltEn: string;
-  imageCredit: string;
   sources: NewsSource[];
 };
 

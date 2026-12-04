@@ -5,9 +5,10 @@
 Admins write and review the Thai and English versions of each article. The
 article stores the names of its sources and their original URLs. Club tags
 use the existing Thai League club identities, and the Thailand national team
-has its own tag. An optional HTTPS image URL, alt text for each language, and
-image credit record the image separately from the article sources. The image
-host serves the file directly to the reader's browser.
+has its own tag. An optional HTTPS image URL and alt text for each language
+record the image separately from the article sources. The image host serves
+the file directly to the reader's browser. Previously entered image credits
+are retained as historical data.
 
 ## Fixture attendance retirement
 

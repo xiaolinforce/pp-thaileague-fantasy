@@ -30,6 +30,22 @@ import { getThaiLeagueClubOptions } from "./thai-football";
 
 const newsBatchSize = 12;
 const publicNewsOrder = [desc(newsArticles.publishedAt), desc(newsArticles.id)];
+const articleColumns = {
+  id: newsArticles.id,
+  slug: newsArticles.slug,
+  titleTh: newsArticles.titleTh,
+  titleEn: newsArticles.titleEn,
+  bodyTh: newsArticles.bodyTh,
+  bodyEn: newsArticles.bodyEn,
+  imageUrl: newsArticles.imageUrl,
+  imageAltTh: newsArticles.imageAltTh,
+  imageAltEn: newsArticles.imageAltEn,
+  includesThailand: newsArticles.includesThailand,
+  sources: newsArticles.sources,
+  publishedAt: newsArticles.publishedAt,
+  updatedAt: newsArticles.updatedAt,
+  revision: newsArticles.revision,
+};
 
 export async function getNewsTagOptions(): Promise<NewsTag[]> {
   const options = await getThaiLeagueClubOptions();
@@ -110,7 +126,7 @@ export async function listAdminNews({ page: requestedPage }: { page: number }) {
   );
   const rows = total
     ? await db
-        .select()
+        .select(articleColumns)
         .from(newsArticles)
         .orderBy(desc(newsArticles.updatedAt), desc(newsArticles.id))
         .limit(pageSize)
@@ -224,7 +240,11 @@ export function listMorePublishedNews(
 }
 
 async function findNews(where: SQL): Promise<NewsArticle | null> {
-  const rows = await db.select().from(newsArticles).where(where).limit(1);
+  const rows = await db
+    .select(articleColumns)
+    .from(newsArticles)
+    .where(where)
+    .limit(1);
   return (await addTags(rows))[0] ?? null;
 }
 

@@ -95,7 +95,6 @@ type ArticleContent = Pick<
   | "imageUrl"
   | "imageAltTh"
   | "imageAltEn"
-  | "imageCredit"
   | "sources"
   | "tags"
   | "publishedAt"
@@ -132,11 +131,6 @@ export function NewsArticleContent({
         src={article.imageUrl}
         alt={imageAlt}
         className={styles.articleImage}
-        caption={
-          article.imageCredit
-            ? `${th ? "เครดิตภาพ" : "Image credit"} · ${article.imageCredit}`
-            : undefined
-        }
         eager
       />
       {body && (

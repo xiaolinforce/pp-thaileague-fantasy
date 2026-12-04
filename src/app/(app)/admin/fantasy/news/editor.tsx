@@ -170,7 +170,6 @@ export function NewsEditor({
       imageUrl: textField(data, "imageUrl") || null,
       imageAltTh: textField(data, "imageAltTh"),
       imageAltEn: textField(data, "imageAltEn"),
-      imageCredit: textField(data, "imageCredit"),
       sources: sources
         .map(({ key }) => ({
           nameTh: textField(data, `source-${key}-nameTh`),
@@ -422,14 +421,6 @@ export function NewsEditor({
                 />
               </label>
             </div>
-            <label>
-              {copy.imageCredit}
-              <Input
-                name="imageCredit"
-                defaultValue={article?.imageCredit}
-                maxLength={newsLimits.label}
-              />
-            </label>
           </section>
           <section className={admin.panel}>
             <h2>{copy.sources}</h2>

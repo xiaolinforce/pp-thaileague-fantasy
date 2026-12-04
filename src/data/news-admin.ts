@@ -61,7 +61,6 @@ export async function saveNews(
     imageUrl: input.imageUrl?.trim() || null,
     imageAltTh: label(input.imageAltTh),
     imageAltEn: label(input.imageAltEn),
-    imageCredit: label(input.imageCredit),
     includesThailand,
     sources,
   };
@@ -132,7 +131,7 @@ export async function saveNews(
           .returning()
       : await tx
           .insert(newsArticles)
-          .values({ id, ...values })
+          .values({ id, ...values, imageCredit: "" })
           .onConflictDoNothing()
           .returning();
     if (!after) {

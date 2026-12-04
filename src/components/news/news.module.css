@@ -227,16 +227,6 @@ a.tag:hover {
   object-fit: contain;
 }
 
-.figure {
-  display: grid;
-  gap: 6px;
-}
-
-.figure figcaption {
-  color: var(--muted);
-  font-size: 0.8125rem;
-}
-
 .articleBody {
   display: grid;
   gap: 1em;
