@@ -26,6 +26,7 @@ const translations: Record<string, string> = {
   ทีม: "Team",
   ซื้อขาย: "Transfers",
   คะแนน: "Points",
+  คะแนนทีมฉัน: "My Team Points",
   ลีก: "Leagues",
   โปรแกรม: "Fixtures",
   โปรแกรมไทยลีก: "Thai League fixtures",

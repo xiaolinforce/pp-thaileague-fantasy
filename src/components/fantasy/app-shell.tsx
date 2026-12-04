@@ -57,8 +57,18 @@ import styles from "./app-shell.module.css";
 
 const navigation = [
   { label: "ทีมของฉัน", shortLabel: "ทีม", href: "/team", icon: Shirt },
-  { label: "คะแนน", shortLabel: "คะแนน", href: "/points", icon: ListChecks },
-  { label: "ลีก", shortLabel: "ลีก", href: "/leagues", icon: Trophy },
+  {
+    label: "คะแนนทีมฉัน",
+    shortLabel: "คะแนนทีมฉัน",
+    href: "/points",
+    icon: ListChecks,
+  },
+  {
+    label: "ลีกของฉัน",
+    shortLabel: "ลีกของฉัน",
+    href: "/leagues",
+    icon: Trophy,
+  },
   {
     label: commonMessages.thaiLeagueFixturesNav,
     href: "/fixtures",
@@ -358,8 +368,8 @@ function SidebarContent({
   const { language, translate } = useLanguage();
   const pointsDisabledLabel =
     language === "th"
-      ? "คะแนน — เปิดใช้งานหลัง Gameweek 1 ปิดรับจัดทีม"
-      : "Points — available after Gameweek 1 closes";
+      ? "คะแนนทีมฉัน — เปิดใช้งานหลัง Gameweek 1 ปิดรับจัดทีม"
+      : "My Team Points — available after Gameweek 1 closes";
   const linkFor = ({
     href,
     className,
