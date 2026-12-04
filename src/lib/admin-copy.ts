@@ -411,6 +411,7 @@ export const adminTranslations: Record<string, string> = {
   "Gameweek นี้ยังไม่เริ่มคำนวณคะแนน":
     "Scoring has not started for this Gameweek yet.",
   คะแนนรวมฤดูกาล: "Season points",
+  นักเตะในทีม: "Squad size",
   ระดับที่บันทึก: "Saved tier",
   บทบาทในทีม: "Squad role",
   "ยังไม่มีนักเตะที่บันทึกใน Gameweek นี้": "No saved squad for this Gameweek",

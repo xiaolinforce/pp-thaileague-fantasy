@@ -1,6 +1,7 @@
 export const importTranslations: Record<string, string> = {
   "วาง JSON หรือเลือกไฟล์ แล้วตรวจสอบรายการก่อนบันทึก":
     "Paste JSON or select a file, then review the matches before saving.",
+  นำเข้าแมตช์หลายรายการ: "Import matches in bulk",
   ข้อมูลแมตช์: "Match data",
   "เลือกไฟล์ JSON": "Choose a JSON file",
   "วางหรือแก้ไข JSON": "Paste or edit JSON",
