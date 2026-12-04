@@ -140,6 +140,7 @@ export function HighestScoreDialog({
         <small>{translate("คะแนน")}</small>
       </DialogTrigger>
       <DialogContent
+        mobileLayout="sheet"
         className="product-dialog points-highest-team-dialog"
         showCloseButton
         closeLabel={translate("ปิด")}

@@ -93,6 +93,7 @@ export function StandingsSelector({
         <ChevronDown aria-hidden="true" />
       </DialogTrigger>
       <DialogContent
+        mobileLayout="sheet"
         className={`product-dialog ${styles.selectorDialog}`}
         closeLabel={text("ปิด", "Close")}
       >

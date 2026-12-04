@@ -38,9 +38,22 @@ football pitch, a score rail, or an admin table remains local to that route.
 | Filter and sort controls | Narrow a data set without changing domain truth.                  | Labelled controls in task order; preserve selection state.                        |
 | Scan-friendly row/list   | Compare repeated identities and values quickly.                   | Consistent identity, aligned values, and local action.                            |
 | Data table               | Compare genuinely tabular records.                                | Written headers, aligned numerics, narrow-screen scroll.                          |
-| Detail dialog            | Inspect secondary detail without losing page context.             | Shared `product-dialog`; full-screen flow on Mobile, constrained modal elsewhere. |
+| Detail dialog            | Inspect secondary detail without losing page context.             | Shared `DialogContent`; bottom sheet on Mobile, centered dialog on wider screens. |
 | Inline data state        | Explain loading, empty, or failed data within its owning surface. | Shared Fantasy data state or `inline-empty-state`.                                |
 | Responsive disclosure    | Reduce simultaneous density without removing capability.          | Tabs for peer workspaces; accordion for supporting tools.                         |
+
+## Dialogs on Mobile
+
+Use `mobileLayout="sheet"` for quick filters, pickers, and secondary details.
+Below the 48rem Tablet breakpoint, the sheet rises from the bottom and can be
+closed by dragging the top handle or pressing its visible close button. Keep the
+body scrollable independently and keep persistent actions, such as the market
+filter's Done button, outside that scroller. The sheet slides down on dismissal
+and respects reduced-motion settings.
+
+Use a centered alert or `mobileLayout="center"` for short confirmations that
+require a deliberate decision. Longer editing workflows can use the full-height
+product dialog on Mobile to leave room for validation and the keyboard.
 
 ## Information hierarchy pattern
 

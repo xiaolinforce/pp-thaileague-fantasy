@@ -7,7 +7,6 @@ import {
   Clock3,
   Goal,
   MapPin,
-  X,
 } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 
@@ -17,7 +16,6 @@ import { PositionBadge } from "@/components/fantasy/position-badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Dialog,
-  DialogClose,
   DialogContent,
   DialogDescription,
   DialogHeader,
@@ -130,16 +128,11 @@ export function FixtureMatchDialog({
         {children}
       </DialogTrigger>
       <DialogContent
+        mobileLayout="sheet"
         className="product-dialog fixture-match-dialog"
-        showCloseButton={false}
+        closeClassName="modal-close"
+        closeLabel={text("ปิดรายละเอียดการแข่งขัน", "Close match details")}
       >
-        <DialogClose render={<button type="button" className="modal-close" />}>
-          <X size={18} aria-hidden="true" />
-          <span className="sr-only">
-            {text("ปิดรายละเอียดการแข่งขัน", "Close match details")}
-          </span>
-        </DialogClose>
-
         <DialogHeader className="fixture-match-heading">
           <span className="fixture-match-eyebrow">
             Gameweek {fixture.matchweek} · {text("จบการแข่งขัน", "Full time")}

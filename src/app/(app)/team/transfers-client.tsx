@@ -803,18 +803,21 @@ export default function TransfersClient({
               {translate("กรองนักเตะ")}
             </DialogTrigger>
             <DialogContent
+              mobileLayout="sheet"
               className="compact-market-filter-dialog"
               closeLabel={translate("ปิดตัวกรอง")}
+              sheetFooter={
+                <DialogFooter className="compact-market-filter-dialog-footer">
+                  <DialogClose render={<Button />}>
+                    {translate("เสร็จสิ้น")}
+                  </DialogClose>
+                </DialogFooter>
+              }
             >
               <DialogHeader>
                 <DialogTitle>{translate("กรองนักเตะ")}</DialogTitle>
               </DialogHeader>
               {renderMarketFilters(true)}
-              <DialogFooter className="compact-market-filter-dialog-footer">
-                <DialogClose render={<Button />}>
-                  {translate("เสร็จสิ้น")}
-                </DialogClose>
-              </DialogFooter>
             </DialogContent>
           </Dialog>
           <Accordion

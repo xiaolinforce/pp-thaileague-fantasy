@@ -9,7 +9,6 @@ import {
   Clock3,
   ExternalLink,
   MapPin,
-  X,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
@@ -25,7 +24,6 @@ import { useLanguage, type Language } from "@/components/fantasy/i18n";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Dialog,
-  DialogClose,
   DialogContent,
   DialogDescription,
   DialogHeader,
@@ -202,17 +200,11 @@ function MonthSelector({
           </strong>
         </DialogTrigger>
         <DialogContent
+          mobileLayout="sheet"
           className={`product-dialog ${styles.monthDialog}`}
-          showCloseButton={false}
+          closeClassName="modal-close"
+          closeLabel={pickText("ปิด", "Close", language)}
         >
-          <DialogClose
-            render={<button type="button" className="modal-close" />}
-          >
-            <X size={18} aria-hidden="true" />
-            <span className="sr-only">
-              {pickText("ปิด", "Close", language)}
-            </span>
-          </DialogClose>
           <DialogHeader>
             <DialogTitle>{chooseMonth}</DialogTitle>
           </DialogHeader>
@@ -342,13 +334,11 @@ function ResultDialog({
         {children}
       </DialogTrigger>
       <DialogContent
+        mobileLayout="sheet"
         className="product-dialog fixture-match-dialog"
-        showCloseButton={false}
+        closeClassName="modal-close"
+        closeLabel={pickText("ปิด", "Close", language)}
       >
-        <DialogClose render={<button type="button" className="modal-close" />}>
-          <X size={18} aria-hidden="true" />
-          <span className="sr-only">{pickText("ปิด", "Close", language)}</span>
-        </DialogClose>
         <DialogHeader className="fixture-match-heading">
           <DialogTitle>{competition}</DialogTitle>
           <DialogDescription>

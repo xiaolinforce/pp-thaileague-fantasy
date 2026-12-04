@@ -46,8 +46,21 @@ function DialogOverlay({
 
 type DialogContentProps = DialogPrimitive.Popup.Props &
   (
-    | { showCloseButton?: true; closeLabel: string }
-    | { showCloseButton: false; closeLabel?: string }
+    | {
+        mobileLayout: "sheet";
+        showCloseButton?: true;
+        closeLabel: string;
+        closeClassName?: string;
+        sheetFooter?: React.ReactNode;
+      }
+    | ({
+        mobileLayout?: "center";
+        closeClassName?: never;
+        sheetFooter?: never;
+      } & (
+        | { showCloseButton?: boolean; closeLabel: string }
+        | { showCloseButton: false; closeLabel?: string }
+      ))
   );
 
 function DialogContent({
@@ -55,24 +68,96 @@ function DialogContent({
   children,
   showCloseButton = true,
   closeLabel,
+  closeClassName,
+  mobileLayout,
+  sheetFooter,
   ...props
 }: DialogContentProps) {
+  const isSheet = mobileLayout === "sheet";
+  const backdrop = React.useRef<HTMLDivElement>(null);
+  const closeButton = React.useRef<HTMLButtonElement>(null);
+  const drag = React.useRef<{
+    pointerId: number;
+    startY: number;
+    startTime: number;
+  } | null>(null);
+
+  function startDrag(event: React.PointerEvent<HTMLDivElement>) {
+    if (!event.isPrimary || event.button !== 0) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    drag.current = {
+      pointerId: event.pointerId,
+      startY: event.clientY,
+      startTime: event.timeStamp,
+    };
+    event.currentTarget.parentElement?.setAttribute("data-dragging", "");
+    backdrop.current?.setAttribute("data-dragging", "");
+  }
+
+  function moveDrag(event: React.PointerEvent<HTMLDivElement>) {
+    const gesture = drag.current;
+    const panel = event.currentTarget.parentElement;
+    if (!panel || gesture?.pointerId !== event.pointerId) return;
+    const offset = Math.max(0, event.clientY - gesture.startY);
+    panel.style.setProperty("--sheet-offset", `${offset}px`);
+    backdrop.current?.style.setProperty(
+      "--sheet-opacity",
+      String(Math.max(0, 1 - offset / panel.offsetHeight)),
+    );
+  }
+
+  function endDrag(event: React.PointerEvent<HTMLDivElement>) {
+    const gesture = drag.current;
+    const panel = event.currentTarget.parentElement;
+    if (!panel || gesture?.pointerId !== event.pointerId) return;
+    drag.current = null;
+    const distance = event.clientY - gesture.startY;
+    const speed = distance / Math.max(1, event.timeStamp - gesture.startTime);
+    const dismissed =
+      event.type === "pointerup" &&
+      (distance >= Math.min(96, panel.offsetHeight / 4) ||
+        (distance >= 32 && speed >= 0.55));
+    panel.removeAttribute("data-dragging");
+    backdrop.current?.removeAttribute("data-dragging");
+    if (dismissed) closeButton.current?.click();
+    panel.style.removeProperty("--sheet-offset");
+    backdrop.current?.style.removeProperty("--sheet-opacity");
+  }
+
   return (
     <DialogPortal>
-      <DialogOverlay />
+      <DialogOverlay ref={backdrop} data-mobile-layout={mobileLayout} />
       <DialogPrimitive.Popup
         data-slot="dialog-content"
+        data-mobile-layout={mobileLayout}
         className={cn(modalContentClassName, className)}
         {...props}
       >
-        {children}
+        {isSheet ? (
+          <>
+            <div
+              data-slot="dialog-sheet-handle"
+              aria-hidden="true"
+              onPointerDown={startDrag}
+              onPointerMove={moveDrag}
+              onPointerUp={endDrag}
+              onPointerCancel={endDrag}
+              onLostPointerCapture={endDrag}
+            />
+            <div data-slot="dialog-sheet-body">{children}</div>
+            {sheetFooter}
+          </>
+        ) : (
+          children
+        )}
         {showCloseButton && (
           <DialogPrimitive.Close
             data-slot="dialog-close"
+            ref={closeButton}
             render={
               <Button
                 variant="ghost"
-                className="absolute top-2 right-2"
+                className={cn("absolute top-2 right-2", closeClassName)}
                 size="icon-sm"
               />
             }

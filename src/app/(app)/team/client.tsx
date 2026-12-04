@@ -835,6 +835,7 @@ export default function TeamClient({
   const { language, message, translate } = useLanguage();
   const { setNavigationBlocked } = useNavigationBlocker();
   const [selected, setSelected] = useState<CompetitionPlayerView | null>(null);
+  const [playerDetailsOpen, setPlayerDetailsOpen] = useState(false);
   const [mobileSelection, setMobileSelection] =
     useState<MobilePlayerSelection | null>(null);
   const playerDetailsTrigger = useRef<HTMLButtonElement | null>(null);
@@ -1484,7 +1485,7 @@ export default function TeamClient({
     setMembers(createSelectionDraft(restoredMembers));
     setActiveChip(restoredChip);
     setSwapFrom(null);
-    setSelected(null);
+    setPlayerDetailsOpen(false);
     setPreferredVacancySlotId(null);
   };
 
@@ -1510,7 +1511,7 @@ export default function TeamClient({
         }
         replaceDraftMembers(result.members);
         setSwapFrom(null);
-        setSelected(null);
+        setPlayerDetailsOpen(false);
       } catch {
         toast.error(translate("เติมทีมอัตโนมัติไม่สำเร็จ"), {
           description: translate(
@@ -1564,7 +1565,7 @@ export default function TeamClient({
     if (!member || !swappableSlotIds.has(member.slotId)) return;
     setSwapFrom(member.slotId);
     setPreferredVacancySlotId(null);
-    setSelected(null);
+    setPlayerDetailsOpen(false);
   };
 
   const startVacancySwap = (slotId: string) => {
@@ -1576,7 +1577,7 @@ export default function TeamClient({
     if (!swappableSlotIds.has(slotId)) return;
     setSwapFrom(slotId);
     setPreferredVacancySlotId(null);
-    setSelected(null);
+    setPlayerDetailsOpen(false);
   };
 
   const removePlayer = (player: CompetitionPlayerView) => {
@@ -1593,7 +1594,7 @@ export default function TeamClient({
     setMembers(nextMembers);
     setSwapFrom(null);
     setPreferredVacancySlotId(null);
-    setSelected(null);
+    setPlayerDetailsOpen(false);
   };
 
   const restoreSavedPlayer = (slotId: string) => {
@@ -1607,7 +1608,7 @@ export default function TeamClient({
     setMembers(restoredMembers);
     setSwapFrom(null);
     setPreferredVacancySlotId(null);
-    setSelected(null);
+    setPlayerDetailsOpen(false);
   };
 
   const getSavedPlayerNameForVacancy = (slotId: string) => {
@@ -1646,7 +1647,12 @@ export default function TeamClient({
                 : member.captainRole,
       }));
     });
-    setSelected(null);
+    setPlayerDetailsOpen(false);
+  };
+
+  const openPlayerDetails = (player: CompetitionPlayerView) => {
+    setSelected(player);
+    setPlayerDetailsOpen(true);
   };
 
   const selectPlayer = (
@@ -1660,7 +1666,7 @@ export default function TeamClient({
       if (trigger && window.matchMedia("(width < 80rem)").matches) {
         setMobileSelection({ player, trigger });
       } else {
-        setSelected(player);
+        openPlayerDetails(player);
       }
       return;
     }
@@ -2218,7 +2224,7 @@ export default function TeamClient({
             onMembersChange={replaceDraftMembers}
             onPlayerSelect={(player) => {
               playerDetailsTrigger.current = null;
-              setSelected(player);
+              openPlayerDetails(player);
             }}
             onPlayerRemove={removePlayer}
             isAutoFilling={isAutoFilling}
@@ -2243,16 +2249,18 @@ export default function TeamClient({
           onViceCaptain={() =>
             assignCaptain(mobileSelection.player, "vice_captain")
           }
-          onDetails={() => setSelected(mobileSelection.player)}
+          onDetails={() => openPlayerDetails(mobileSelection.player)}
         />
       )}
 
       <Dialog
-        open={selected !== null}
-        onOpenChange={(open) => !open && setSelected(null)}
+        open={playerDetailsOpen}
+        onOpenChange={setPlayerDetailsOpen}
+        onOpenChangeComplete={(open) => !open && setSelected(null)}
       >
         {selected && (
           <DialogContent
+            mobileLayout="sheet"
             className="product-dialog accessible-player-modal"
             finalFocus={() => playerDetailsTrigger.current ?? true}
             closeLabel={translate("ปิด")}

@@ -1,14 +1,11 @@
 "use client";
 
-import { X } from "lucide-react";
-
 import { PlayerKit } from "@/components/fantasy/player-kit";
 import { PlayerMetaBadges } from "@/components/fantasy/player-meta-badges";
 import { PositionBadge } from "@/components/fantasy/position-badge";
 import { useLanguage } from "@/components/fantasy/i18n";
 import {
   Dialog,
-  DialogClose,
   DialogContent,
   DialogDescription,
   DialogHeader,
@@ -134,15 +131,13 @@ export function PointsPlayerToken({
       </DialogTrigger>
 
       <DialogContent
+        mobileLayout="sheet"
         className="product-dialog accessible-player-modal points-player-dialog"
-        showCloseButton={false}
+        closeClassName="modal-close"
+        closeLabel={
+          language === "th" ? "ปิดรายละเอียดคะแนน" : "Close points details"
+        }
       >
-        <DialogClose render={<button type="button" className="modal-close" />}>
-          <X size={18} aria-hidden="true" />
-          <span className="sr-only">
-            {language === "th" ? "ปิดรายละเอียดคะแนน" : "Close points details"}
-          </span>
-        </DialogClose>
         <div className="modal-player-top">
           <PlayerKit color={member.color} accent={member.accent} size="large" />
           <div className="modal-player-identity">

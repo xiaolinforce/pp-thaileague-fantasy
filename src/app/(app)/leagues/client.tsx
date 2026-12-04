@@ -402,20 +402,22 @@ function JoinLeagueDialog({
 }
 
 function LeagueStandingsDialog({
-  leagueId,
+  open,
   isOverallHint,
   league,
   loading,
   error,
   onOpenChange,
+  onClosed,
   onPageChange,
 }: {
-  leagueId: string | null;
+  open: boolean;
   isOverallHint: boolean;
   league: LeagueDetailState | null;
   loading: boolean;
   error: string;
   onOpenChange: (open: boolean) => void;
+  onClosed: () => void;
   onPageChange: (page: number) => void;
 }) {
   const { language, translate } = useLanguage();
@@ -427,8 +429,13 @@ function LeagueStandingsDialog({
 
   return (
     <Localized>
-      <Dialog open={Boolean(leagueId)} onOpenChange={onOpenChange}>
+      <Dialog
+        open={open}
+        onOpenChange={onOpenChange}
+        onOpenChangeComplete={(open) => !open && onClosed()}
+      >
         <DialogContent
+          mobileLayout="sheet"
           className={`product-dialog league-standings-dialog${
             isOverallHint ? " league-overall-standings-dialog" : ""
           }`}
@@ -562,6 +569,7 @@ export function LeagueOverview({
   const [selectedLeague, setSelectedLeague] = useState<SelectedLeague | null>(
     null,
   );
+  const [leagueStandingsOpen, setLeagueStandingsOpen] = useState(false);
   const leagueRequestId = useRef(0);
 
   const openLeague = async (
@@ -570,6 +578,7 @@ export function LeagueOverview({
     page = 1,
   ) => {
     const requestId = ++leagueRequestId.current;
+    setLeagueStandingsOpen(true);
     setSelectedLeague({
       id: leagueId,
       isOverallHint,
@@ -611,7 +620,7 @@ export function LeagueOverview({
 
   const closeLeague = () => {
     leagueRequestId.current += 1;
-    setSelectedLeague(null);
+    setLeagueStandingsOpen(false);
   };
 
   const openPrivateLeague = (leagueId: string) => {
@@ -749,12 +758,13 @@ export function LeagueOverview({
           </>
         ) : null}
         <LeagueStandingsDialog
-          leagueId={selectedLeague?.id ?? null}
+          open={leagueStandingsOpen}
           isOverallHint={selectedLeague?.isOverallHint ?? false}
           league={selectedLeague?.league ?? null}
           loading={selectedLeague?.loading ?? false}
           error={selectedLeague?.error ?? ""}
           onOpenChange={(open) => !open && closeLeague()}
+          onClosed={() => setSelectedLeague(null)}
           onPageChange={(page) => {
             if (selectedLeague) {
               void openLeague(
@@ -838,6 +848,7 @@ function RegenerateInviteDialog({
     <Localized>
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent
+          mobileLayout="center"
           className="product-dialog league-dialog"
           closeLabel={translate("ปิด")}
         >
