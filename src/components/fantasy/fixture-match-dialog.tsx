@@ -7,7 +7,6 @@ import {
   Clock3,
   Goal,
   MapPin,
-  Users,
   X,
 } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
@@ -194,15 +193,6 @@ export function FixtureMatchDialog({
             <span>
               <MapPin size={15} aria-hidden="true" />
               {localize(fixture.venue, language)}
-            </span>
-          ) : null}
-          {details?.attendance ? (
-            <span>
-              <Users size={15} aria-hidden="true" />
-              {text(
-                `ผู้ชม ${details.attendance.toLocaleString("th-TH")} คน`,
-                `Attendance ${details.attendance.toLocaleString("en-GB")}`,
-              )}
             </span>
           ) : null}
         </DialogDescription>

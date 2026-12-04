@@ -66,5 +66,9 @@
   "0033_fixture_highlight_url": {
     "sha256": "1ccba7497ef9608c84515222049ff58174543d2f19d6cacbb37c9e0ba3f04581",
     "compatibility": "compatible"
+  },
+  "0034_complex_domino": {
+    "sha256": "1d202d2fe155f877970b1c986f4f2926c0c0bcc23344ee018f745e5ada68c634",
+    "compatibility": "app-first"
   }
 }

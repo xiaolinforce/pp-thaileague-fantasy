@@ -16,7 +16,6 @@ type FixtureRow = {
   awayScore: number | null;
   homePenaltyScore: number | null;
   awayPenaltyScore: number | null;
-  attendance: number | null;
   status: string;
 };
 
@@ -52,7 +51,7 @@ async function loadFixtureMatchDetails(
   const fixtureResult = await db.execute<FixtureRow>(sql`
     select f.id, f.home_score "homeScore", f.away_score "awayScore",
       f.home_penalty_score "homePenaltyScore", f.away_penalty_score "awayPenaltyScore",
-      f.attendance, f.status::text status
+      f.status::text status
     from fixtures f
     join fantasy_seasons s on s.competition_season_id = f.competition_season_id
     where s.slug = ${FANTASY_SEASON_SLUG} and f.id = ${fixtureId}::uuid`);
@@ -145,14 +144,13 @@ async function loadFixtureMatchDetails(
     awayScore: fixture.awayScore,
     homePenaltyScore: fixture.homePenaltyScore,
     awayPenaltyScore: fixture.awayPenaltyScore,
-    attendance: fixture.attendance,
     players,
   };
 }
 
 const getCachedFixtureMatchDetails = unstable_cache(
   loadFixtureMatchDetails,
-  ["fixture-match-details-v2"],
+  ["fixture-match-details-v3"],
   {
     revalidate: 300,
     // Score and lifecycle changes expire fixtures; stat edits expire the

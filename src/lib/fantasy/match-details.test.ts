@@ -41,7 +41,6 @@ function match(
     awayScore,
     homePenaltyScore: null,
     awayPenaltyScore: null,
-    attendance: null,
     players,
   };
 }

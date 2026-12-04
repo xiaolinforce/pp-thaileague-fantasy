@@ -70,7 +70,7 @@ On `/fixtures`, a finished fixture with both scores is a
 full-row button whose score sits in a soft orange pill. It opens the shared
 `product-dialog` match detail: Gameweek and full-time eyebrow, a scoreboard
 with club colors and names (home left, away right; no home/away labels),
-date/time/venue (and attendance when recorded), then scorers with assists,
+date/time/venue, then scorers with assists,
 cards, and the five highest Fantasy scores from that match. Source data has no
 event minutes, so lists are grouped by side rather than drawn as a timeline;
 own goals count for the opposing side and are labelled. Stats hold per-player

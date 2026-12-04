@@ -239,6 +239,13 @@
       "when": 1796322361542,
       "tag": "0033_fixture_highlight_url",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1796361211451,
+      "tag": "0034_complex_domino",
+      "breakpoints": true
     }
   ]
 }

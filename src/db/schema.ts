@@ -675,7 +675,6 @@ export const fixtures = pgTable(
     awayScore: smallint("away_score"),
     homePenaltyScore: smallint("home_penalty_score"),
     awayPenaltyScore: smallint("away_penalty_score"),
-    attendance: integer("attendance"),
     highlightUrl: text("highlight_url"),
     sourceName: text("source_name").notNull(),
     sourceUrl: text("source_url").notNull(),
@@ -710,10 +709,6 @@ export const fixtures = pgTable(
     check(
       "fixtures_scores_nonnegative_check",
       sql`(${table.homeScore} is null or ${table.homeScore} >= 0) and (${table.awayScore} is null or ${table.awayScore} >= 0) and (${table.homePenaltyScore} is null or ${table.homePenaltyScore} >= 0) and (${table.awayPenaltyScore} is null or ${table.awayPenaltyScore} >= 0)`,
-    ),
-    check(
-      "fixtures_attendance_nonnegative_check",
-      sql`${table.attendance} is null or ${table.attendance} >= 0`,
     ),
   ],
 );

@@ -1,5 +1,12 @@
 # Data sources
 
+## Fixture attendance retirement
+
+Fixture attendance is no longer kept as an application field. Migration
+`0034` drops the fixture column and removes the former attendance fields and
+the `Audiences:` value line from stored match import and audit payloads. Other
+match report text, source links, and audit context are retained.
+
 ## Thai football calendar
 
 The calendar stores the organizer's match date and kickoff in Asia/Bangkok,

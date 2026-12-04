@@ -27,7 +27,6 @@ export type FixtureMatchDetails = {
   awayScore: number;
   homePenaltyScore: number | null;
   awayPenaltyScore: number | null;
-  attendance: number | null;
   players: MatchDetailPlayer[];
 };
 
