@@ -766,7 +766,7 @@ the identifiers for another season.
 | Transfermarkt public data            | Identity enrichment, profile facts, market value, and partial prior-season facts for newcomers.            |
 | Reviewed player spreadsheet          | Human-reviewed bilingual names, short names, Thai/foreign grouping, position, club, and tier corrections.  |
 | Fantasy administrator                | Match-stat corrections, Fantasy assists, Thai status, and effective tier changes after setup.              |
-| Fantasy administrator (league table) | Thai League 1 table counts, point adjustments, and tie-break order in `competition_standings`.             |
+| Fantasy administrator (league table) | Published football table counts, point adjustments, and tie-break order in `standings_seasons`.            |
 
 The Thai League tournament roster owns current eligibility. Transfermarkt and
 other public aggregators are enrichment only and must not activate a player who
@@ -777,17 +777,15 @@ Nationality determines the implemented Thai-player eligibility decision. It is
 not a quality proxy in player ranking. Individual performance, expected
 minutes, market evidence, position, and club context take precedence.
 
-Administrators enter or confirm the current fixture-backed Thai League 1 table
-at `/admin/fantasy/standings`, optionally prefilled from finished
-`fixtures` rows with recorded scores; the official Thai League table remains the
-authority for point deductions and head-to-head order. Every save writes a
-`create_competition_standings` or `update_competition_standings` audit entry
-with the complete before/after table and season zone settings.
+Administrators enter or confirm all public football tables at
+`/admin/fantasy/standings`. Linked tables can be prefilled from finished
+`fixtures` with recorded scores. The official competition table supplies
+points adjustments and tie-break order. A save records the complete
+before-and-after season snapshot in the audit log.
 
-Operators manually import tables in source rank order for each competition
-season. For ACL Elite, East and West are independent tables in the same
-snapshot. Review match counts, goals, points adjustments and tie-break order
-against the source before replacing all tables for a season.
+For ACL Elite, East and West are independent tables in the same snapshot.
+Review match counts, goals, points adjustments and tie-break order when
+preparing a season update.
 
 Development examples cover the Thai League 2 regular season through 25 April
 2026, ACL Elite 2025/26 through the end of its league stage, and ACL Elite

@@ -1,14 +1,12 @@
 import Link from "next/link";
 import { TranslationNamespace } from "@/components/fantasy/i18n";
-import { getAdminStandingsEditor } from "@/data/standings";
+import { getAdminStandingsWorkspace } from "@/data/standings";
 import { getAdminStandingsCatalog } from "@/data/standings-catalog";
-import { DEFAULT_STANDINGS_COMPETITION } from "@/lib/standings-snapshot";
 import { AdminHeading, AdminName } from "../components";
 import styles from "../admin.module.css";
 import { CatalogControls } from "./catalog-controls";
 import { standingsAdminTranslations, standingsHref } from "./catalog-copy";
-import { StandingsEditor } from "./editor";
-import { SnapshotEditor } from "./snapshot-editor";
+import { SeasonStandingsWorkspace } from "./season-workspace";
 
 export default async function AdminStandings({
   searchParams,
@@ -21,13 +19,19 @@ export default async function AdminStandings({
   ] = await Promise.all([searchParams, getAdminStandingsCatalog()]);
   const competition =
     catalog.find(({ slug }) => slug === requestedCompetition) ??
-    catalog.find(({ slug }) => slug === DEFAULT_STANDINGS_COMPETITION) ??
+    catalog.find(({ seasons }) =>
+      seasons.some(({ isFeatured }) => isFeatured),
+    ) ??
     catalog[0];
   const season =
     competition?.seasons.find(({ slug }) => slug === requestedSeason) ??
+    competition?.seasons.find(({ isFeatured }) => isFeatured) ??
     competition?.seasons.find(({ isCurrent }) => isCurrent) ??
     competition?.seasons[0];
-  const legacy = season?.isLegacy ? await getAdminStandingsEditor() : null;
+  const workspace =
+    competition && season
+      ? await getAdminStandingsWorkspace(competition.slug, season.slug)
+      : null;
   const preview =
     competition && season?.isPublished
       ? standingsHref(competition.slug, season.slug)
@@ -56,12 +60,12 @@ export default async function AdminStandings({
         competition={competition}
         season={season}
       />
-      {legacy ? <StandingsEditor data={legacy} /> : null}
-      {competition && season && !season.isLegacy ? (
-        <SnapshotEditor
+      {competition && season && workspace ? (
+        <SeasonStandingsWorkspace
           key={`${competition.slug}:${season.slug}`}
-          competition={competition}
-          season={season}
+          competitionSlug={competition.slug}
+          seasonSlug={season.slug}
+          data={workspace}
         />
       ) : null}
     </TranslationNamespace>

@@ -19,33 +19,43 @@ export const standingsAdminTranslations = {
   เผยแพร่บนหน้าตารางคะแนน: "Publish on the standings page",
   เผยแพร่แล้ว: "Published",
   ฉบับร่าง: "Draft",
-  เพิ่มฤดูกาลเพื่อเริ่มนำเข้าตารางคะแนน: "Add a season to import a table.",
-  นำเข้าตารางคะแนนก่อนเปิดเผยแพร่หรือตั้งเป็นฤดูกาลปัจจุบัน:
-    "Import a table before publishing or setting the season as current.",
-  "หากต้องการเปลี่ยนฤดูกาลปัจจุบันของไทยลีก 1 ให้ตั้งค่าฤดูกาลอื่นเป็นปัจจุบัน":
-    "To change the current Thai League 1 season, mark another season as current.",
+  เพิ่มฤดูกาลเพื่อเริ่มแก้ไขตารางคะแนน: "Add a season to edit its standings.",
+  บันทึกตารางคะแนนก่อนเปิดเผยแพร่หรือตั้งเป็นฤดูกาลปัจจุบัน:
+    "Save the standings before publishing or marking the season as current.",
+  "หากต้องการยกเลิกการเผยแพร่ ให้ตั้งตารางอื่นเป็นค่าเริ่มต้นก่อน":
+    "Choose another default table before unpublishing this season.",
+  ตั้งเป็นตารางเริ่มต้น: "Set as default standings",
+  ค่าเริ่มต้นหน้าตารางคะแนน: "Default on the standings page",
+  "กำลังตั้งค่าตารางเริ่มต้น…": "Setting default standings…",
   บันทึกการตั้งค่าแล้ว: "Settings saved.",
   บันทึกการตั้งค่าตาราง: "Save settings",
   ยกเลิกการตั้งค่าตาราง: "Cancel",
   "กำลังบันทึกการตั้งค่าตาราง…": "Saving settings…",
   บันทึกตารางคะแนนแล้ว: "Standings saved.",
   "บันทึกไม่สำเร็จ กรุณาลองอีกครั้ง": "Could not save. Please try again.",
-  นำเข้าตารางคะแนน: "Import standings",
-  จำนวนตาราง: "Tables",
-  จำนวนทีมรวมทุกตาราง: "Teams across all tables",
-  ยังไม่มีข้อมูลตารางคะแนน: "No standings have been imported.",
-  "ข้อมูลตารางคะแนน (JSON)": "Standings data (JSON)",
-  "ใช้ rows สำหรับตารางเดียว หรือ groups สำหรับหลายตาราง โดยเรียงทีมตามอันดับในแต่ละตาราง":
-    "Use rows for one table or groups for multiple tables. List teams in rank order in each table.",
-  "ตัวอย่าง JSON สำหรับตารางเดียว": "Single-table JSON example",
-  "ตัวอย่าง JSON สำหรับหลายตาราง": "Multiple-table JSON example",
-  ตรวจและบันทึกตาราง: "Validate and save standings",
-  ยืนยันการแทนที่ตารางคะแนน: "Confirm standings replacement",
-  แทนที่ตารางทั้งหมด: "Replace all tables",
-  กลับไปแก้ไขข้อมูลตาราง: "Back to editing",
+  ตารางคะแนนของฤดูกาล: "Season standings",
+  ตารางที่จะแก้ไข: "Table to edit",
+  เพิ่มตาราง: "Add table",
+  ตั้งค่าตาราง: "Table settings",
+  เลื่อนตารางขึ้น: "Move table up",
+  เลื่อนตารางลง: "Move table down",
+  นำตารางออก: "Remove table",
+  เพิ่มตารางเพื่อเริ่มกรอกคะแนนของฤดูกาล:
+    "Add a table to enter standings for the season.",
+  "เหตุผลในการแก้ไขตารางคะแนน (ไม่บังคับ)": "Reason for changes (optional)",
+  ยกเลิกการแก้ไขฤดูกาล: "Discard season edits",
+  บันทึกตารางคะแนนฤดูกาล: "Save season standings",
   "กำลังบันทึกตารางคะแนน…": "Saving standings…",
-  ข้อมูลที่ผ่านการตรวจสอบจะแทนที่ตารางทั้งหมดของรายการและฤดูกาลที่เลือก:
-    "The submitted data will replace every table for this competition and season after validation.",
+  ชื่อตารางภาษาไทย: "Thai table name",
+  ชื่อตารางภาษาอังกฤษ: "English table name",
+  ฤดูกาลสำหรับใช้ผลการแข่งขัน: "Season for fixture results",
+  กรอกผลเอง: "Enter results manually",
+  "กรอกชื่อทั้งสองภาษา หรือเว้นทั้งสองช่องไว้สำหรับตารางเดียว":
+    "Enter names in both languages or leave both blank for a single table.",
+  "โหลดข้อมูลการแข่งขันไม่สำเร็จ กรุณาลองอีกครั้ง":
+    "Could not load fixture results. Please try again.",
+  "กำลังโหลดข้อมูลการแข่งขัน…": "Loading fixture results…",
+  ใช้การตั้งค่าตาราง: "Apply table settings",
 } as const;
 
 export function standingsHref(

@@ -350,6 +350,8 @@ export const adminTranslations: Record<string, string> = {
   เพิ่มฤดูกาลตารางคะแนน: "Add standings season",
   แก้ไขฤดูกาลตารางคะแนน: "Edit standings season",
   นำเข้าตารางคะแนน: "Import standings",
+  บันทึกตารางคะแนน: "Save standings",
+  ตั้งตารางคะแนนเริ่มต้น: "Set default standings",
   ฤดูกาลตารางคะแนน: "Standings season",
   "แก้ไขสถิติแต่ละสโมสรและลำดับในตาราง แล้วบันทึกเพื่อเผยแพร่ในหน้าตารางคะแนน":
     "Edit each club's record and table order, then save to publish it on the standings page.",

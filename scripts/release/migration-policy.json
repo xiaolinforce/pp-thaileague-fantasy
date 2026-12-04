@@ -86,5 +86,9 @@
   "0038_remove_standings_table_limit": {
     "sha256": "0baac769cdc23cea14a9c78433b956c077f8b4fb1d37437941abce5f6c21d659",
     "compatibility": "compatible"
+  },
+  "0039_unified_standings_editor": {
+    "sha256": "3d1d1a26acef11afeb569cef71a65f3128ef20d78339d3d10ed66b0ea7770c80",
+    "compatibility": "coordinated"
   }
 }

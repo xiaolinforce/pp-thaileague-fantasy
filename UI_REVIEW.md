@@ -113,7 +113,7 @@ full authentication-flow audit; the route maturity labels below remain valid.
 | `/upgrade`                    | Authentication flow   | Unreviewed  | Audit preservation messaging, provider states, cancellation, and recovery.                                                                                                                                              |
 | `/fixtures`                   | Data browser          | In progress | Focused Gameweek browsing implemented; empty, bilingual, and responsive states remain the next review focus.                                                                                                            |
 | `/thai-football`              | Data browser          | In progress | Month selection, competition labels, club colors and flags, and full-time details.                                                                                                                                      |
-| `/standings`                  | Ranking/community     | In progress | One competition and season selection can open multiple named tables, including ACL Elite East and West. Current Thai League 1 shows form and rank markers. Thai 360px and English 1440px verified 2026-12-04.           |
+| `/standings`                  | Ranking/community     | In progress | The featured season opens by default. Published links can open multiple named tables, and fixture-linked tables show form.                                                                                              |
 | `/leagues`                    | Ranking/community     | In progress | Overall close-during-load and bilingual validation reset were reviewed; populated authenticated Private operations still need rendered evidence.                                                                        |
 | `/profile`                    | Account identity      | In progress | Guest/read-only team identity and responsive states reviewed; member rename evidence remains pending.                                                                                                                   |
 | `/settings`                   | Settings              | In progress | Guest device persistence and responsive language control reviewed; member reload evidence remains pending.                                                                                                              |
@@ -127,6 +127,16 @@ full authentication-flow audit; the route maturity labels below remain valid.
 The Reference labels for Team and Points reflect the product owner's accepted
 baseline and their use as the source for `UI_PATTERNS.md`. This documentation
 change does not claim that every state has fresh screenshot evidence.
+
+### 2026-12-04 — Shared standings editor and featured season
+
+- Authenticated Chromium at 360px Thai and 1440px English covered fixture-linked
+  Thai League 1 and both ACL Elite tables. The editor retains draft changes
+  between tables. Team names, ordering, numeric fields, fixture links, and rank
+  markers were exercised with drafts.
+- Changing the featured season to ACL Elite 2025/26 opened both groups on a bare
+  public link. The old West link continued to open 2026/27. Thai League 1
+  2026/27 was restored as the featured season.
 
 ### 2026-12-04 — Thai League standings editor layout
 

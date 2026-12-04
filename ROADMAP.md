@@ -36,7 +36,7 @@
   controls, and audit history.
 - Verified database-backed competition and Fantasy data with source provenance.
 - Published Thai-football tables by competition and season at `/standings`,
-  with reviewed manual updates and audit history at `/admin/fantasy/standings`.
+  with a configurable default, shared table editor, and manual update history.
 
 ## Production readiness blockers
 

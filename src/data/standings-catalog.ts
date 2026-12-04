@@ -5,9 +5,6 @@ import { db } from "@/db";
 import { standingsCompetitions, standingsSeasons } from "@/db/schema";
 import { requireAdmin } from "@/lib/auth/context";
 import type { LocalizedText } from "@/lib/competition-types";
-import { isFixtureStandingsSeason } from "@/lib/standings-snapshot";
-
-export const FIXTURE_COMPETITION_EXTERNAL_ID = "224";
 
 export type StandingsCatalogCompetition = {
   slug: string;
@@ -25,6 +22,7 @@ export async function readPublishedStandingsCatalog() {
       seasonSlug: standingsSeasons.slug,
       label: standingsSeasons.label,
       isCurrent: standingsSeasons.isCurrent,
+      isFeatured: standingsSeasons.isFeatured,
     })
     .from(standingsCompetitions)
     .innerJoin(
@@ -62,6 +60,7 @@ export async function getAdminStandingsCatalog() {
       label: standingsSeasons.label,
       isCurrent: standingsSeasons.isCurrent,
       isPublished: standingsSeasons.isPublished,
+      isFeatured: standingsSeasons.isFeatured,
       snapshotRevision: standingsSeasons.snapshotRevision,
       tableCount: sql<number>`coalesce(jsonb_array_length(${standingsSeasons.snapshot}->'groups'), 0)`,
       rowCount: sql<number>`(select coalesce(sum(jsonb_array_length(item->'rows')), 0)::int
@@ -82,7 +81,7 @@ export async function getAdminStandingsCatalog() {
     label: string;
     isCurrent: boolean;
     isPublished: boolean;
-    isLegacy: boolean;
+    isFeatured: boolean;
     snapshotRevision: string | null;
     tableCount: number;
     rowCount: number;
@@ -102,13 +101,12 @@ export async function getAdminStandingsCatalog() {
       catalog.set(competition.slug, competition);
     }
     if (row.slug === null || row.label === null) continue;
-    const isLegacy = isFixtureStandingsSeason(competition.slug, row.slug);
     competition.seasons.push({
       slug: row.slug,
       label: row.label,
       isCurrent: row.isCurrent === true,
       isPublished: row.isPublished === true,
-      isLegacy,
+      isFeatured: row.isFeatured === true,
       snapshotRevision: row.snapshotRevision,
       tableCount: row.tableCount,
       rowCount: row.rowCount,

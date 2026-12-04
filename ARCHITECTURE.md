@@ -119,7 +119,7 @@ not create a campaign or require the bulk-send gate.
 | `/leagues`                 | Server-loads summaries, opens Overall standings, and links each Private League to its detail route. |
 | `/leagues/[id]`            | Authorizes membership, then renders paginated standings, invite details, and role controls.         |
 | `/fixtures`                | Server-loads a fixture-only read model, then delegates interactive browsing to a Client Component.  |
-| `/standings`               | Loads the published catalog and selected table, defaulting to the current Thai League 1 season.     |
+| `/standings`               | Loads the published catalog and selected tables, defaulting to the featured season.                 |
 | `/profile`                 | Authenticated account/team identity, member naming, and Guest upgrade.                              |
 | `/settings`                | Authenticated language preference; member value persists on the manager row.                        |
 | `/rules`                   | Public long-form rules built from shared executable rule and scoring constants.                     |
@@ -514,36 +514,23 @@ Match editors use registrations for the chosen fixture's clubs, including
 historical registrations for correction work, and load existing stored stats.
 Server Actions retain their fresh session and database validation boundaries.
 
-The Thai League table is stored in `competition_standings`, one row per active
-club entry per season. The admin editor submits counts in display order; the
-server locks the competition season row, rejects a stale editor (last-saved
-timestamp mismatch), validates the submission against fresh active entries,
-recomputes played and points, then deletes and reinserts the season table with
-one audit entry. The same save publishes season-level rank groups as
-`competition_seasons.standings_zones`. Each group has unique ranks, Thai and
-optional English legend text, and a marker in green, light green, yellow, or
-red. A null column retains the legacy top/bottom counts during rollout.
-A saved empty array clears all markers. When only the groups change, table rows
-keep their identities and receive a new save timestamp. The audit records groups
-before and after a save.
-The public reader loads groups and saved ranks in one query, and the save action
-invalidates the standings cache on publication. Database CHECK constraints
-enforce `played = W + D + L` and
-`points = 3W + D + adjustment`. Positions are administrator-owned because Thai
-League ties are broken head-to-head; the "sort by points" and "fill from
-results" helpers only prefill the editor.
+The public football standings catalog stores stable URL slugs and bilingual
+competition names in `standings_competitions`. Every `standings_seasons` entry
+uses the same editor and ordered snapshot. Each table has its own rows, ranks,
+and rank markers. A table can link to a competition season with fixtures for
+club suggestions, counts from finished results, and public form. The
+administrator controls the final row order for tie-breaks.
 
-The standings catalog stores stable URL slugs and bilingual competition names
-in `standings_competitions`. Each `standings_seasons` entry controls publication
-and the current-season flag. A bare `/standings` request resolves to the current
-published Thai League 1 season. Published links can also identify the competition
-and season. Thai League 1 2026/27 uses the existing fixture-backed editor and read
-model. Other competition seasons use an ordered snapshot with one or more
-tables. Each group in a multi-table snapshot has a stable ID, a bilingual
-heading, and its own ranks. Snapshot imports validate all groups before
-writing, check an opaque revision for stale edits, replace the season
-atomically, and record the previous and new rows in the audit log. Operators
-review the source before submitting the rows.
+The save action validates every table and linked entry, derives matches played
+and points, checks an opaque revision, and replaces the season atomically with
+an audit entry. A bare `/standings` request reads the featured published season.
+Published links can identify another competition and season. A database check
+and a partial unique index restrict the featured flag to one published season.
+Changing tables or the featured season invalidates the public cache.
+
+Migration `0039` copies the legacy Thai League 1 table, its rank markers, and
+its fixture link into the shared snapshot. The original
+`competition_standings` rows and season markers preserve the migration source.
 
 Admin pages defer recursive localization of server-authored content until
 hydration. Lazy RSC table rows may not be traversable during server rendering;

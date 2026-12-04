@@ -1,72 +1,34 @@
 "use server";
 
 import { refresh, updateTag } from "next/cache";
-import { transactionDb } from "@/db/transaction";
-import { getCompetitionSeasonId, STANDINGS_CACHE_TAG } from "@/data/standings";
+import {
+  getAdminStandingsFixture,
+  STANDINGS_CACHE_TAG,
+} from "@/data/standings";
 import { requireAdmin } from "@/lib/auth/context";
 import type { LocalizedText } from "@/lib/competition-types";
-import type { StandingsSubmission } from "@/lib/fantasy/competition-standings";
 import {
-  saveCompetitionStandings,
-  StandingsSaveError,
-} from "@/lib/fantasy/competition-standings-service";
-import {
-  importStandingsTable,
+  saveSeasonStandings,
   saveStandingsCompetition,
   saveStandingsSeason,
+  setFeaturedStandingsSeason,
 } from "@/lib/standings-catalog-service";
-import { StandingsCatalogError } from "@/lib/standings-snapshot";
+import {
+  StandingsCatalogError,
+  type StandingsEditorTable,
+} from "@/lib/standings-snapshot";
 import { standingsHref } from "./catalog-copy";
 
-const REASON_LIMIT = 500;
+type SaveError = { ok: false; message: LocalizedText };
 
-export async function saveStandingsAction(input: {
-  submission: StandingsSubmission;
-  expectedUpdatedAt: string | null;
-  reason: string;
-}) {
-  const { auditActor } = await requireAdmin();
-  const reason = input.reason.trim().slice(0, REASON_LIMIT) || null;
-  try {
-    const seasonId = await getCompetitionSeasonId();
-    const result = await transactionDb.transaction((tx) =>
-      saveCompetitionStandings(tx, {
-        seasonId,
-        submission: {
-          throughMatchweek: input.submission.throughMatchweek,
-          zones: input.submission.zones,
-          rows: input.submission.rows.map((row) => ({
-            entryId: String(row.entryId),
-            won: row.won,
-            drawn: row.drawn,
-            lost: row.lost,
-            goalsFor: row.goalsFor,
-            goalsAgainst: row.goalsAgainst,
-            pointsAdjustment: row.pointsAdjustment,
-          })),
-        },
-        expectedUpdatedAt: input.expectedUpdatedAt,
-        reason,
-        changedBy: auditActor,
-      }),
-    );
-    if (!result.unchanged) {
-      updateTag(STANDINGS_CACHE_TAG);
-      refresh();
-    }
-    return { ok: true as const, ...result };
-  } catch (error) {
-    if (error instanceof StandingsSaveError)
-      return {
-        ok: false as const,
-        message: { th: error.messageTh, en: error.message },
-      };
-    throw error;
+function saveError(error: unknown): SaveError {
+  if (error instanceof StandingsCatalogError) {
+    return { ok: false, message: { th: error.messageTh, en: error.message } };
   }
+  throw error;
 }
 
-type CatalogResult =
-  { ok: true; href?: string } | { ok: false; message: LocalizedText };
+type CatalogResult = { ok: true; href?: string } | SaveError;
 
 async function saveCatalogChange(
   save: () => Promise<unknown>,
@@ -75,10 +37,7 @@ async function saveCatalogChange(
   try {
     await save();
   } catch (error) {
-    if (error instanceof StandingsCatalogError) {
-      return { ok: false, message: { th: error.messageTh, en: error.message } };
-    }
-    throw error;
+    return saveError(error);
   }
   updateTag(STANDINGS_CACHE_TAG);
   if (nextHref) return { ok: true, href: nextHref };
@@ -133,20 +92,44 @@ export async function saveSeasonAction(
   );
 }
 
-export async function importStandingsAction(
+export async function saveSeasonTablesAction(
   competition: string,
   season: string,
   expectedRevision: string | null,
-  rawJson: string,
+  tables: StandingsEditorTable[],
+  reason?: string,
+) {
+  const { auditActor } = await requireAdmin();
+  try {
+    const revision = await saveSeasonStandings({
+      competition,
+      season,
+      tables,
+      expectedRevision,
+      reason,
+      changedBy: auditActor,
+    });
+    if (revision !== expectedRevision) {
+      updateTag(STANDINGS_CACHE_TAG);
+      refresh();
+    }
+    return { ok: true as const, revision };
+  } catch (error) {
+    return saveError(error);
+  }
+}
+
+export async function setDefaultStandingsSeasonAction(
+  competition: string,
+  season: string,
 ) {
   const { auditActor } = await requireAdmin();
   return saveCatalogChange(() =>
-    importStandingsTable({
-      competition,
-      season,
-      rawJson,
-      expectedRevision,
-      changedBy: auditActor,
-    }),
+    setFeaturedStandingsSeason({ competition, season, changedBy: auditActor }),
   );
+}
+
+export async function loadStandingsFixtureAction(fixtureSeasonId: string) {
+  await requireAdmin();
+  return getAdminStandingsFixture(fixtureSeasonId);
 }

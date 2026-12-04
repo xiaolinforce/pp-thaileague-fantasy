@@ -445,17 +445,17 @@ with before-and-after values, duplicates, and issues to correct. Confirming
 the preview saves the batch. Editing the input invalidates the preview and
 failed requests preserve the text.
 
-The Thai League standings editor leads with the editable table. A one-line
-status (publication, finished results, clubs) and the through-matchweek field
-sit in its header. Rank groups are compact rows below it, and their colors
-preview in the table's rank column while editing. A sticky save bar keeps the
-change summary, discard and save reachable along the 16-row table.
+The shared standings editor leads with the editable table. When a table has a
+fixture link, its header shows finished results and offers to fill its counts.
+Rank groups sit below the table, and their colors preview in the rank column.
+Keep drafts when switching between tables and save the whole season together.
 
 The public standings title opens a dialog with dependent competition and season
 selects. The apply action changes the URL and displays every table in that
 competition season. A multi-table view uses a heading and ranks for each group.
-Admins keep one selector while changing the competition or season and replace
-the complete snapshot when importing its tables.
+Admins keep one catalog selector while changing the competition or season.
+The featured season is the public default, and explicit links keep their
+competition and season selection.
 
 The match operations portal keeps Gameweek and fixture selections in the URL.
 For a provisional Gameweek, the editor loads the latest whole-match import or

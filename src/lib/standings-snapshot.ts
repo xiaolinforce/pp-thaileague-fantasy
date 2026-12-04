@@ -1,6 +1,12 @@
-import type { LocalizedText } from "./competition-types";
+import type { ClubColorPalette, LocalizedText } from "./competition-types";
+import type {
+  StandingCounts,
+  StandingZone,
+} from "./fantasy/competition-standings";
 
 export type StandingsSnapshotRow = {
+  id?: string;
+  entryId?: string;
   name: LocalizedText;
   abbreviation?: string;
   played: number;
@@ -12,12 +18,45 @@ export type StandingsSnapshotRow = {
   points: number;
 };
 
-export type StandingsSnapshot = {
-  groups: {
-    id: string;
-    name: LocalizedText | null;
-    rows: StandingsSnapshotRow[];
-  }[];
+export type StandingsSnapshotTable = {
+  id: string;
+  name: LocalizedText | null;
+  fixtureSeasonId?: string;
+  throughMatchweek?: number | null;
+  zones?: StandingZone[];
+  rows: StandingsSnapshotRow[];
+};
+
+export type StandingsSnapshot = { groups: StandingsSnapshotTable[] };
+
+export function standingsSnapshotRowId(
+  row: StandingsSnapshotRow,
+  index: number,
+) {
+  return row.id ?? row.entryId ?? `row-${index + 1}`;
+}
+
+export type StandingsEditorRow = StandingCounts & {
+  id: string;
+  entryId?: string;
+  name: LocalizedText;
+  abbreviation?: string;
+};
+
+export type StandingsEditorTable = Omit<
+  StandingsSnapshotTable,
+  "throughMatchweek" | "zones" | "rows"
+> & {
+  throughMatchweek: number | null;
+  zones: StandingZone[];
+  rows: StandingsEditorRow[];
+};
+
+export type StandingsFixtureData = {
+  rows: StandingsEditorRow[];
+  throughMatchweek: number | null;
+  resultCount: number;
+  clubs: { entryId: string; name: LocalizedText; colors: ClubColorPalette }[];
 };
 
 export class StandingsCatalogError extends Error {
@@ -29,16 +68,7 @@ export class StandingsCatalogError extends Error {
   }
 }
 
-export const DEFAULT_STANDINGS_COMPETITION = "thai-league-1";
-export const FIXTURE_STANDINGS_SEASON = "2026-27";
 export const STANDINGS_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-
-export function isFixtureStandingsSeason(competition: string, season: string) {
-  return (
-    competition === DEFAULT_STANDINGS_COMPETITION &&
-    season === FIXTURE_STANDINGS_SEASON
-  );
-}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);

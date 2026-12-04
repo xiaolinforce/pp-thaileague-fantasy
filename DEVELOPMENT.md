@@ -455,16 +455,15 @@ and never runs the optimizer.
 
 ### Public football standings workflow
 
-For public football standings, open `/admin/fantasy/standings`, add the
-competition and season, then import reviewed JSON. Use `rows` for a single
-table or `groups` for multiple tables. Each group specifies `id`, `nameTh`,
-`nameEn`, and `rows`. Save replaces the full set for the selected season.
-Publish the season after its first import. To refresh it on request,
-the agent can submit a reviewed replacement through the editor or call the same
-server-only `importStandingsTable` service after confirming the intended database
-branch. Use the existing Thai League 1 editor for its fixture-backed 2026/27
-table. Public reads may take up to five minutes to reflect a direct maintenance
-write. The admin action invalidates the public cache immediately.
+For public football standings, open `/admin/fantasy/standings`, select a
+competition and season, and edit its tables. Link a table to a fixture season
+to get club suggestions and counts from finished results. Save replaces the
+full set for the selected season. Publish after saving, then select a published
+season as the public default. Set a new default before unpublishing the current
+one. Agents performing requested maintenance can call the server-only
+`importStandingsTable` service after confirming the intended database branch.
+Public reads may take up to five minutes to reflect a direct maintenance write.
+The admin action invalidates the public cache immediately.
 
 The development catalog includes Thai League 2 2025/26 and ACL Elite 2025/26
 and 2026/27, with East and West tables under each ACL Elite season. Older
@@ -478,6 +477,12 @@ times. Migration `0037_grouped_standings` introduces grouped imports, and
 The admin form still uses the application's Server Action request size limit.
 Complete the application rollout before importing snapshots with more than
 twelve tables into a shared environment.
+
+Coordinate migration `0039_unified_standings_editor` with the application
+rollout. Pause edits while it copies the fixture-backed Thai League 1 table from
+`competition_standings` into the shared snapshot. It also sets Thai League 1
+2026/27 as the initial public default. Resume table edits after the application
+uses the unified editor.
 
 ### Fantasy league standings workflow
 

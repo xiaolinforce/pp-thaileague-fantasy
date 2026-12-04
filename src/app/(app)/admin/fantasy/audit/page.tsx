@@ -44,6 +44,8 @@ const actions: Record<string, string> = {
   create_standings_season: "เพิ่มฤดูกาลตารางคะแนน",
   update_standings_season: "แก้ไขฤดูกาลตารางคะแนน",
   import_standings_snapshot: "นำเข้าตารางคะแนน",
+  update_standings_tables: "บันทึกตารางคะแนน",
+  feature_standings_season: "ตั้งตารางคะแนนเริ่มต้น",
   create_thai_football_match: "เพิ่มแมตช์",
   update_thai_football_match: "แก้ไขแมตช์",
 };

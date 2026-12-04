@@ -1,5 +1,5 @@
 .catalog,
-.snapshot,
+.workspace,
 .form,
 .fields {
   display: grid;
@@ -14,8 +14,7 @@
 }
 
 .form p,
-.catalog p,
-.snapshot > p {
+.catalog :is(h2, p) {
   margin: 0;
 }
 
@@ -37,6 +36,17 @@
   white-space: normal;
 }
 
+.tableControls {
+  display: grid;
+  grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
+  align-items: end;
+  gap: 12px;
+}
+
+.tableControls .catalogActions > button[data-size="icon"] {
+  min-width: 44px;
+}
+
 .field {
   display: grid;
   min-width: 0;
@@ -52,49 +62,9 @@
   font-size: 14px;
 }
 
-.snapshot > h2 {
-  margin: 0;
-}
-
-.metadata {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 20px;
-  margin: 0;
-  font-size: 14px;
-}
-
-.metadata > div {
-  display: flex;
-  gap: 6px;
-}
-
-.metadata dt {
-  color: var(--muted);
-}
-
-.metadata dd {
-  margin: 0;
-}
-
-.snapshot textarea.json,
-.example {
-  font-family: var(--font-geist-mono), monospace;
-  font-size: 13px;
-}
-
-.example {
-  max-height: 250px;
-  overflow: auto;
-  margin: 8px 0 0;
-  padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  background: var(--warm);
-}
-
 @media (max-width: 550px) {
-  .controls {
+  .controls,
+  .tableControls {
     grid-template-columns: minmax(0, 1fr);
   }
 }

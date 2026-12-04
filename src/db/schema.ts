@@ -785,6 +785,7 @@ export const standingsSeasons = pgTable(
     label: varchar("label", { length: 40 }).notNull(),
     isCurrent: boolean("is_current").default(false).notNull(),
     isPublished: boolean("is_published").default(false).notNull(),
+    isFeatured: boolean("is_featured").default(false).notNull(),
     snapshot: jsonb("snapshot").$type<StandingsSnapshot>(),
     snapshotRevision: uuid("snapshot_revision"),
     ...timestamps,
@@ -797,6 +798,13 @@ export const standingsSeasons = pgTable(
     uniqueIndex("standings_seasons_current_unique")
       .on(table.competitionId)
       .where(sql`${table.isCurrent}`),
+    uniqueIndex("standings_seasons_one_featured")
+      .on(table.isFeatured)
+      .where(sql`${table.isFeatured}`),
+    check(
+      "standings_seasons_featured_published_check",
+      sql`not ${table.isFeatured} or ${table.isPublished}`,
+    ),
     check(
       "standings_seasons_current_published_check",
       sql`not ${table.isCurrent} or ${table.isPublished}`,

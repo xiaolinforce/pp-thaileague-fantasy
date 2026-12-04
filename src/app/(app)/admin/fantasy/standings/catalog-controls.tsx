@@ -25,14 +25,17 @@ import {
 import { Switch } from "@/components/ui/switch";
 import type { getAdminStandingsCatalog } from "@/data/standings-catalog";
 import type { LocalizedText } from "@/lib/competition-types";
-import { DEFAULT_STANDINGS_COMPETITION } from "@/lib/standings-snapshot";
 import {
   AdminActionButton,
   AdminPendingIndicator,
 } from "../admin-action-button";
 import { AdminNotice } from "../components";
 import admin from "../admin.module.css";
-import { saveCompetitionAction, saveSeasonAction } from "./actions";
+import {
+  saveCompetitionAction,
+  saveSeasonAction,
+  setDefaultStandingsSeasonAction,
+} from "./actions";
 import { standingsHref } from "./catalog-copy";
 import styles from "./catalog.module.css";
 
@@ -52,9 +55,12 @@ export function CatalogControls({
 }) {
   const { translate: t, language } = useLanguage();
   const router = useRouter();
-  const [pending, startTransition] = useTransition();
+  const [navigating, startTransition] = useTransition();
+  const [settingDefault, startDefaultTransition] = useTransition();
+  const pending = navigating || settingDefault;
   const selectionKey = `${competition?.slug ?? ""}:${season?.slug ?? ""}`;
   const [savedSelection, setSavedSelection] = useState<string | null>(null);
+  const [defaultError, setDefaultError] = useState<LocalizedText | null>(null);
   const { requestNavigation } = useNavigationBlocker();
   const onSaved = () => setSavedSelection(selectionKey);
 
@@ -62,8 +68,30 @@ export function CatalogControls({
     const href = standingsHref(slug, nextSeason, true);
     if (!pending && requestNavigation({ preventDefault() {} }, href)) {
       setSavedSelection(null);
+      setDefaultError(null);
       startTransition(() => router.push(href));
     }
+  }
+
+  function setDefault() {
+    if (!competition || !season || pending) return;
+    setDefaultError(null);
+    setSavedSelection(null);
+    startDefaultTransition(async () => {
+      try {
+        const result = await setDefaultStandingsSeasonAction(
+          competition.slug,
+          season.slug,
+        );
+        if (result.ok) onSaved();
+        else setDefaultError(result.message);
+      } catch {
+        setDefaultError({
+          th: "บันทึกไม่สำเร็จ กรุณาลองอีกครั้ง",
+          en: "Could not save. Please try again.",
+        });
+      }
+    });
   }
 
   return (
@@ -137,6 +165,18 @@ export function CatalogControls({
                 <SeasonFields competition={competition} season={season} />
               </CatalogEditDialog>
             ) : null}
+            {season?.isPublished && !season.isFeatured && (
+              <AdminActionButton
+                type="button"
+                className="secondary-button"
+                pending={settingDefault}
+                disabled={navigating}
+                onClick={setDefault}
+                pendingLabel="กำลังตั้งค่าตารางเริ่มต้น…"
+              >
+                ตั้งเป็นตารางเริ่มต้น
+              </AdminActionButton>
+            )}
           </>
         ) : null}
       </div>
@@ -144,11 +184,17 @@ export function CatalogControls({
         <p className={admin.hint}>
           {t(season.isPublished ? "เผยแพร่แล้ว" : "ฉบับร่าง")}
           {season.isCurrent ? ` · ${t("ฤดูกาลปัจจุบัน")}` : null}
+          {season.isFeatured ? ` · ${t("ค่าเริ่มต้นหน้าตารางคะแนน")}` : null}
         </p>
       ) : competition ? (
         <p className={admin.hint}>
-          {t("เพิ่มฤดูกาลเพื่อเริ่มนำเข้าตารางคะแนน")}
+          {t("เพิ่มฤดูกาลเพื่อเริ่มแก้ไขตารางคะแนน")}
         </p>
+      ) : null}
+      {defaultError ? (
+        <div role="alert">
+          <AdminNotice tone="danger">{defaultError[language]}</AdminNotice>
+        </div>
       ) : null}
       {savedSelection === selectionKey ? (
         <div role="status">
@@ -390,9 +436,8 @@ function SeasonFields({
   const { language, translate: t } = useLanguage();
   const [published, setPublished] = useState(season?.isPublished ?? false);
   const [current, setCurrent] = useState(season?.isCurrent ?? false);
-  const hasTable = Boolean(season?.isLegacy || season?.rowCount);
-  const isDefault =
-    competition.slug === DEFAULT_STANDINGS_COMPETITION && season?.isCurrent;
+  const hasTable = Boolean(season?.rowCount);
+  const isDefault = season?.isFeatured ?? false;
   return (
     <>
       <p data-localize="off" className={admin.hint}>
@@ -417,7 +462,7 @@ function SeasonFields({
       <label className={styles.toggle}>
         <Switch
           checked={published}
-          disabled={!hasTable || season?.isLegacy || isDefault}
+          disabled={(!hasTable && !season?.isPublished) || isDefault}
           onCheckedChange={(value) => {
             setPublished(value);
             if (!value) setCurrent(false);
@@ -433,7 +478,7 @@ function SeasonFields({
       <label className={styles.toggle}>
         <Switch
           checked={current}
-          disabled={!published || isDefault}
+          disabled={!published}
           onCheckedChange={setCurrent}
         />
         {t("ฤดูกาลปัจจุบัน")}
@@ -441,14 +486,12 @@ function SeasonFields({
       <input type="hidden" name="isCurrent" value={current ? "yes" : "no"} />
       {!hasTable ? (
         <p className={admin.hint}>
-          {t("นำเข้าตารางคะแนนก่อนเปิดเผยแพร่หรือตั้งเป็นฤดูกาลปัจจุบัน")}
+          {t("บันทึกตารางคะแนนก่อนเปิดเผยแพร่หรือตั้งเป็นฤดูกาลปัจจุบัน")}
         </p>
       ) : null}
       {isDefault ? (
         <p className={admin.hint}>
-          {t(
-            "หากต้องการเปลี่ยนฤดูกาลปัจจุบันของไทยลีก 1 ให้ตั้งค่าฤดูกาลอื่นเป็นปัจจุบัน",
-          )}
+          {t("หากต้องการยกเลิกการเผยแพร่ ให้ตั้งตารางอื่นเป็นค่าเริ่มต้นก่อน")}
         </p>
       ) : null}
     </>
