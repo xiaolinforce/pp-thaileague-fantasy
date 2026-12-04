@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   parseStandingsSnapshot,
-  parseStandingsSourceUrl,
   StandingsCatalogError,
 } from "./standings-snapshot.ts";
 
@@ -18,45 +17,35 @@ const club = {
   points: 8,
 };
 
-test("a snapshot preserves the source rank and adjusted points in each group", () => {
+test("a snapshot preserves the source rank and adjusted points for one table", () => {
   const snapshot = parseStandingsSnapshot(
     JSON.stringify({
-      groups: [
-        {
-          id: "east",
-          nameTh: "ตะวันออก",
-          nameEn: "East",
-          rows: [club, { ...club, nameEn: "Second FC", points: 10 }],
-        },
-        { id: "west", nameTh: "ตะวันตก", nameEn: "West", rows: [club] },
-      ],
+      rows: [club, { ...club, nameEn: "Second FC", points: 10 }],
     }),
   );
 
-  assert.deepEqual(
-    snapshot.groups.map((group) => group.id),
-    ["east", "west"],
-  );
   assert.deepEqual(
     snapshot.groups[0].rows.map((row) => row.points),
     [8, 10],
   );
 });
 
-test("a standalone league table can omit a group heading", () => {
+test("the previous single-group format resolves to the same table", () => {
   const snapshot = parseStandingsSnapshot(
     JSON.stringify({ groups: [{ id: "table", rows: [club] }] }),
   );
-  assert.equal(snapshot.groups[0].name, null);
+  assert.deepEqual(
+    snapshot,
+    parseStandingsSnapshot(JSON.stringify({ rows: [club] })),
+  );
 });
 
-test("malformed totals, repeated clubs or groups, and empty imports are rejected", () => {
+test("malformed totals, repeated clubs, and empty imports are rejected", () => {
   const group = { id: "table", nameTh: "กลุ่ม", nameEn: "Group", rows: [club] };
   for (const groups of [
     [],
     [{ ...group, rows: [{ ...club, played: 3 }] }],
     [{ ...group, rows: [club, { ...club, nameEn: " example fc " }] }],
-    [group, group],
   ]) {
     assert.throws(
       () => parseStandingsSnapshot(JSON.stringify({ groups })),
@@ -66,16 +55,17 @@ test("malformed totals, repeated clubs or groups, and empty imports are rejected
   assert.throws(() => parseStandingsSnapshot("{"), StandingsCatalogError);
 });
 
-test("source links accept HTTP(S) and reject links with credentials", () => {
-  assert.equal(
-    parseStandingsSourceUrl("https://example.com/table"),
-    "https://example.com/table",
+test("two regions must be imported under different competitions", () => {
+  assert.throws(
+    () =>
+      parseStandingsSnapshot(
+        JSON.stringify({
+          groups: [
+            { id: "east", rows: [club] },
+            { id: "west", rows: [club] },
+          ],
+        }),
+      ),
+    /Use separate competitions for separate tables/,
   );
-  for (const url of [
-    "javascript:alert(1)",
-    "https://name@example.com/table",
-    "/table",
-  ]) {
-    assert.throws(() => parseStandingsSourceUrl(url), StandingsCatalogError);
-  }
 });

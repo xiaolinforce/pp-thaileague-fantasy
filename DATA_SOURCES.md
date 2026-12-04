@@ -784,11 +784,10 @@ authority for point deductions and head-to-head order. Every save writes a
 `create_competition_standings` or `update_competition_standings` audit entry
 with the complete before/after table and season zone settings.
 
-Operators manually import tables for other competition seasons. Each import
-records its source URL and the time the site saved the table. The row order is
-the published source rank, including group-specific ranks for competitions such
-as ACL Elite. Review match counts, goals, points adjustments and tie-break order
-against the source before replacing a snapshot.
+Operators manually import one table per competition season in source rank order.
+ACL Elite East and West are separate entries. Review match counts, goals,
+points adjustments and tie-break order against the source before replacing a
+snapshot. The proof of provenance for the dev examples is recorded below.
 
 Development examples cover the Thai League 2 regular season through 25 April
 2026, ACL Elite 2025/26 through the end of its league stage, and ACL Elite

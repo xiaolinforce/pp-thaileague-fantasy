@@ -86,45 +86,7 @@ export default function StandingsClient({ data }: { data: LeagueTableData }) {
           </div>
         </header>
 
-        <div className={styles.tables} aria-busy={pending}>
-          {data.groups?.length ? (
-            data.groups.map((group) => (
-              <LeagueTableCard
-                key={group.id}
-                data={group}
-                title={localize(group.name, language)}
-                showTitle
-                showForm={group.rows.some((row) => row.form.length > 0)}
-              />
-            ))
-          ) : (
-            <LeagueTableCard
-              data={data}
-              title={heading}
-              showForm={
-                !data.sourceUrl || data.rows.some((row) => row.form.length > 0)
-              }
-            />
-          )}
-          {data.sourceUrl && (
-            <div className={styles.provenance}>
-              <a href={data.sourceUrl} target="_blank" rel="noreferrer">
-                {text("แหล่งข้อมูลตารางคะแนน", "Standings source")}
-              </a>
-              {data.updatedAt && (
-                <span>
-                  {text("อัปเดตบนเว็บไซต์", "Updated on this site")}{" "}
-                  <time dateTime={data.updatedAt}>
-                    {new Intl.DateTimeFormat(text("th-TH", "en-GB"), {
-                      dateStyle: "medium",
-                      timeZone: "Asia/Bangkok",
-                    }).format(new Date(data.updatedAt))}
-                  </time>
-                </span>
-              )}
-            </div>
-          )}
-        </div>
+        <LeagueTableCard data={data} title={heading} pending={pending} />
       </main>
     </AppShell>
   );
@@ -133,13 +95,11 @@ export default function StandingsClient({ data }: { data: LeagueTableData }) {
 function LeagueTableCard({
   data,
   title,
-  showTitle = false,
-  showForm = true,
+  pending,
 }: {
-  data: Pick<LeagueTableData, "rows" | "zones">;
+  data: Pick<LeagueTableData, "rows" | "zones" | "showForm">;
   title: string;
-  showTitle?: boolean;
-  showForm?: boolean;
+  pending: boolean;
 }) {
   const { language } = useLanguage();
   const text = (th: string, en: string) => (language === "th" ? th : en);
@@ -155,9 +115,10 @@ function LeagueTableCard({
   return (
     <section
       className={`product-card ${styles.card}`}
+      aria-busy={pending}
       aria-labelledby={titleId}
     >
-      <h2 id={titleId} className={showTitle ? styles.groupTitle : "sr-only"}>
+      <h2 id={titleId} className="sr-only">
         {title}
       </h2>
       {data.rows.length === 0 ? (
@@ -228,7 +189,7 @@ function LeagueTableCard({
                   <th scope="col" className={styles.pointsCell}>
                     {text("คะแนน", "Pts")}
                   </th>
-                  {showForm && (
+                  {data.showForm && (
                     <th scope="col" className={styles.formCell}>
                       {text("5 นัดล่าสุด", "Last 5")}
                     </th>
@@ -309,7 +270,7 @@ function LeagueTableCard({
                           </sup>
                         )}
                       </td>
-                      {showForm && (
+                      {data.showForm && (
                         <td className={styles.formCell}>
                           {row.form.length ? (
                             <ol

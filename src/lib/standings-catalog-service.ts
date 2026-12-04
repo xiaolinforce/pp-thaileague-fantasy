@@ -1,5 +1,6 @@
 import "server-only";
 
+import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import {
   fantasyAdminAuditLog,
@@ -13,7 +14,6 @@ import {
   DEFAULT_STANDINGS_COMPETITION,
   isFixtureStandingsSeason,
   parseStandingsSnapshot,
-  parseStandingsSourceUrl,
   STANDINGS_SLUG_PATTERN,
   StandingsCatalogError,
 } from "@/lib/standings-snapshot";
@@ -201,12 +201,11 @@ export async function saveStandingsSeason(input: {
 export async function importStandingsTable(input: {
   competition: string;
   season: string;
-  sourceUrl: string;
   rawJson: string;
-  expectedUpdatedAt: string | null;
+  expectedRevision: string | null;
   changedBy: string;
 }) {
-  const { competition, season, expectedUpdatedAt, changedBy } = input;
+  const { competition, season, expectedRevision, changedBy } = input;
   checkSlug(competition);
   checkSlug(season);
   if (isFixtureStandingsSeason(competition, season))
@@ -215,7 +214,6 @@ export async function importStandingsTable(input: {
       "กรุณาใช้ตัวแก้ไขตารางคะแนนไทยลีกสำหรับฤดูกาลนี้",
     );
   const snapshot = parseStandingsSnapshot(input.rawJson);
-  const sourceUrl = parseStandingsSourceUrl(input.sourceUrl);
   await transactionDb.transaction(async (tx) => {
     const parent = await lockCompetition(tx, competition);
     const match = and(
@@ -224,35 +222,23 @@ export async function importStandingsTable(input: {
     );
     const [before] = await tx.select().from(standingsSeasons).where(match);
     if (!before) catalogError("Season not found.", "ไม่พบฤดูกาล");
-    if (
-      (before.snapshotUpdatedAt?.toISOString() ?? null) !== expectedUpdatedAt
-    ) {
+    if (before.snapshotRevision !== expectedRevision) {
       catalogError(
         "The table changed since you opened it. Reload before replacing it.",
         "ตารางคะแนนมีการเปลี่ยนแปลง กรุณาโหลดหน้าใหม่ก่อนบันทึก",
       );
     }
-    const now = new Date(
-      Math.max(Date.now(), (before.snapshotUpdatedAt?.getTime() ?? 0) + 1),
-    );
     await tx
       .update(standingsSeasons)
-      .set({
-        snapshot,
-        sourceUrl,
-        snapshotUpdatedAt: now,
-        updatedAt: now,
-      })
+      .set({ snapshot, snapshotRevision: randomUUID() })
       .where(match);
     await tx.insert(fantasyAdminAuditLog).values({
       action: "import_standings_snapshot",
       entityType: "standings_season",
       entityId: before.id,
       changedBy,
-      before: before.snapshot
-        ? { snapshot: before.snapshot, sourceUrl: before.sourceUrl }
-        : null,
-      after: { competition, season, snapshot, sourceUrl },
+      before: before.snapshot ? { snapshot: before.snapshot } : null,
+      after: { competition, season, snapshot },
     });
   });
 }

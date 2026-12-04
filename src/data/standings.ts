@@ -68,20 +68,12 @@ export type LeagueTableRow = {
 type LeagueTable = {
   rows: LeagueTableRow[];
   zones: StandingZone[];
-  throughMatchweek: number | null;
-  updatedAt: string | null;
+  showForm: boolean;
 };
 
 export type LeagueTableData = LeagueTable & {
   catalog: StandingsCatalogCompetition[];
   selection: { competition: string; season: string };
-  sourceUrl?: string;
-  groups?: {
-    id: string;
-    name: LocalizedText;
-    rows: LeagueTableRow[];
-    zones: StandingZone[];
-  }[];
 };
 
 export type AdminStandingsClub = {
@@ -251,10 +243,6 @@ async function loadFixtureLeagueTable(): Promise<LeagueTable> {
       },
     ];
   });
-  const latest = saved.reduce<Date | null>(
-    (max, row) => (!max || row.updatedAt > max ? row.updatedAt : max),
-    null,
-  );
   const visiblePositions = new Set(rows.map((row) => row.position));
   const zones = resolveStandingsZones(
     zoneSettings,
@@ -265,26 +253,25 @@ async function loadFixtureLeagueTable(): Promise<LeagueTable> {
   return {
     rows,
     zones,
-    throughMatchweek: saved[0]?.throughMatchweek ?? null,
-    updatedAt: latest?.toISOString() ?? null,
+    showForm: true,
   };
 }
 
 const getCachedLeagueTable = unstable_cache(
   loadFixtureLeagueTable,
-  ["competition-standings-table-v3"],
+  ["competition-standings-table-v4"],
   { revalidate: 300, tags: [STANDINGS_CACHE_TAG, "fixtures-dataset"] },
 );
 
 const getCachedCatalog = unstable_cache(
   readPublishedStandingsCatalog,
-  ["standings-catalog"],
+  ["standings-catalog-v2"],
   { revalidate: 300, tags: [STANDINGS_CACHE_TAG] },
 );
 
 const getCachedSnapshot = unstable_cache(
   readPublishedStandingsSnapshot,
-  ["standings-snapshot"],
+  ["standings-snapshot-v2"],
   { revalidate: 300, tags: [STANDINGS_CACHE_TAG] },
 );
 
@@ -337,34 +324,27 @@ export async function getLeagueTable(
       selected.seasonSlug !== defaultSelection.season)
   ) {
     const saved = await getCachedSnapshot(selected.id);
-    if (saved?.snapshot && saved.sourceUrl) {
-      const groups = saved.snapshot.groups.map((group) => ({
-        id: group.id,
-        name: group.name,
-        zones: [],
-        rows: group.rows.map(
-          ({ name, abbreviation, ...row }, index): LeagueTableRow => {
-            const id = `${group.id}-${index + 1}`;
-            return {
-              ...row,
-              position: index + 1,
-              entryId: id,
-              club: {
-                id,
-                name,
-                shortName: name,
-                abbreviation: abbreviation ?? name.en.slice(0, 3).toUpperCase(),
-                colors: DEFAULT_CLUB_COLORS,
-              },
-              goalDifference: row.goalsFor - row.goalsAgainst,
-              pointsAdjustment: row.points - row.won * 3 - row.drawn,
-              form: [],
-            };
-          },
-        ),
-      }));
-      const namedGroups = groups.flatMap((group) =>
-        group.name ? [{ ...group, name: group.name }] : [],
+    const table = saved?.snapshot?.groups[0];
+    if (table) {
+      const rows = table.rows.map(
+        ({ name, abbreviation, ...row }, index): LeagueTableRow => {
+          const id = `${selected.id}-${index + 1}`;
+          return {
+            ...row,
+            position: index + 1,
+            entryId: id,
+            club: {
+              id,
+              name,
+              shortName: name,
+              abbreviation: abbreviation ?? name.en.slice(0, 3).toUpperCase(),
+              colors: DEFAULT_CLUB_COLORS,
+            },
+            goalDifference: row.goalsFor - row.goalsAgainst,
+            pointsAdjustment: row.points - row.won * 3 - row.drawn,
+            form: [],
+          };
+        },
       );
       return {
         catalog,
@@ -372,14 +352,9 @@ export async function getLeagueTable(
           competition: selected.competitionSlug,
           season: selected.seasonSlug,
         },
-        rows: namedGroups.length ? [] : (groups[0]?.rows ?? []),
-        groups: namedGroups,
+        rows,
         zones: [],
-        updatedAt: saved.updatedAt
-          ? new Date(saved.updatedAt).toISOString()
-          : null,
-        throughMatchweek: null,
-        sourceUrl: saved.sourceUrl,
+        showForm: false,
       };
     }
   }

@@ -786,8 +786,7 @@ export const standingsSeasons = pgTable(
     isCurrent: boolean("is_current").default(false).notNull(),
     isPublished: boolean("is_published").default(false).notNull(),
     snapshot: jsonb("snapshot").$type<StandingsSnapshot>(),
-    sourceUrl: text("source_url"),
-    snapshotUpdatedAt: timestamp("snapshot_updated_at", { withTimezone: true }),
+    snapshotRevision: uuid("snapshot_revision"),
     ...timestamps,
   },
   (table) => [
@@ -803,9 +802,12 @@ export const standingsSeasons = pgTable(
       sql`not ${table.isCurrent} or ${table.isPublished}`,
     ),
     check(
-      "standings_seasons_snapshot_metadata_check",
-      sql`(${table.snapshot} is null and ${table.sourceUrl} is null and ${table.snapshotUpdatedAt} is null)
-        or (${table.snapshot} is not null and ${table.sourceUrl} is not null and ${table.snapshotUpdatedAt} is not null)`,
+      "standings_seasons_snapshot_revision_check",
+      sql`(${table.snapshot} is null) = (${table.snapshotRevision} is null)`,
+    ),
+    check(
+      "standings_seasons_single_table_check",
+      sql`${table.snapshot} is null or jsonb_array_length(${table.snapshot}->'groups') is not distinct from 1`,
     ),
   ],
 );

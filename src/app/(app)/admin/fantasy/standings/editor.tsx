@@ -173,10 +173,7 @@ export function StandingsEditor({ data }: { data: AdminStandingsEditorData }) {
   );
   const [draft, setDraft] = useState(baseline);
   const [version, setVersion] = useState(data.updatedAt);
-  const [lastSaved, setLastSaved] = useState({
-    at: data.updatedAt,
-    by: data.updatedBy,
-  });
+  const [savedBy, setSavedBy] = useState(data.updatedBy);
   const [reason, setReason] = useState("");
   const [problem, setProblem] = useState<{ th: string; en: string } | null>(
     null,
@@ -398,7 +395,7 @@ export function StandingsEditor({ data }: { data: AdminStandingsEditorData }) {
         setReason("");
         if (!result.unchanged) {
           setVersion(result.updatedAt);
-          setLastSaved({ at: result.updatedAt, by: null });
+          setSavedBy(null);
         }
         setSuccess(result.unchanged ? "unchanged" : "saved");
       } catch {
@@ -410,13 +407,6 @@ export function StandingsEditor({ data }: { data: AdminStandingsEditorData }) {
     });
   };
 
-  const formatDate = (value: string) =>
-    new Intl.DateTimeFormat(language === "th" ? "th-TH" : "en-GB", {
-      dateStyle: "medium",
-      timeStyle: "short",
-      timeZone: "Asia/Bangkok",
-    }).format(new Date(value));
-
   const zoneByPosition = new Map<number, StandingZoneColor>();
   zones.forEach((zone) =>
     zone.positions.forEach((position) => {
@@ -424,7 +414,6 @@ export function StandingsEditor({ data }: { data: AdminStandingsEditorData }) {
         zoneByPosition.set(position, zone.color);
     }),
   );
-  const savedBy = lastSaved.by;
 
   return (
     <form
@@ -446,10 +435,10 @@ export function StandingsEditor({ data }: { data: AdminStandingsEditorData }) {
               </h2>
               <dl className={styles.status}>
                 <div>
-                  <dt>{label("บันทึกล่าสุด", "Last saved")}</dt>
+                  <dt>{label("สถานะตาราง", "Table status")}</dt>
                   <dd>
-                    {lastSaved.at
-                      ? formatDate(lastSaved.at)
+                    {version
+                      ? label("เผยแพร่แล้ว", "Published")
                       : label("ยังไม่เคยบันทึก", "Never saved")}
                     {savedBy && (
                       <span

@@ -116,33 +116,6 @@
   }
 }
 
-.tables {
-  display: grid;
-  gap: 16px;
-  min-width: 0;
-}
-
-.provenance {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.provenance a {
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-.groupTitle {
-  margin: 0;
-  padding: 12px 14px;
-  border-bottom: 1px solid var(--line);
-  font-size: 15px;
-  font-weight: 600;
-}
-
 .card {
   min-width: 0;
   container-type: inline-size;

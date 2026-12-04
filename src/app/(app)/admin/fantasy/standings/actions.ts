@@ -136,17 +136,16 @@ export async function saveSeasonAction(
 export async function importStandingsAction(
   competition: string,
   season: string,
-  expectedUpdatedAt: string | null,
-  data: FormData,
+  expectedRevision: string | null,
+  rawJson: string,
 ) {
   const { auditActor } = await requireAdmin();
   return saveCatalogChange(() =>
     importStandingsTable({
       competition,
       season,
-      sourceUrl: field(data, "sourceUrl"),
-      rawJson: field(data, "snapshot"),
-      expectedUpdatedAt,
+      rawJson,
+      expectedRevision,
       changedBy: auditActor,
     }),
   );
