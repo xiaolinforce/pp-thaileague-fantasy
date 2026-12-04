@@ -138,6 +138,10 @@ change does not claim that every state has fresh screenshot evidence.
   numbered pages, returning to results, the no-results state, switching
   the article language on the same URL, a working external image, absent
   and failed images, source links, and the public 404 for a draft.
+- Live filters were checked in Thai on desktop and English at 360px. The
+  search keeps focus after updates, waits until text composition finishes,
+  and retains the latest query when an earlier response is slow. Changing
+  filters resets pagination and Back restores the results and controls.
 - The configured development admin account saved a draft, received validation
   feedback for a missing translation, previewed both languages, published the
   article, and returned it to draft. The anonymous article changed from 200

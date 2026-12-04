@@ -24,6 +24,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { getNewsTagOptions, listPublishedNews } from "@/data/news";
 import type { InterfaceLanguage } from "@/lib/auth/preferences";
 import { getRequestLanguage } from "@/lib/i18n/server";
+import type { NewsTag } from "@/lib/news";
 import { publicMetadata, SITE_URL } from "@/lib/seo";
 import { NewsFilters } from "./filters";
 
@@ -63,10 +64,14 @@ export async function generateMetadata({
 }
 
 export default async function NewsPage({ searchParams }: Props) {
-  const [language, params] = await Promise.all([
+  const [language, params, tags] = await Promise.all([
     getRequestLanguage(),
     searchParams,
+    getNewsTagOptions(),
   ]);
+  const requestedSearch = readNewsSearch(params);
+  const activeTag = tags.find(({ key }) => key === requestedSearch.tag);
+  const search = { ...requestedSearch, tag: activeTag?.key ?? "" };
   const th = language === "th";
 
   return (
@@ -75,13 +80,13 @@ export default async function NewsPage({ searchParams }: Props) {
         <header className="reading-page-header">
           <h1>{th ? "ข่าวสาร" : "News"}</h1>
         </header>
+        <NewsFilters language={language} search={search} tags={tags} />
         <Suspense
           fallback={
             <div role="status" aria-busy="true">
               <span className="sr-only">
                 {th ? "กำลังโหลดข่าวสาร" : "Loading news"}
               </span>
-              <Skeleton className="mb-6 h-24 rounded-2xl" />
               <div className={styles.cards} aria-hidden="true">
                 {[1, 2, 3].map((key) => (
                   <Skeleton key={key} className="h-52 rounded-2xl" />
@@ -90,7 +95,11 @@ export default async function NewsPage({ searchParams }: Props) {
             </div>
           }
         >
-          <NewsResults language={language} search={readNewsSearch(params)} />
+          <NewsResults
+            language={language}
+            search={search}
+            activeTag={activeTag}
+          />
         </Suspense>
       </main>
     </AppShell>
@@ -100,19 +109,19 @@ export default async function NewsPage({ searchParams }: Props) {
 async function NewsResults({
   language,
   search,
+  activeTag,
 }: {
   language: InterfaceLanguage;
   search: NewsSearch;
+  activeTag?: NewsTag;
 }) {
-  const tags = await getNewsTagOptions();
-  const activeTag = tags.find(({ key }) => key === search.tag);
   const { articles, page, totalPages } = await readPublishedNews(
     language,
     search.query,
-    activeTag?.key ?? "",
+    search.tag,
     search.page,
   );
-  const currentSearch = { ...search, tag: activeTag?.key ?? "", page };
+  const currentSearch = { ...search, page };
   const th = language === "th";
   const firstPageLink = Math.max(1, Math.min(page - 1, totalPages - 2));
   const numberedPages = Array.from(
@@ -122,12 +131,6 @@ async function NewsResults({
 
   return (
     <>
-      <NewsFilters
-        key={JSON.stringify([currentSearch.query, currentSearch.tag])}
-        language={language}
-        search={currentSearch}
-        tags={tags}
-      />
       {articles.length > 0 ? (
         <div className={styles.cards}>
           {articles.map((article) => (
