@@ -1,5 +1,14 @@
 # Data sources
 
+## News
+
+Admins write and review the Thai and English versions of each article. The
+article stores the names of its sources and their original URLs. Club tags
+use the existing Thai League club identities, and the Thailand national team
+has its own tag. An optional HTTPS image URL, alt text for each language, and
+image credit record the image separately from the article sources. The image
+host serves the file directly to the reader's browser.
+
 ## Fixture attendance retirement
 
 Fixture attendance is no longer kept as an application field. Migration

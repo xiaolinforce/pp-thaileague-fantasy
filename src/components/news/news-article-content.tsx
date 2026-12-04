@@ -1,0 +1,147 @@
+import Link from "next/link";
+import { ExternalLink } from "lucide-react";
+import { badgeVariants } from "@/components/ui/badge";
+import type { InterfaceLanguage } from "@/lib/auth/preferences";
+import { isNewsUrl, type NewsArticle, type NewsTag } from "@/lib/news";
+import { cn } from "@/lib/utils";
+import { NewsImage } from "./news-image";
+import { newsHref } from "./news-urls";
+import styles from "./news.module.css";
+
+export function NewsDate({
+  date,
+  language,
+}: {
+  date: Date;
+  language: InterfaceLanguage;
+}) {
+  return (
+    <time className={styles.date} dateTime={date.toISOString()}>
+      {new Intl.DateTimeFormat(language === "th" ? "th-TH" : "en-GB", {
+        dateStyle: "medium",
+        timeZone: "Asia/Bangkok",
+      }).format(date)}
+    </time>
+  );
+}
+
+export function NewsTags({
+  tags,
+  language,
+  preview = false,
+}: {
+  tags: NewsTag[];
+  language: InterfaceLanguage;
+  preview?: boolean;
+}) {
+  if (tags.length === 0) return null;
+  const className = cn(badgeVariants({ variant: "secondary" }), styles.tag);
+
+  return (
+    <ul
+      className={styles.tags}
+      aria-label={language === "th" ? "ทีมที่เกี่ยวข้อง" : "Related teams"}
+    >
+      {tags.map(({ key, nameTh, nameEn }) => {
+        const name = language === "th" ? nameTh : nameEn;
+        return (
+          <li key={key}>
+            {preview ? (
+              <span className={className}>{name}</span>
+            ) : (
+              <Link
+                className={className}
+                href={newsHref({ tag: key })}
+                prefetch={false}
+              >
+                {name}
+              </Link>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+type ArticleContent = Pick<
+  NewsArticle,
+  | "titleTh"
+  | "titleEn"
+  | "bodyTh"
+  | "bodyEn"
+  | "imageUrl"
+  | "imageAltTh"
+  | "imageAltEn"
+  | "imageCredit"
+  | "sources"
+  | "tags"
+  | "publishedAt"
+>;
+
+export function NewsArticleContent({
+  article,
+  language,
+  preview = false,
+}: {
+  article: ArticleContent;
+  language: InterfaceLanguage;
+  preview?: boolean;
+}) {
+  const th = language === "th";
+  const title = th ? article.titleTh : article.titleEn;
+  const body = th ? article.bodyTh : article.bodyEn;
+  const imageAlt = th ? article.imageAltTh : article.imageAltEn;
+  const sources = article.sources.filter(({ url }) => isNewsUrl(url));
+  const Heading = preview ? "p" : "h1";
+
+  return (
+    <article className={styles.article} lang={language}>
+      <header className={styles.articleHeader}>
+        <Heading className={styles.articleTitle}>
+          {title || (th ? "ฉบับร่างไม่มีชื่อ" : "Untitled draft")}
+        </Heading>
+        {article.publishedAt && (
+          <NewsDate date={article.publishedAt} language={language} />
+        )}
+        <NewsTags tags={article.tags} language={language} preview={preview} />
+      </header>
+      <NewsImage
+        src={article.imageUrl}
+        alt={imageAlt}
+        className={styles.articleImage}
+        caption={
+          article.imageCredit
+            ? `${th ? "เครดิตภาพ" : "Image credit"} · ${article.imageCredit}`
+            : undefined
+        }
+        eager
+      />
+      {body && (
+        <div className={styles.articleBody}>
+          {body
+            .trim()
+            .split(/\r?\n\s*\r?\n/)
+            .map((paragraph, index) => (
+              <p key={index}>{paragraph}</p>
+            ))}
+        </div>
+      )}
+      {sources.length > 0 && (
+        <footer className={styles.sources}>
+          <h2>{th ? "แหล่งข่าว" : "Sources"}</h2>
+          <ul>
+            {sources.map(({ url, nameTh, nameEn }, index) => (
+              <li key={`${url}-${index}`}>
+                <a href={url} target="_blank" rel="noopener noreferrer">
+                  {th ? nameTh : nameEn}
+                  <ExternalLink size={15} aria-hidden="true" />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </footer>
+      )}
+    </article>
+  );
+}

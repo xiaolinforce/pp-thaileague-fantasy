@@ -8,8 +8,8 @@ the existing language preference. English is a display mode on the same URL,
 not a separate locale route. Do not publish `/en` hreflang until real English
 routes and their canonical policy exist.
 
-Indexable routes are `/`, `/rules`, `/help`, `/privacy`, `/terms`,
-`/fixtures`, and `/thai-football`. Each has its own title, description,
+Indexable routes include `/`, `/rules`, `/help`, `/privacy`, `/terms`,
+`/fixtures`, `/thai-football`, `/news`, and published news articles. Each has its own title, description,
 canonical, Open Graph and Twitter metadata. The home page includes a WebSite
 schema with the real PP Football publisher. No invented ratings, FAQ rich-result
 promises, injury news or automatic mass-generated player pages.
@@ -26,9 +26,11 @@ Robots allows private HTML to be crawled so noindex can be read. Authentication
 remains the access control. Vercel Preview emits an empty sitemap and disallows
 crawling; keep deployment protection enabled too.
 
-`/robots.txt` advertises `/sitemap.xml`. The sitemap lists only the public
-canonical URLs, without invented last-modified timestamps. Query parameters
-do not enter canonicals. Internal public links are visible in the rendered
+`/robots.txt` advertises `/sitemap.xml`. The sitemap lists public canonical
+URLs, including published articles with their stored update timestamps. News
+search and team filters use noindex. Unfiltered pages after page one use
+self-canonicals and remain discoverable through pagination links.
+Internal public links are visible in the rendered
 HTML. The signed-in home redirect and shared account shell are retained.
 
 The anonymous homepage renders its initial copy in the language selected by

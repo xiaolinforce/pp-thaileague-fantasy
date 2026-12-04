@@ -348,7 +348,7 @@ The following are product constraints, not yet reference visual patterns:
   send/verify, failure, and recovery must remain explicit.
 - Guest profiles expose upgrade rather than editable identity fields. Member
   profiles expose permitted naming and sign-out controls.
-- Keep Team, Points, Leagues, both fixture browsers, and Standings as primary navigation. Put Profile,
+- Keep Team, Points, Leagues, both fixture browsers, Standings, and News as primary navigation. Put Profile,
   Settings, Game Rules, Help, upgrade, and sign-out in one manager menu; use an
   upward Desktop popover and an inline expandable section in the compact drawer.
 - Profile owns account/team identity only. Settings owns language persistence,

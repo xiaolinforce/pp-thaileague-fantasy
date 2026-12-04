@@ -48,6 +48,10 @@ const actions: Record<string, string> = {
   feature_standings_season: "ตั้งตารางคะแนนเริ่มต้น",
   create_thai_football_match: "เพิ่มแมตช์",
   update_thai_football_match: "แก้ไขแมตช์",
+  create_news_article: "สร้างข่าว",
+  update_news_article: "แก้ไขข่าว",
+  publish_news_article: "เผยแพร่ข่าว",
+  unpublish_news_article: "นำข่าวกลับเป็นฉบับร่าง",
 };
 
 const entityLabels: Record<string, string> = {
@@ -64,6 +68,7 @@ const entityLabels: Record<string, string> = {
   standings_competition: "รายการแข่งขัน",
   standings_season: "ฤดูกาลตารางคะแนน",
   thai_football_match: "โปรแกรมบอลไทย",
+  news_article: "บทความข่าว",
 };
 
 type AuditRow = Awaited<ReturnType<typeof getAdminAudit>>["rows"][number];

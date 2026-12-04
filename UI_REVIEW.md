@@ -114,6 +114,9 @@ full authentication-flow audit; the route maturity labels below remain valid.
 | `/fixtures`                   | Data browser          | In progress | Focused Gameweek browsing implemented; empty, bilingual, and responsive states remain the next review focus.                                                                                                            |
 | `/thai-football`              | Data browser          | In progress | Month selection, competition labels, club colors and flags, and full-time details.                                                                                                                                      |
 | `/standings`                  | Ranking/community     | In progress | The featured season opens by default. Published links can open multiple named tables, and fixture-linked tables show form.                                                                                              |
+| `/news`                       | Data browser          | In progress | Published article cards, team filtering, localized search, and numbered pages.                                                                                                                                          |
+| `/news/[slug]`                | Long-form reading     | In progress | Bilingual articles with linked team tags, optional external images, and sources.                                                                                                                                        |
+| `/admin/fantasy/news`         | Operational tool      | In progress | Admin list, bilingual editor and preview, publication state, and audit history.                                                                                                                                         |
 | `/leagues`                    | Ranking/community     | In progress | Overall close-during-load and bilingual validation reset were reviewed; populated authenticated Private operations still need rendered evidence.                                                                        |
 | `/profile`                    | Account identity      | In progress | Guest/read-only team identity and responsive states reviewed; member rename evidence remains pending.                                                                                                                   |
 | `/settings`                   | Settings              | In progress | Guest device persistence and responsive language control reviewed; member reload evidence remains pending.                                                                                                              |
@@ -127,6 +130,20 @@ full authentication-flow audit; the route maturity labels below remain valid.
 The Reference labels for Team and Points reflect the product owner's accepted
 baseline and their use as the source for `UI_PATTERNS.md`. This documentation
 change does not claim that every state has fresh screenshot evidence.
+
+### 2026-12-04 — News and editorial workflow
+
+- Development Chromium verified the public grid at 1440px in Thai and at
+  360px in English. The review covered search with a team filter, both
+  numbered pages, returning to results, the no-results state, switching
+  the article language on the same URL, a working external image, absent
+  and failed images, source links, and the public 404 for a draft.
+- The configured development admin account saved a draft, received validation
+  feedback for a missing translation, previewed both languages, published the
+  article, and returned it to draft. The anonymous article changed from 200
+  back to 404. The 360px editor fits without horizontal scrolling.
+- Development captures are available under `outputs/news-qa/` for public
+  pages and `outputs/news/` for the editor and preview.
 
 ### 2026-12-04 — Shared standings editor and featured season
 

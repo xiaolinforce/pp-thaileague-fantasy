@@ -56,6 +56,7 @@ export const commonMessages = {
   mainNavigation: { th: "เมนูหลัก", en: "Main navigation" },
   thaiLeagueFixturesNav: { th: "โปรแกรมไทยลีก", en: "T1 Fixtures" },
   thaiFootballFixturesNav: { th: "โปรแกรมบอลไทย", en: "Thai Fixtures" },
+  newsNav: { th: "ข่าวสาร", en: "News" },
   teamFreeTransfers: { th: "เปลี่ยนฟรีคงเหลือ", en: "Free transfers" },
   teamTransferHit: { th: "หักคะแนน", en: "Transfer hit" },
   teamFixtureDatePending: { th: "รอยืนยันวัน", en: "Date TBC" },

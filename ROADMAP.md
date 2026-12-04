@@ -37,6 +37,8 @@
 - Verified database-backed competition and Fantasy data with source provenance.
 - Published Thai-football tables by competition and season at `/standings`,
   with a configurable default, shared table editor, and manual update history.
+- Public bilingual Thai football news and a manual editorial workflow for
+  authorized admins.
 
 ## Production readiness blockers
 
@@ -100,7 +102,7 @@ substitute for those authorization checks.
   persistence, provider suppression filtering, idempotency, and delivery audit for
   deadline reminders; notifications for player availability and reviewed score
   changes.
-- Managed player news, availability, suspension, and injury data.
+- Structured player availability, suspension, and injury data.
 - Approved live or scheduled match-stat ingestion and score review workflows.
 - Historical seasons and season rollover without rewriting prior records.
 - Additional Thai competitions through reusable competition and Fantasy season

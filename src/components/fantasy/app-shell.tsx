@@ -11,6 +11,7 @@ import {
   LockKeyhole,
   LogOut,
   Menu,
+  Newspaper,
   Settings,
   Shirt,
   Trophy,
@@ -74,6 +75,7 @@ const navigation = [
     href: "/standings",
     icon: ListOrdered,
   },
+  { label: commonMessages.newsNav, href: "/news", icon: Newspaper },
 ];
 
 const showDevelopmentLanguageTester = process.env.NODE_ENV === "development";
@@ -163,6 +165,11 @@ const adminNavigation = [
     label: "จัดการตารางคะแนน",
     href: "/admin/fantasy/standings",
     icon: ListOrdered,
+  },
+  {
+    label: { th: "จัดการข่าวสาร", en: "Manage news" },
+    href: "/admin/fantasy/news",
+    icon: Newspaper,
   },
   { label: "ข้อมูลนักเตะ", href: "/admin/fantasy/players", icon: Database },
   { label: "ประวัติการแก้ไข", href: "/admin/fantasy/audit", icon: History },

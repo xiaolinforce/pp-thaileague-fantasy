@@ -124,15 +124,15 @@ their own account controls.
 
 Reuse `AppShell` and `PageHeader` for product routes.
 
-- Visitors without a session see player navigation on the six primary routes,
+- Visitors without a session see player navigation on the seven primary routes,
   Rules, and Help. The sidebar and drawer omit the manager menu until a Guest
   or member session exists. Team, Points, and Leagues show the shared account
-  choices within the selected route. Both fixture browsers and Standings open directly.
+  choices within the selected route. Both fixture browsers, Standings, and News open directly.
 - Desktop uses a fixed 238px navy sidebar and a flexible main canvas.
 - Mobile and Tablet use a navy Top bar with a hamburger that opens the same full
   navigation in a left drawer.
-- The six primary destinations are Team, Points, Leagues, Thai League
-  fixtures, Thai football fixtures, and Standings (the featured season by default).
+- The primary destinations are Team, Points, Leagues, Thai League fixtures,
+  Thai football fixtures, Standings, and News.
   Profile, Settings, Game Rules, Help, Guest upgrade, and sign-out live in the
   manager menu at the bottom of the Desktop sidebar and inside the compact
   drawer. Compact modes must not remove information that Desktop users can reach.
@@ -182,6 +182,11 @@ has no lower reading section: retain a short game description and compact
 public links beside the authentication choices. Fit the normal landing state
 within one viewport where space permits, while preserving natural scrolling for
 short screens, enlarged text, keyboard display and taller authentication states.
+
+News lists pair visible search and team filters with a responsive article grid
+and numbered pages. News articles use a single reading column with a clear
+heading, publication date, linked team tags, and named source links. When the
+external image is absent or fails, the article reads continuously.
 
 Use short translated labels in document contents and dense table headers. Keep
 full section headings and preserve scoring conditions in visible notes beside

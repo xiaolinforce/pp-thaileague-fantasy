@@ -9,6 +9,7 @@ const paths = [
   "/terms",
   "/fixtures",
   "/thai-football",
+  "/news",
 ];
 const titles = [];
 for (const path of paths) {
@@ -92,6 +93,7 @@ for (const path of [
   "/points",
   "/leagues",
   "/admin/fantasy",
+  "/admin/fantasy/news",
   "/auth/complete",
   "/email/unsubscribe",
 ]) {
@@ -103,16 +105,34 @@ for (const path of [
   console.log(`PASS private ${path}`);
 }
 const sitemap = await (await fetch(origin + "/sitemap.xml")).text();
-assert.equal((sitemap.match(/<loc>/g) || []).length, paths.length);
+const publicOrigin = "https://fantasy.ppfootball.net";
+const sitemapUrls = Array.from(
+  sitemap.matchAll(/<loc>([^<]+)<\/loc>/g),
+  ([, url]) => url,
+);
+const publicUrls = new Set(
+  paths.map((path) => new URL(path, publicOrigin).href),
+);
+assert.equal(
+  new Set(sitemapUrls).size,
+  sitemapUrls.length,
+  "unique sitemap URLs",
+);
 for (const [source] of retiredPaths) {
   assert.ok(!sitemap.includes(source), `${source} is absent from sitemap`);
 }
-for (const path of paths)
+for (const url of publicUrls) assert.ok(sitemapUrls.includes(url), url);
+for (const url of sitemapUrls) {
+  const entry = new URL(url);
   assert.ok(
-    sitemap.includes(
-      `<loc>${new URL(path, "https://fantasy.ppfootball.net").href}</loc>`,
-    ),
+    publicUrls.has(url) ||
+      (entry.origin === publicOrigin &&
+        /^\/news\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(entry.pathname) &&
+        !entry.search &&
+        !entry.hash),
+    `unexpected sitemap URL ${url}`,
   );
+}
 const robots = await (await fetch(origin + "/robots.txt")).text();
 assert.match(robots, /Sitemap: https:\/\/fantasy.ppfootball.net\/sitemap.xml/);
 console.log("PASS sitemap and robots");

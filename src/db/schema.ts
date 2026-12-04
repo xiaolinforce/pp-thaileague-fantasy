@@ -20,6 +20,7 @@ import {
 } from "drizzle-orm/pg-core";
 import type { StandingZone } from "../lib/fantasy/competition-standings";
 import type { StandingsSnapshot } from "../lib/standings-snapshot";
+import type { NewsSource } from "../lib/news";
 
 export const competitionTypeEnum = pgEnum("competition_type", [
   "league",
@@ -434,6 +435,51 @@ export const clubs = pgTable(
     ),
     index("clubs_name_th_idx").on(table.nameTh),
     index("clubs_name_en_idx").on(table.nameEn),
+  ],
+);
+
+export const newsArticles = pgTable(
+  "news_articles",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    slug: varchar("slug", { length: 120 }).notNull().unique(),
+    titleTh: text("title_th").notNull(),
+    titleEn: text("title_en").notNull(),
+    bodyTh: text("body_th").notNull(),
+    bodyEn: text("body_en").notNull(),
+    imageUrl: text("image_url"),
+    imageAltTh: text("image_alt_th").notNull(),
+    imageAltEn: text("image_alt_en").notNull(),
+    imageCredit: text("image_credit").notNull(),
+    sources: jsonb("sources").$type<NewsSource[]>().notNull(),
+    includesThailand: boolean("includes_thailand").notNull().default(false),
+    publishedAt: timestamp("published_at", { withTimezone: true }),
+    revision: integer("revision").notNull().default(1),
+    ...timestamps,
+  },
+  (table) => [
+    index("news_articles_published_idx")
+      .on(table.publishedAt.desc(), table.id.desc())
+      .where(sql`${table.publishedAt} is not null`),
+  ],
+);
+
+export const newsArticleClubs = pgTable(
+  "news_article_clubs",
+  {
+    articleId: uuid("article_id")
+      .notNull()
+      .references(() => newsArticles.id, { onDelete: "cascade" }),
+    clubId: uuid("club_id")
+      .notNull()
+      .references(() => clubs.id),
+  },
+  (table) => [
+    uniqueIndex("news_article_clubs_article_club_unique").on(
+      table.articleId,
+      table.clubId,
+    ),
+    index("news_article_clubs_club_idx").on(table.clubId, table.articleId),
   ],
 );
 

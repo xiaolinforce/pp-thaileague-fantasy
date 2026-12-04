@@ -90,5 +90,9 @@
   "0039_unified_standings_editor": {
     "sha256": "3d1d1a26acef11afeb569cef71a65f3128ef20d78339d3d10ed66b0ea7770c80",
     "compatibility": "coordinated"
+  },
+  "0040_news_articles": {
+    "sha256": "fd37d39ab2468c1b120185fe3bb205e25b3f0cae78f07404a035639f3f84b8fc",
+    "compatibility": "compatible"
   }
 }

@@ -7,6 +7,7 @@ export const PUBLIC_PATHS = [
   "/rules",
   "/fixtures",
   "/thai-football",
+  "/news",
   "/help",
   "/privacy",
   "/terms",
@@ -54,6 +55,16 @@ const copy: Record<PublicPath, { th: [string, string]; en: [string, string] }> =
       en: [
         "Thai football fixtures and results",
         "Browse monthly fixtures and results for Thailand, Thai clubs in international and domestic cups, and Thai League 2, with kickoffs in Thailand time.",
+      ],
+    },
+    "/news": {
+      th: [
+        "ข่าวไทยลีกและทีมชาติไทย",
+        "ติดตามข่าวสโมสรไทยลีกและทีมชาติไทย ค้นหาข่าวที่สนใจ กรองตามทีม และอ่านต่อจากแหล่งข่าวต้นฉบับ",
+      ],
+      en: [
+        "Thai League and Thailand national team news",
+        "Browse news about Thai League clubs and the Thailand national team. Search, filter by team and follow links to the original sources.",
       ],
     },
     "/help": {

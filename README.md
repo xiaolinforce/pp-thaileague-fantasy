@@ -67,6 +67,8 @@ the corresponding admin pages with the selected Gameweek and fixture.
 | `/fixtures`                    | Competition fixtures grouped by Gameweek.                                                   |
 | `/thai-football`               | Thai football fixtures and results by month in Thailand time.                               |
 | `/standings`                   | Featured standings by default and a selector for published competitions and seasons.        |
+| `/news`                        | Public bilingual news with search, team filters, and pagination.                            |
+| `/news/[slug]`                 | Published article with team tags, an optional external image, and source links.             |
 | `/profile`                     | Account details, the public team name, or Guest upgrade.                                    |
 | `/settings`                    | Interface language preference for the current identity/device.                              |
 | `/rules`                       | Public beginner introduction and rules generated from the executable Fantasy configuration. |
@@ -80,6 +82,7 @@ the corresponding admin pages with the selected Gameweek and fixture.
 | `/admin/fantasy/optimal-team`  | Best possible legal team from each completed Gameweek's results.                            |
 | `/admin/fantasy/matches`       | Fixture-scoped player statistics, corrections, and highlights links.                        |
 | `/admin/fantasy/standings`     | Edit tables for any competition and season, publish them, and set the website default.      |
+| `/admin/fantasy/news`          | Create, preview, edit, publish, and unpublish bilingual news.                               |
 | `/admin/fantasy/thai-football` | Add, edit, and import Thai football matches with audit history.                             |
 | `/admin/fantasy/players`       | Current player search, effective tiers and Thai status.                                     |
 | `/admin/fantasy/audit`         | Paginated administrative operation history.                                                 |

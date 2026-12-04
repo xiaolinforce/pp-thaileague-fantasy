@@ -1,0 +1,560 @@
+"use client";
+
+import Link from "next/link";
+import { ChevronLeft, Eye, Plus } from "lucide-react";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { useLanguage } from "@/components/fantasy/i18n";
+import { useNavigationBlocker } from "@/components/fantasy/navigation-blocker";
+import { NewsArticleContent } from "@/components/news/news-article-content";
+import { NewsImage } from "@/components/news/news-image";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  isNewsUrl,
+  newsLimits,
+  type NewsArticle,
+  type NewsInput,
+  type NewsTag,
+} from "@/lib/news";
+import { AdminActionButton } from "../admin-action-button";
+import { AdminHeading, AdminNotice } from "../components";
+import admin from "../admin.module.css";
+import { saveNewsArticle } from "./actions";
+import { adminNewsPath, newsEditorCopy } from "./copy";
+import styles from "./news-admin.module.css";
+
+type Source = NewsArticle["sources"][number];
+type EditorCopy = (typeof newsEditorCopy)[keyof typeof newsEditorCopy];
+type SaveError = Awaited<ReturnType<typeof saveNewsArticle>>["error"];
+type PreviewArticle = React.ComponentProps<
+  typeof NewsArticleContent
+>["article"];
+const languages = ["th", "en"] as const;
+const blankSource = { nameTh: "", nameEn: "", url: "" };
+
+function textField(form: FormData, name: string) {
+  return String(form.get(name) ?? "").trim();
+}
+
+function SourceFields({
+  row,
+  index,
+  copy,
+  onRemove,
+}: {
+  row: { key: number; source: Source };
+  index: number;
+  copy: EditorCopy;
+  onRemove: () => void;
+}) {
+  const prefix = `source-${row.key}`;
+  return (
+    <fieldset className={styles.source}>
+      <legend>
+        {copy.source} {index + 1}
+      </legend>
+      <div className={styles.columns}>
+        <label>
+          {copy.sourceNameTh}
+          <Input
+            name={`${prefix}-nameTh`}
+            defaultValue={row.source.nameTh}
+            maxLength={newsLimits.label}
+            lang="th"
+          />
+        </label>
+        <label>
+          {copy.sourceNameEn}
+          <Input
+            name={`${prefix}-nameEn`}
+            defaultValue={row.source.nameEn}
+            maxLength={newsLimits.label}
+            lang="en"
+          />
+        </label>
+      </div>
+      <label>
+        {copy.sourceUrl}
+        <Input
+          type="url"
+          name={`${prefix}-url`}
+          defaultValue={row.source.url}
+          maxLength={newsLimits.url}
+        />
+      </label>
+      <Button type="button" variant="outline" onClick={onRemove}>
+        {copy.removeSource}
+      </Button>
+    </fieldset>
+  );
+}
+
+export function NewsEditor({
+  id,
+  article,
+  tags,
+  saved,
+}: {
+  id: string;
+  article: NewsArticle | null;
+  tags: NewsTag[];
+  saved: boolean;
+}) {
+  const { language } = useLanguage();
+  const copy = newsEditorCopy[language];
+  const { requestNavigation, setNavigationBlocked } = useNavigationBlocker();
+  const form = useRef<HTMLFormElement>(null);
+  const errorRegion = useRef<HTMLDivElement>(null);
+  const [slug, setSlug] = useState(article?.slug ?? "");
+  const [imagePreview, setImagePreview] = useState(article?.imageUrl ?? null);
+  const [sources, setSources] = useState(() =>
+    (article?.sources.length ? article.sources : [blankSource]).map(
+      (source, key) => ({ source, key }),
+    ),
+  );
+  const nextSourceKey = useRef(sources.length);
+  const [preview, setPreview] = useState<PreviewArticle | null>(null);
+  const [confirmation, setConfirmation] = useState<string | null>(null);
+  const [dirty, setDirty] = useState(false);
+  const [error, setError] = useState<SaveError>();
+  const [pending, startTransition] = useTransition();
+  const published = !!article?.publishedAt;
+
+  useEffect(() => {
+    setNavigationBlocked(dirty || pending);
+    if (!dirty && !pending) return;
+    const preventUnload = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", preventUnload);
+    return () => {
+      setNavigationBlocked(false);
+      window.removeEventListener("beforeunload", preventUnload);
+    };
+  }, [dirty, pending, setNavigationBlocked]);
+  useEffect(() => {
+    if (error) errorRegion.current?.focus();
+  }, [error]);
+
+  function markDirty() {
+    setDirty(true);
+    setError(undefined);
+  }
+
+  function readEditor(element: HTMLFormElement) {
+    const data = new FormData(element);
+    return {
+      titleTh: textField(data, "titleTh"),
+      titleEn: textField(data, "titleEn"),
+      bodyTh: textField(data, "bodyTh"),
+      bodyEn: textField(data, "bodyEn"),
+      imageUrl: textField(data, "imageUrl") || null,
+      imageAltTh: textField(data, "imageAltTh"),
+      imageAltEn: textField(data, "imageAltEn"),
+      imageCredit: textField(data, "imageCredit"),
+      sources: sources
+        .map(({ key }) => ({
+          nameTh: textField(data, `source-${key}-nameTh`),
+          nameEn: textField(data, `source-${key}-nameEn`),
+          url: textField(data, `source-${key}-url`),
+        }))
+        .filter(({ nameTh, nameEn, url }) => nameTh || nameEn || url),
+      tagKeys: data.getAll("tag").map(String),
+    };
+  }
+
+  function submit(intent: NewsInput["intent"]) {
+    const element = form.current;
+    if (pending || !element?.reportValidity()) return;
+    const input: NewsInput = {
+      ...readEditor(element),
+      id,
+      revision: article?.revision ?? null,
+      slug,
+      intent,
+    };
+    setConfirmation(null);
+    setError(undefined);
+    startTransition(async () => {
+      const result = await saveNewsArticle(input);
+      setError(result.error);
+    });
+  }
+
+  function openPreview(open: boolean) {
+    if (!open || !form.current) {
+      setPreview(null);
+      return;
+    }
+    const values = readEditor(form.current);
+    setPreview({
+      ...values,
+      titleTh: values.titleTh || newsEditorCopy.th.noTitle,
+      titleEn: values.titleEn || newsEditorCopy.en.noTitle,
+      imageUrl:
+        values.imageUrl && isNewsUrl(values.imageUrl, true)
+          ? values.imageUrl
+          : null,
+      sources: values.sources.filter(
+        ({ url, nameTh, nameEn }) => isNewsUrl(url) && nameTh && nameEn,
+      ),
+      tags: tags.filter(({ key }) => values.tagKeys.includes(key)),
+      publishedAt: article?.publishedAt ?? null,
+    });
+  }
+
+  function suggestSlug() {
+    if (!form.current) return;
+    const title = textField(new FormData(form.current), "titleEn");
+    const suggestion = title
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-/, "")
+      .slice(0, newsLimits.slug)
+      .replace(/-$/, "");
+    if (suggestion) {
+      setSlug(suggestion);
+      markDirty();
+    }
+  }
+
+  function openConfirmation(open: boolean) {
+    const element = form.current;
+    if (!open) {
+      setConfirmation(null);
+    } else if (element?.reportValidity()) {
+      setConfirmation(
+        textField(
+          new FormData(element),
+          language === "th" ? "titleTh" : "titleEn",
+        ) || copy.noTitle,
+      );
+    }
+  }
+
+  const statusAction = published ? copy.unpublish : copy.publish;
+  const errorMessage = error
+    ? {
+        invalid: copy.invalid,
+        stale: copy.stale,
+        tags: copy.tagsError,
+        slug: copy.slugError,
+      }[error]
+    : null;
+
+  return (
+    <>
+      <Link
+        className={admin.backLink}
+        href={adminNewsPath}
+        prefetch={false}
+        onClick={(event) => requestNavigation(event, adminNewsPath)}
+      >
+        <ChevronLeft aria-hidden="true" width={16} height={16} />
+        {copy.manage}
+      </Link>
+      <AdminHeading title={article ? copy.edit : copy.create} titleIsData>
+        <Badge variant={published ? "default" : "outline"}>
+          {published ? copy.published : copy.draft}
+        </Badge>
+        {published ? (
+          <Button
+            variant="outline"
+            nativeButton={false}
+            render={
+              <a
+                href={`/news/${article.slug}`}
+                target="_blank"
+                rel="noreferrer"
+              />
+            }
+          >
+            {copy.publicArticle}
+          </Button>
+        ) : null}
+      </AdminHeading>
+      {saved && !dirty ? (
+        <div className={styles.feedback} role="status">
+          <AdminNotice tone="success" title={copy.saved} />
+        </div>
+      ) : null}
+      <form
+        ref={form}
+        onChange={markDirty}
+        onSubmit={(event) => {
+          event.preventDefault();
+          submit("save");
+        }}
+      >
+        <fieldset
+          disabled={pending}
+          className={styles.editor}
+          aria-busy={pending}
+        >
+          <div className={styles.columns}>
+            {languages.map((locale) => {
+              const thai = locale === "th";
+              return (
+                <section className={admin.panel} key={locale}>
+                  <h2 lang={locale}>{thai ? copy.thai : copy.english}</h2>
+                  <label>
+                    {copy.title}
+                    <Input
+                      name={thai ? "titleTh" : "titleEn"}
+                      defaultValue={thai ? article?.titleTh : article?.titleEn}
+                      maxLength={newsLimits.label}
+                      lang={locale}
+                    />
+                  </label>
+                  <label>
+                    {copy.body}
+                    <textarea
+                      name={thai ? "bodyTh" : "bodyEn"}
+                      defaultValue={thai ? article?.bodyTh : article?.bodyEn}
+                      rows={12}
+                      maxLength={newsLimits.body}
+                      lang={locale}
+                    />
+                  </label>
+                </section>
+              );
+            })}
+          </div>
+          <section className={admin.panel}>
+            <label>
+              {copy.slug}
+              <Input
+                name="slug"
+                value={slug}
+                onChange={(event) => setSlug(event.target.value)}
+                required
+                readOnly={!!article}
+                pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
+                maxLength={newsLimits.slug}
+                aria-describedby="news-slug-note"
+                autoCapitalize="none"
+                spellCheck={false}
+              />
+            </label>
+            <p className={styles.note} id="news-slug-note">
+              {article ? `/news/${slug}` : copy.slugHelp}
+            </p>
+            {!article ? (
+              <Button variant="outline" type="button" onClick={suggestSlug}>
+                {copy.suggestSlug}
+              </Button>
+            ) : null}
+            <fieldset className={styles.teams}>
+              <legend>{copy.tags}</legend>
+              <div className={styles.tags}>
+                {tags.map((tag) => (
+                  <label key={tag.key}>
+                    <input
+                      type="checkbox"
+                      name="tag"
+                      value={tag.key}
+                      defaultChecked={article?.tags.some(
+                        ({ key }) => key === tag.key,
+                      )}
+                    />
+                    <span>{language === "th" ? tag.nameTh : tag.nameEn}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          </section>
+          <section className={admin.panel}>
+            <h2>{copy.image}</h2>
+            <label>
+              {copy.imageUrl}
+              <Input
+                type="url"
+                name="imageUrl"
+                defaultValue={article?.imageUrl ?? ""}
+                maxLength={newsLimits.url}
+                onBlur={(event) => {
+                  const url = event.target.value.trim();
+                  setImagePreview(isNewsUrl(url, true) ? url : null);
+                }}
+              />
+            </label>
+            <NewsImage
+              src={imagePreview}
+              alt={copy.preview}
+              className={styles.imagePreview}
+            />
+            <div className={styles.columns}>
+              <label>
+                {copy.imageAltTh}
+                <Input
+                  name="imageAltTh"
+                  defaultValue={article?.imageAltTh}
+                  maxLength={newsLimits.label}
+                  lang="th"
+                />
+              </label>
+              <label>
+                {copy.imageAltEn}
+                <Input
+                  name="imageAltEn"
+                  defaultValue={article?.imageAltEn}
+                  maxLength={newsLimits.label}
+                  lang="en"
+                />
+              </label>
+            </div>
+            <label>
+              {copy.imageCredit}
+              <Input
+                name="imageCredit"
+                defaultValue={article?.imageCredit}
+                maxLength={newsLimits.label}
+              />
+            </label>
+          </section>
+          <section className={admin.panel}>
+            <h2>{copy.sources}</h2>
+            {sources.map((row, index) => (
+              <SourceFields
+                key={row.key}
+                row={row}
+                index={index}
+                copy={copy}
+                onRemove={() => {
+                  setSources((current) =>
+                    current.filter(({ key }) => key !== row.key),
+                  );
+                  markDirty();
+                }}
+              />
+            ))}
+            <Button
+              variant="outline"
+              type="button"
+              disabled={sources.length >= newsLimits.sources}
+              onClick={() => {
+                const key = nextSourceKey.current++;
+                setSources((current) => [
+                  ...current,
+                  { key, source: blankSource },
+                ]);
+              }}
+            >
+              <Plus aria-hidden="true" />
+              {copy.addSource}
+            </Button>
+          </section>
+          <section className={admin.panel} aria-label={copy.save}>
+            {!published ? (
+              <p className={styles.note}>{copy.publishHint}</p>
+            ) : null}
+            <div className={styles.actions}>
+              <Dialog open={!!preview} onOpenChange={openPreview}>
+                <DialogTrigger
+                  render={<Button variant="outline" type="button" />}
+                >
+                  <Eye aria-hidden="true" />
+                  {copy.preview}
+                </DialogTrigger>
+                <DialogContent
+                  className={styles.preview}
+                  closeLabel={copy.close}
+                >
+                  <DialogHeader>
+                    <DialogTitle>{copy.preview}</DialogTitle>
+                    <DialogDescription>{copy.previewHint}</DialogDescription>
+                  </DialogHeader>
+                  {preview ? (
+                    <Tabs defaultValue={language}>
+                      <TabsList aria-label={copy.previewLanguage}>
+                        <TabsTrigger value="th" lang="th">
+                          {copy.thai}
+                        </TabsTrigger>
+                        <TabsTrigger value="en" lang="en">
+                          {copy.english}
+                        </TabsTrigger>
+                      </TabsList>
+                      {languages.map((locale) => (
+                        <TabsContent key={locale} value={locale} lang={locale}>
+                          <NewsArticleContent
+                            article={preview}
+                            language={locale}
+                            preview
+                          />
+                        </TabsContent>
+                      ))}
+                    </Tabs>
+                  ) : null}
+                </DialogContent>
+              </Dialog>
+              <AlertDialog
+                open={confirmation !== null}
+                onOpenChange={openConfirmation}
+              >
+                <AlertDialogTrigger
+                  render={
+                    <Button
+                      variant={published ? "destructive" : "outline"}
+                      type="button"
+                    />
+                  }
+                >
+                  {statusAction}
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>{statusAction}</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      <strong className={styles.confirmHeadline}>
+                        {confirmation}
+                      </strong>
+                      {published ? copy.confirmUnpublish : copy.confirmPublish}
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>{copy.cancel}</AlertDialogCancel>
+                    <AlertDialogAction
+                      variant={published ? "destructive" : "default"}
+                      onClick={() =>
+                        submit(published ? "unpublish" : "publish")
+                      }
+                    >
+                      {statusAction}
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+              <AdminActionButton pending={pending} pendingLabel={copy.pending}>
+                <>{published ? copy.save : copy.saveDraft}</>
+              </AdminActionButton>
+            </div>
+            {errorMessage ? (
+              <div className={styles.feedback} ref={errorRegion} tabIndex={-1}>
+                <AdminNotice tone="danger" title={errorMessage} />
+              </div>
+            ) : null}
+          </section>
+        </fieldset>
+      </form>
+    </>
+  );
+}

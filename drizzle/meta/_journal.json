@@ -281,6 +281,13 @@
       "when": 1796366904553,
       "tag": "0039_unified_standings_editor",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1796397258424,
+      "tag": "0040_news_articles",
+      "breakpoints": true
     }
   ]
 }
