@@ -118,7 +118,9 @@
 
 @media (hover: hover) {
   .card:hover {
-    border-color: color-mix(in srgb, var(--orange) 35%, var(--line));
+    --card-hover-border: color-mix(in srgb, var(--orange) 35%, var(--line));
+    border-color: var(--card-hover-border);
+    outline: 1px solid var(--card-hover-border);
   }
 
   .card:hover .cardTitle a {
