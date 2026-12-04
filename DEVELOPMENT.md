@@ -456,23 +456,26 @@ and never runs the optimizer.
 ### Public football standings workflow
 
 For public football standings, open `/admin/fantasy/standings`, add the
-competition and season, then import one reviewed JSON table using a `rows` array.
-Publish the season after importing its first table. To refresh it on request,
+competition and season, then import reviewed JSON. Use `rows` for a single
+table or `groups` for multiple tables. Each group specifies `id`, `nameTh`,
+`nameEn`, and `rows`. Save replaces the full set for the selected season.
+Publish the season after its first import. To refresh it on request,
 the agent can submit a reviewed replacement through the editor or call the same
 server-only `importStandingsTable` service after confirming the intended database
 branch. Use the existing Thai League 1 editor for its fixture-backed 2026/27
 table. Public reads may take up to five minutes to reflect a direct maintenance
 write. The admin action invalidates the public cache immediately.
 
-The development catalog includes Thai League 2 2025/26 and separate East and
-West entries for ACL Elite 2025/26 and 2026/27. The existing `acl-elite` URL
-opens East and `acl-elite-west` opens West. The schema migration initializes
-the Thai League 1 catalog entry.
+The development catalog includes Thai League 2 2025/26 and ACL Elite 2025/26
+and 2026/27, with East and West tables under each ACL Elite season. Older
+public `acl-elite-west` links open the combined ACL Elite view for that season
+when there is no separately published West entry.
 
 Migration `0036_single_table_standings` requires a coordinated release. It
-adds revision tokens, removes source metadata and dedicated snapshot update
-times, and constrains each snapshot to one table. Prepare any multi-table
-data in the target database before running this migration.
+adds revision tokens and removes source metadata and dedicated snapshot update
+times. Migration `0037_grouped_standings` replaces its one-table constraint
+and permits up to twelve tables. Complete the application rollout before
+importing multi-table snapshots into a shared environment.
 
 ### Fantasy league standings workflow
 

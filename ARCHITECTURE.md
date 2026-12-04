@@ -538,11 +538,12 @@ in `standings_competitions`. Each `standings_seasons` entry controls publication
 and the current-season flag. A bare `/standings` request resolves to the current
 published Thai League 1 season. Published links can also identify the competition
 and season. Thai League 1 2026/27 uses the existing fixture-backed editor and read
-model. Other tables use one ordered snapshot with bilingual names per competition
-and season. Each region with its own standings has a separate catalog entry.
-Snapshot imports validate before writing, check an opaque revision for stale
-edits, replace one season atomically, and record the previous and new rows in
-the audit log. Operators review the source before submitting the rows.
+model. Other competition seasons use an ordered snapshot with one or more
+tables. Each group in a multi-table snapshot has a stable ID, a bilingual
+heading, and its own ranks. Snapshot imports validate all groups before
+writing, check an opaque revision for stale edits, replace the season
+atomically, and record the previous and new rows in the audit log. Operators
+review the source before submitting the rows.
 
 Admin pages defer recursive localization of server-authored content until
 hydration. Lazy RSC table rows may not be traversable during server rendering;

@@ -55,17 +55,67 @@ test("malformed totals, repeated clubs, and empty imports are rejected", () => {
   assert.throws(() => parseStandingsSnapshot("{"), StandingsCatalogError);
 });
 
-test("two regions must be imported under different competitions", () => {
+const east = { id: "east", nameTh: "ตะวันออก", nameEn: "East", rows: [club] };
+const west = { id: "west", nameTh: "ตะวันตก", nameEn: "West", rows: [club] };
+
+test("a grouped snapshot keeps each table name, order, and team totals", () => {
+  const result = parseStandingsSnapshot(
+    JSON.stringify({
+      groups: [
+        east,
+        {
+          ...west,
+          rows: [
+            { ...club, points: 10 },
+            { ...club, nameEn: "Second FC", points: 5 },
+          ],
+        },
+      ],
+    }),
+  );
+  assert.deepEqual(
+    result.groups.map(({ id, name }) => ({ id, name })),
+    [
+      { id: "east", name: { th: "ตะวันออก", en: "East" } },
+      { id: "west", name: { th: "ตะวันตก", en: "West" } },
+    ],
+  );
+  assert.deepEqual(
+    result.groups.map(({ rows }) => rows.map(({ points }) => points)),
+    [[8], [10, 5]],
+  );
+});
+
+test("grouped imports require distinct IDs and bilingual names", () => {
+  for (const groups of [
+    [east, { ...west, id: "east" }],
+    [east, { ...west, nameEn: undefined }],
+    [east, { ...west, rows: [] }],
+  ]) {
+    assert.throws(
+      () => parseStandingsSnapshot(JSON.stringify({ groups })),
+      StandingsCatalogError,
+    );
+  }
   assert.throws(
     () =>
       parseStandingsSnapshot(
         JSON.stringify({
-          groups: [
-            { id: "east", rows: [club] },
-            { id: "west", rows: [club] },
-          ],
+          groups: [east, west],
+          rows: [club],
         }),
       ),
-    /Use separate competitions for separate tables/,
+    StandingsCatalogError,
+  );
+});
+
+test("an import rejects more than twelve tables", () => {
+  const groups = Array.from({ length: 13 }, (_, index) => ({
+    ...east,
+    id: `group-${index}`,
+  }));
+  assert.throws(
+    () => parseStandingsSnapshot(JSON.stringify({ groups })),
+    /Enter 1–12 standings tables/,
   );
 });

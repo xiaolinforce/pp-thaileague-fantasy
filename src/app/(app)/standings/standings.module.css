@@ -121,6 +121,15 @@
   container-type: inline-size;
 }
 
+.groupTitle {
+  margin: 0;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
 .scroll {
   min-width: 0;
   overflow-x: auto;

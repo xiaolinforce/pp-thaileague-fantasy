@@ -47,7 +47,7 @@ export default async function AdminStandings({
             target="_blank"
             rel="noreferrer"
           >
-            <AdminName th="ดูหน้าตารางคะแนน" en="View public table" />
+            <AdminName th="ดูหน้าตารางคะแนน" en="View public standings" />
           </Link>
         ) : null}
       </AdminHeading>

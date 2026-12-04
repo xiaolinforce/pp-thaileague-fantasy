@@ -63,7 +63,9 @@ export async function getAdminStandingsCatalog() {
       isCurrent: standingsSeasons.isCurrent,
       isPublished: standingsSeasons.isPublished,
       snapshotRevision: standingsSeasons.snapshotRevision,
-      rowCount: sql<number>`coalesce(jsonb_array_length(${standingsSeasons.snapshot}->'groups'->0->'rows'), 0)`,
+      tableCount: sql<number>`coalesce(jsonb_array_length(${standingsSeasons.snapshot}->'groups'), 0)`,
+      rowCount: sql<number>`(select coalesce(sum(jsonb_array_length(item->'rows')), 0)::int
+        from jsonb_array_elements(${standingsSeasons.snapshot}->'groups') item)`,
     })
     .from(standingsCompetitions)
     .leftJoin(
@@ -82,6 +84,7 @@ export async function getAdminStandingsCatalog() {
     isPublished: boolean;
     isLegacy: boolean;
     snapshotRevision: string | null;
+    tableCount: number;
     rowCount: number;
   };
   const catalog = new Map<
@@ -107,6 +110,7 @@ export async function getAdminStandingsCatalog() {
       isPublished: row.isPublished === true,
       isLegacy,
       snapshotRevision: row.snapshotRevision,
+      tableCount: row.tableCount,
       rowCount: row.rowCount,
     });
   }

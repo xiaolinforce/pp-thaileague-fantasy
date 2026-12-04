@@ -66,12 +66,15 @@ export type LeagueTableRow = {
 };
 
 type LeagueTable = {
+  id: string;
+  name: LocalizedText | null;
   rows: LeagueTableRow[];
   zones: StandingZone[];
   showForm: boolean;
 };
 
-export type LeagueTableData = LeagueTable & {
+export type LeagueTableData = {
+  tables: LeagueTable[];
   catalog: StandingsCatalogCompetition[];
   selection: { competition: string; season: string };
 };
@@ -251,6 +254,8 @@ async function loadFixtureLeagueTable(): Promise<LeagueTable> {
     zone.positions.some((position) => visiblePositions.has(position)),
   );
   return {
+    id: "table",
+    name: null,
     rows,
     zones,
     showForm: true,
@@ -259,19 +264,19 @@ async function loadFixtureLeagueTable(): Promise<LeagueTable> {
 
 const getCachedLeagueTable = unstable_cache(
   loadFixtureLeagueTable,
-  ["competition-standings-table-v4"],
+  ["competition-standings-table-v5"],
   { revalidate: 300, tags: [STANDINGS_CACHE_TAG, "fixtures-dataset"] },
 );
 
 const getCachedCatalog = unstable_cache(
   readPublishedStandingsCatalog,
-  ["standings-catalog-v2"],
+  ["standings-catalog-v3"],
   { revalidate: 300, tags: [STANDINGS_CACHE_TAG] },
 );
 
 const getCachedSnapshot = unstable_cache(
   readPublishedStandingsSnapshot,
-  ["standings-snapshot-v2"],
+  ["standings-snapshot-v3"],
   { revalidate: 300, tags: [STANDINGS_CACHE_TAG] },
 );
 
@@ -302,14 +307,20 @@ export async function getLeagueTable(
     competition: DEFAULT_STANDINGS_COMPETITION,
     season: FIXTURE_STANDINGS_SEASON,
   };
+  // Older links can still use the separately published ACL Elite West slug.
+  const requestedCompetition =
+    request.competition === "acl-elite-west" &&
+    !catalogBySlug.has("acl-elite-west")
+      ? "acl-elite"
+      : request.competition;
   const competition =
-    catalogBySlug.get(request.competition ?? DEFAULT_STANDINGS_COMPETITION) ??
+    catalogBySlug.get(requestedCompetition ?? DEFAULT_STANDINGS_COMPETITION) ??
     catalogBySlug.get(DEFAULT_STANDINGS_COMPETITION);
   const season =
     competition?.seasons.find(
       (entry) =>
         entry.slug === request.season &&
-        competition.slug === request.competition,
+        competition.slug === requestedCompetition,
     ) ??
     competition?.seasons.find((entry) => entry.isCurrent) ??
     competition?.seasons[0];
@@ -324,42 +335,45 @@ export async function getLeagueTable(
       selected.seasonSlug !== defaultSelection.season)
   ) {
     const saved = await getCachedSnapshot(selected.id);
-    const table = saved?.snapshot?.groups[0];
-    if (table) {
-      const rows = table.rows.map(
-        ({ name, abbreviation, ...row }, index): LeagueTableRow => {
-          const id = `${selected.id}-${index + 1}`;
-          return {
-            ...row,
-            position: index + 1,
-            entryId: id,
-            club: {
-              id,
-              name,
-              shortName: name,
-              abbreviation: abbreviation ?? name.en.slice(0, 3).toUpperCase(),
-              colors: DEFAULT_CLUB_COLORS,
-            },
-            goalDifference: row.goalsFor - row.goalsAgainst,
-            pointsAdjustment: row.points - row.won * 3 - row.drawn,
-            form: [],
-          };
-        },
-      );
+    if (saved?.snapshot) {
+      const tables: LeagueTable[] = saved.snapshot.groups.map((table) => ({
+        id: table.id,
+        name: table.name,
+        zones: [],
+        showForm: false,
+        rows: table.rows.map(
+          ({ name, abbreviation, ...row }, index): LeagueTableRow => {
+            const id = `${selected.id}-${table.id}-${index + 1}`;
+            return {
+              ...row,
+              position: index + 1,
+              entryId: id,
+              club: {
+                id,
+                name,
+                shortName: name,
+                abbreviation: abbreviation ?? name.en.slice(0, 3).toUpperCase(),
+                colors: DEFAULT_CLUB_COLORS,
+              },
+              goalDifference: row.goalsFor - row.goalsAgainst,
+              pointsAdjustment: row.points - row.won * 3 - row.drawn,
+              form: [],
+            };
+          },
+        ),
+      }));
       return {
         catalog,
         selection: {
           competition: selected.competitionSlug,
           season: selected.seasonSlug,
         },
-        rows,
-        zones: [],
-        showForm: false,
+        tables,
       };
     }
   }
   return {
-    ...(await getCachedLeagueTable()),
+    tables: [await getCachedLeagueTable()],
     catalog,
     selection: defaultSelection,
   };

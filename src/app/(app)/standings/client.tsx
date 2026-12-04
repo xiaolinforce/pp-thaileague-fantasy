@@ -46,6 +46,7 @@ export default function StandingsClient({ data }: { data: LeagueTableData }) {
           `${competition.name.en} · ${season.name.en}`,
         )
       : text("ตารางคะแนน", "League table");
+  const showTableTitles = data.tables.length > 1;
 
   function selectTable(selection: LeagueTableData["selection"]) {
     if (
@@ -86,7 +87,24 @@ export default function StandingsClient({ data }: { data: LeagueTableData }) {
           </div>
         </header>
 
-        <LeagueTableCard data={data} title={heading} pending={pending} />
+        {data.tables.map((table, index) => {
+          let title = heading;
+          if (showTableTitles) {
+            title = table.name
+              ? localize(table.name, language)
+              : text(`ตารางที่ ${index + 1}`, `Table ${index + 1}`);
+          }
+
+          return (
+            <LeagueTableCard
+              key={table.id}
+              data={table}
+              title={title}
+              showTitle={showTableTitles}
+              pending={pending}
+            />
+          );
+        })}
       </main>
     </AppShell>
   );
@@ -95,10 +113,12 @@ export default function StandingsClient({ data }: { data: LeagueTableData }) {
 function LeagueTableCard({
   data,
   title,
+  showTitle,
   pending,
 }: {
-  data: Pick<LeagueTableData, "rows" | "zones" | "showForm">;
+  data: LeagueTableData["tables"][number];
   title: string;
+  showTitle: boolean;
   pending: boolean;
 }) {
   const { language } = useLanguage();
@@ -118,7 +138,7 @@ function LeagueTableCard({
       aria-busy={pending}
       aria-labelledby={titleId}
     >
-      <h2 id={titleId} className="sr-only">
+      <h2 id={titleId} className={showTitle ? styles.groupTitle : "sr-only"}>
         {title}
       </h2>
       {data.rows.length === 0 ? (

@@ -78,5 +78,9 @@
   "0036_single_table_standings": {
     "sha256": "6884f4bcdef4f367600a45cbe673ce18c8fb221282ee6ba574d6183b8bdbc507",
     "compatibility": "coordinated"
+  },
+  "0037_grouped_standings": {
+    "sha256": "6bdfa6409bfe56709b8784fe57c69bafcb2c4f080da89d9670869d47046b205c",
+    "compatibility": "compatible"
   }
 }

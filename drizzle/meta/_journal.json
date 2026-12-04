@@ -260,6 +260,13 @@
       "when": 1796364593135,
       "tag": "0036_single_table_standings",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1796365453454,
+      "tag": "0037_grouped_standings",
+      "breakpoints": true
     }
   ]
 }

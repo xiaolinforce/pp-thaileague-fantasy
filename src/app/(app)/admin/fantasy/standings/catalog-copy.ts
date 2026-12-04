@@ -1,7 +1,7 @@
 export const standingsAdminTranslations = {
   จัดการตารางคะแนน: "Manage standings",
   เลือกรายการและฤดูกาลเพื่อแก้ไขตารางหรือจัดการการเผยแพร่:
-    "Select a competition and season to edit its table or manage publication.",
+    "Select a competition and season to edit standings or manage publication.",
   รายการแข่งขัน: "Competition",
   ฤดูกาล: "Season",
   เพิ่มรายการแข่งขัน: "Add competition",
@@ -31,18 +31,21 @@ export const standingsAdminTranslations = {
   บันทึกตารางคะแนนแล้ว: "Standings saved.",
   "บันทึกไม่สำเร็จ กรุณาลองอีกครั้ง": "Could not save. Please try again.",
   นำเข้าตารางคะแนน: "Import standings",
-  จำนวนทีมในตาราง: "Teams in the table",
+  จำนวนตาราง: "Tables",
+  จำนวนทีมรวมทุกตาราง: "Teams across all tables",
   ยังไม่มีข้อมูลตารางคะแนน: "No standings have been imported.",
   "ข้อมูลตารางคะแนน (JSON)": "Standings data (JSON)",
-  วางข้อมูลของทุกทีมโดยเรียงตามอันดับ: "Paste every team in rank order.",
-  "ดูตัวอย่าง JSON ของตารางคะแนน": "View standings JSON example",
-  ตรวจและบันทึกตาราง: "Validate and save table",
-  ยืนยันการบันทึกตาราง: "Confirm table save",
-  ยืนยันการแทนที่ตาราง: "Replace table",
+  "ใช้ rows สำหรับตารางเดียว หรือ groups สำหรับหลายตาราง โดยเรียงทีมตามอันดับในแต่ละตาราง":
+    "Use rows for one table or groups for multiple tables. List teams in rank order in each table.",
+  "ตัวอย่าง JSON สำหรับตารางเดียว": "Single-table JSON example",
+  "ตัวอย่าง JSON สำหรับหลายตาราง": "Multiple-table JSON example",
+  ตรวจและบันทึกตาราง: "Validate and save standings",
+  ยืนยันการแทนที่ตารางคะแนน: "Confirm standings replacement",
+  แทนที่ตารางทั้งหมด: "Replace all tables",
   กลับไปแก้ไขข้อมูลตาราง: "Back to editing",
   "กำลังบันทึกตารางคะแนน…": "Saving standings…",
-  ข้อมูลที่ส่งจะแทนที่ตารางเดิมทั้งชุดเมื่อผ่านการตรวจสอบ:
-    "The submitted data will replace the entire table after validation.",
+  ข้อมูลที่ผ่านการตรวจสอบจะแทนที่ตารางทั้งหมดของรายการและฤดูกาลที่เลือก:
+    "The submitted data will replace every table for this competition and season after validation.",
 } as const;
 
 export function standingsHref(

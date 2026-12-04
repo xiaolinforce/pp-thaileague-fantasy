@@ -452,9 +452,10 @@ preview in the table's rank column while editing. A sticky save bar keeps the
 change summary, discard and save reachable along the 16-row table.
 
 The public standings title opens a dialog with dependent competition and season
-selects. The apply action changes the URL and shows a single table. A competition
-with separate regional standings uses one option per region. Admins select the
-same competition and season before editing settings or replacing its snapshot.
+selects. The apply action changes the URL and displays every table in that
+competition season. A multi-table view uses a heading and ranks for each group.
+Admins keep one selector while changing the competition or season and replace
+the complete snapshot when importing its tables.
 
 The match operations portal keeps Gameweek and fixture selections in the URL.
 For a provisional Gameweek, the editor loads the latest whole-match import or

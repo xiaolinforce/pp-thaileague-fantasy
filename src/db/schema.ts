@@ -806,8 +806,8 @@ export const standingsSeasons = pgTable(
       sql`(${table.snapshot} is null) = (${table.snapshotRevision} is null)`,
     ),
     check(
-      "standings_seasons_single_table_check",
-      sql`${table.snapshot} is null or jsonb_array_length(${table.snapshot}->'groups') is not distinct from 1`,
+      "standings_seasons_tables_check",
+      sql`${table.snapshot} is null or (jsonb_array_length(${table.snapshot}->'groups') between 1 and 12) is true`,
     ),
   ],
 );

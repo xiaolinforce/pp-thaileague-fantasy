@@ -1,0 +1,2 @@
+ALTER TABLE "standings_seasons" DROP CONSTRAINT "standings_seasons_single_table_check";--> statement-breakpoint
+ALTER TABLE "standings_seasons" ADD CONSTRAINT "standings_seasons_tables_check" CHECK ("standings_seasons"."snapshot" is null or (jsonb_array_length("standings_seasons"."snapshot"->'groups') between 1 and 12) is true);

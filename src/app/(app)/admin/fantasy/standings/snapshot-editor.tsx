@@ -29,22 +29,53 @@ import styles from "./catalog.module.css";
 type Competition = Awaited<ReturnType<typeof getAdminStandingsCatalog>>[number];
 type Season = Competition["seasons"][number];
 
-const sample = {
-  rows: [
-    {
-      nameTh: "สโมสรตัวอย่าง",
-      nameEn: "Example Club",
-      abbreviation: "EXC",
-      played: 1,
-      won: 1,
-      drawn: 0,
-      lost: 0,
-      goalsFor: 2,
-      goalsAgainst: 1,
-      points: 3,
-    },
-  ],
+const exampleTeam = {
+  nameTh: "สโมสรตัวอย่าง เอ",
+  nameEn: "Example Club A",
+  abbreviation: "EXA",
+  played: 1,
+  won: 1,
+  drawn: 0,
+  lost: 0,
+  goalsFor: 2,
+  goalsAgainst: 1,
+  points: 3,
 };
+
+const examples = [
+  {
+    id: "single",
+    label: "ตัวอย่าง JSON สำหรับตารางเดียว",
+    data: { rows: [exampleTeam] },
+  },
+  {
+    id: "multiple",
+    label: "ตัวอย่าง JSON สำหรับหลายตาราง",
+    data: {
+      groups: [
+        {
+          id: "east",
+          nameTh: "โซนตะวันออก",
+          nameEn: "East",
+          rows: [exampleTeam],
+        },
+        {
+          id: "west",
+          nameTh: "โซนตะวันตก",
+          nameEn: "West",
+          rows: [
+            {
+              ...exampleTeam,
+              nameTh: "สโมสรตัวอย่าง บี",
+              nameEn: "Example Club B",
+              abbreviation: "EXB",
+            },
+          ],
+        },
+      ],
+    },
+  },
+];
 
 export function SnapshotEditor({
   competition,
@@ -116,10 +147,14 @@ export function SnapshotEditor({
       aria-labelledby="snapshot-title"
     >
       <h2 id="snapshot-title">{t("นำเข้าตารางคะแนน")}</h2>
-      {season.rowCount > 0 ? (
+      {season.tableCount > 0 ? (
         <dl className={styles.metadata}>
           <div>
-            <dt>{t("จำนวนทีมในตาราง")}</dt>
+            <dt>{t("จำนวนตาราง")}</dt>
+            <dd>{season.tableCount}</dd>
+          </div>
+          <div>
+            <dt>{t("จำนวนทีมรวมทุกตาราง")}</dt>
             <dd>{season.rowCount}</dd>
           </div>
         </dl>
@@ -156,21 +191,23 @@ export function SnapshotEditor({
               required
             />
             <span id="standings-json-hint" className={admin.hint}>
-              {t("วางข้อมูลของทุกทีมโดยเรียงตามอันดับ")}
+              {t(
+                "ใช้ rows สำหรับตารางเดียว หรือ groups สำหรับหลายตาราง โดยเรียงทีมตามอันดับในแต่ละตาราง",
+              )}
             </span>
           </div>
         </fieldset>
         <Accordion>
-          <AccordionItem>
-            <AccordionTrigger>
-              {t("ดูตัวอย่าง JSON ของตารางคะแนน")}
-            </AccordionTrigger>
-            <AccordionContent>
-              <pre className={styles.example} data-localize="off">
-                {JSON.stringify(sample, null, 2)}
-              </pre>
-            </AccordionContent>
-          </AccordionItem>
+          {examples.map(({ id, label, data }) => (
+            <AccordionItem key={id} value={id}>
+              <AccordionTrigger>{t(label)}</AccordionTrigger>
+              <AccordionContent>
+                <pre className={styles.example} data-localize="off">
+                  {JSON.stringify(data, null, 2)}
+                </pre>
+              </AccordionContent>
+            </AccordionItem>
+          ))}
         </Accordion>
         {result ? (
           <div role={result.success ? "status" : undefined}>
@@ -197,13 +234,17 @@ export function SnapshotEditor({
       >
         <AlertDialogContent className="product-dialog">
           <AlertDialogHeader>
-            <AlertDialogTitle>{t("ยืนยันการบันทึกตาราง")}</AlertDialogTitle>
+            <AlertDialogTitle>
+              {t("ยืนยันการแทนที่ตารางคะแนน")}
+            </AlertDialogTitle>
             <AlertDialogDescription>
               <strong data-localize="off">
                 {competition.name[language]} · {season.label}
               </strong>
               <br />
-              {t("ข้อมูลที่ส่งจะแทนที่ตารางเดิมทั้งชุดเมื่อผ่านการตรวจสอบ")}
+              {t(
+                "ข้อมูลที่ผ่านการตรวจสอบจะแทนที่ตารางทั้งหมดของรายการและฤดูกาลที่เลือก",
+              )}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="modal-actions border-t-0">
@@ -216,7 +257,7 @@ export function SnapshotEditor({
               pendingLabel="กำลังบันทึกตารางคะแนน…"
               onClick={save}
             >
-              ยืนยันการแทนที่ตาราง
+              แทนที่ตารางทั้งหมด
             </AdminActionButton>
           </AlertDialogFooter>
         </AlertDialogContent>
