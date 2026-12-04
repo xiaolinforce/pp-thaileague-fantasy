@@ -65,6 +65,16 @@
   cursor: wait;
 }
 
+.selectorLabels {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.selectorSeason {
+  font-size: 12px;
+}
+
 .pending:not(:empty) {
   display: block;
   margin-top: 8px;

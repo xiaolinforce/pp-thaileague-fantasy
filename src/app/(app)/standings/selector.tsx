@@ -25,13 +25,15 @@ import styles from "./standings.module.css";
 export function StandingsSelector({
   catalog,
   selection,
-  heading,
+  competitionLabel,
+  seasonLabel,
   pending,
   onSelect,
 }: {
   catalog: LeagueTableData["catalog"];
   selection: LeagueTableData["selection"];
-  heading: string;
+  competitionLabel: string;
+  seasonLabel: string | null;
   pending: boolean;
   onSelect: (selection: LeagueTableData["selection"]) => void;
 }) {
@@ -77,10 +79,17 @@ export function StandingsSelector({
             className={styles.selectorTrigger}
           />
         }
-        aria-label={`${heading}, ${dialogTitle}`}
+        aria-label={[competitionLabel, seasonLabel, dialogTitle]
+          .filter(Boolean)
+          .join(", ")}
         aria-disabled={pending}
       >
-        <span>{heading}</span>
+        <span className={styles.selectorLabels}>
+          <span>{competitionLabel}</span>
+          {seasonLabel && (
+            <span className={styles.selectorSeason}>{seasonLabel}</span>
+          )}
+        </span>
         <ChevronDown aria-hidden="true" />
       </DialogTrigger>
       <DialogContent

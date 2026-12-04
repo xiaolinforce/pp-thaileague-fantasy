@@ -39,13 +39,15 @@ export default function StandingsClient({ data }: { data: LeagueTableData }) {
   const season = competition?.seasons.find(
     (option) => option.slug === data.selection.season,
   );
-  const heading =
-    competition && season
-      ? text(
-          `${competition.name.th} · ฤดูกาล ${season.name.th}`,
-          `${competition.name.en} · ${season.name.en}`,
-        )
-      : text("ตารางคะแนน", "League table");
+  const competitionLabel = competition
+    ? localize(competition.name, language)
+    : text("ตารางคะแนน", "League table");
+  const seasonLabel = season
+    ? text(`ฤดูกาล ${season.name.th}`, season.name.en)
+    : null;
+  const heading = seasonLabel
+    ? `${competitionLabel} · ${seasonLabel}`
+    : competitionLabel;
   const showTableTitles = data.tables.length > 1;
 
   function selectTable(selection: LeagueTableData["selection"]) {
@@ -75,7 +77,8 @@ export default function StandingsClient({ data }: { data: LeagueTableData }) {
               <StandingsSelector
                 catalog={data.catalog}
                 selection={data.selection}
-                heading={heading}
+                competitionLabel={competitionLabel}
+                seasonLabel={seasonLabel}
                 pending={pending}
                 onSelect={selectTable}
               />
