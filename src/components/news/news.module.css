@@ -122,13 +122,20 @@ a.tag:hover {
   background: var(--orange-soft);
 }
 
-.pagination {
+.feedFooter {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px 12px;
+  min-block-size: 1px;
   margin-block-start: 24px;
 }
 
-.pagination a {
-  min-width: 40px;
-  min-height: 40px;
+.feedStatus {
+  color: var(--muted);
+  font-size: 0.875rem;
+  text-align: center;
 }
 
 .articlePage {
@@ -213,10 +220,6 @@ a.tag:hover {
 
 @media (min-width: 48rem) {
   .filter {
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-  }
-
-  .filter:has(.filterActions) {
     grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto;
   }
 

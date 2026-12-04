@@ -32,7 +32,10 @@ export function NewsFilters({
   const input = useRef<HTMLInputElement>(null);
   const [pending, startTransition] = useTransition();
   const [composing, setComposing] = useState(false);
-  const [draft, setDraft] = useState({ query: search.query, tag: search.tag });
+  const [draft, setDraft] = useState({
+    query: search.query,
+    tags: search.tags,
+  });
   const appliedHref = newsHref(search);
   const [seenHref, setSeenHref] = useState(appliedHref);
   const [requestedHref, setRequestedHref] = useState(newsHref(draft));
@@ -42,7 +45,7 @@ export function NewsFilters({
     // Keep typing uninterrupted when our own navigation finishes. Other links
     // and browser history restore the controls from the newly applied URL.
     if (appliedHref !== requestedHref) {
-      const restored = { query: search.query, tag: search.tag };
+      const restored = { query: search.query, tags: search.tags };
       setDraft(restored);
       setRequestedHref(newsHref(restored));
     }
@@ -56,7 +59,7 @@ export function NewsFilters({
     },
     [requestedHref, router],
   );
-  const draftHref = newsHref({ query: draft.query.trim(), tag: draft.tag });
+  const draftHref = newsHref({ query: draft.query.trim(), tags: draft.tags });
   useEffect(() => {
     if (composing || requestedHref === draftHref) return;
     const timer = window.setTimeout(() => navigate(draftHref), searchDelay);
@@ -64,10 +67,8 @@ export function NewsFilters({
   }, [composing, draftHref, navigate, requestedHref]);
 
   const th = language === "th";
-  const allTeams = th ? "ทุกทีม" : "All teams";
-  const options = [
-    { value: "", name: allTeams, label: allTeams },
-    ...tags.map(({ key, nameTh, nameEn, color, secondaryColor, flagCode }) => {
+  const options = tags.map(
+    ({ key, nameTh, nameEn, color, secondaryColor, flagCode }) => {
       const name = th ? nameTh : nameEn;
       return {
         value: key,
@@ -87,8 +88,11 @@ export function NewsFilters({
           </span>
         ),
       };
-    }),
-  ];
+    },
+  );
+  const selected = options.filter(({ value }) => draft.tags.includes(value));
+  const selectedNames = selected.map(({ name }) => name).join(", ");
+  const hasFilters = Boolean(draft.query.trim() || draft.tags.length);
 
   return (
     <div
@@ -122,20 +126,33 @@ export function NewsFilters({
           {th ? "ทีมที่เกี่ยวข้อง" : "Related team"}
         </label>
         <Select
+          multiple
           items={options}
-          value={draft.tag}
-          onValueChange={(tag) => {
-            if (tag === null) return;
-            setDraft({ ...draft, tag });
-            navigate(newsHref({ query: draft.query.trim(), tag }));
+          value={draft.tags}
+          onValueChange={(tags) => {
+            setDraft({ ...draft, tags });
+            navigate(newsHref({ query: draft.query.trim(), tags }));
           }}
         >
           <SelectTrigger
             id="news-team"
             aria-labelledby="news-team-label"
+            aria-describedby={
+              selected.length ? "news-team-selection" : undefined
+            }
             className="w-full min-w-0 data-[size=default]:h-10"
           >
-            <SelectValue className="min-w-0" />
+            <SelectValue className="min-w-0">
+              {selected[0]?.label ?? (th ? "ทุกทีม" : "All teams")}
+              {selected.length > 1 && (
+                <span
+                  aria-hidden="true"
+                  className="shrink-0 text-muted-foreground"
+                >
+                  +{selected.length - 1}
+                </span>
+              )}
+            </SelectValue>
           </SelectTrigger>
           <SelectContent alignItemWithTrigger={false}>
             {options.map(({ value, name, label }) => (
@@ -150,23 +167,27 @@ export function NewsFilters({
             ))}
           </SelectContent>
         </Select>
+        {selected.length > 0 && (
+          <span id="news-team-selection" className="sr-only">
+            {selectedNames}
+          </span>
+        )}
       </div>
-      {(draft.query || draft.tag) && (
-        <div className={styles.filterActions}>
-          <Button
-            type="button"
-            variant="ghost"
-            className="h-10"
-            onClick={() => {
-              setDraft({ query: "", tag: "" });
-              navigate(newsHref());
-              input.current?.focus({ preventScroll: true });
-            }}
-          >
-            {th ? "ล้างตัวกรอง" : "Clear filters"}
-          </Button>
-        </div>
-      )}
+      <div className={styles.filterActions}>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={!hasFilters}
+          className="h-10"
+          onClick={() => {
+            setDraft({ query: "", tags: [] });
+            navigate(newsHref());
+            input.current?.focus({ preventScroll: true });
+          }}
+        >
+          {th ? "ล้างตัวกรอง" : "Clear filters"}
+        </Button>
+      </div>
       <span role="status" className="sr-only">
         {pending ? (th ? "กำลังกรองข่าว" : "Filtering news") : ""}
       </span>

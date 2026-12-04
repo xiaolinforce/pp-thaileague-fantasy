@@ -28,6 +28,25 @@ export type NewsArticle = NewsContent & {
   revision: number;
 };
 
+export type NewsFeedCursor = { id: string; publishedAt: string };
+
+export type NewsFeedCard = Pick<
+  NewsArticle,
+  | "id"
+  | "slug"
+  | "titleTh"
+  | "titleEn"
+  | "imageUrl"
+  | "imageAltTh"
+  | "imageAltEn"
+  | "tags"
+> & { publishedAt: string };
+
+export type NewsFeedPage = {
+  articles: NewsFeedCard[];
+  nextCursor: NewsFeedCursor | null;
+};
+
 export type NewsInput = NewsContent & {
   id: string;
   revision: number | null;

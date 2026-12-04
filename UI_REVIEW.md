@@ -114,7 +114,7 @@ full authentication-flow audit; the route maturity labels below remain valid.
 | `/fixtures`                   | Data browser          | In progress | Focused Gameweek browsing implemented; empty, bilingual, and responsive states remain the next review focus.                                                                                                            |
 | `/thai-football`              | Data browser          | In progress | Month selection, competition labels, club colors and flags, and full-time details.                                                                                                                                      |
 | `/standings`                  | Ranking/community     | In progress | The featured season opens by default. Published links can open multiple named tables, and fixture-linked tables show form.                                                                                              |
-| `/news`                       | Data browser          | In progress | Published article cards, team filtering, localized search, and numbered pages.                                                                                                                                          |
+| `/news`                       | Data browser          | In progress | Published article cards, multi-team filtering, localized search, and scrolling results.                                                                                                                                 |
 | `/news/[slug]`                | Long-form reading     | In progress | Bilingual articles with linked team tags, optional external images, and sources.                                                                                                                                        |
 | `/admin/fantasy/news`         | Operational tool      | In progress | Admin list, bilingual editor and preview, publication state, and audit history.                                                                                                                                         |
 | `/leagues`                    | Ranking/community     | In progress | Overall close-during-load and bilingual validation reset were reviewed; populated authenticated Private operations still need rendered evidence.                                                                        |
@@ -142,6 +142,12 @@ change does not claim that every state has fresh screenshot evidence.
   search keeps focus after updates, waits until text composition finishes,
   and retains the latest query when an earlier response is slow. Changing
   filters resets pagination and Back restores the results and controls.
+- Scrolling appended the next news batch while preserving the first 12 cards.
+  Chromium covered retry after a failed request, the load-more control without
+  intersection observation, and returning from an article in the second batch.
+- Multi-team selection was checked in English at 1440px and in Thai at 360px.
+  The review covered keyboard deselection, repeated-tag URLs, retaining the
+  search query, and clearing filters with the visible outlined button.
 - The configured development admin account saved a draft, received validation
   feedback for a missing translation, previewed both languages, published the
   article, and returned it to draft. The anonymous article changed from 200

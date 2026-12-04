@@ -2,6 +2,55 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { analyticsPath } from "../../src/lib/analytics.ts";
 import { PUBLIC_PATHS, publicMetadata, SITE_URL } from "../../src/lib/seo.ts";
+import {
+  newsFeedHref,
+  newsHref,
+  readNewsSearch,
+} from "../../src/components/news/news-urls.ts";
+
+test("news URLs round-trip and normalize repeated team filters", () => {
+  assert.deepEqual(readNewsSearch({ tag: "thailand" }), {
+    query: "",
+    tags: ["thailand"],
+    page: 1,
+  });
+  const search = readNewsSearch({
+    q: " goal ",
+    tag: ["thailand", "", "buriram-united", "thailand"],
+    page: "2",
+  });
+  assert.equal(
+    newsHref(search),
+    "/news?q=goal&tag=buriram-united&tag=thailand&page=2",
+  );
+  assert.equal(
+    newsHref(search, "sample"),
+    "/news/sample?q=goal&tag=buriram-united&tag=thailand&page=2",
+  );
+});
+
+test("news feed URL keeps the filters and resumes from the cursor", () => {
+  const cursor = {
+    id: "1cf3ea5b-7a87-4980-b67f-e5dbd7a71d4a",
+    publishedAt: "2026-12-04T03:30:00.123456Z",
+  };
+  const url = new URL(
+    newsFeedHref(
+      { query: "ไทย", tags: ["thailand", "buriram-united"], page: 3 },
+      cursor,
+    ),
+    SITE_URL,
+  );
+  assert.equal(url.pathname, "/api/news");
+  assert.equal(url.searchParams.get("q"), "ไทย");
+  assert.deepEqual(url.searchParams.getAll("tag"), [
+    "buriram-united",
+    "thailand",
+  ]);
+  assert.equal(url.searchParams.get("page"), null);
+  assert.equal(url.searchParams.get("afterId"), cursor.id);
+  assert.equal(url.searchParams.get("afterDate"), cursor.publishedAt);
+});
 
 test("analytics never exposes private URL parameters or league identifiers", () => {
   assert.equal(

@@ -28,8 +28,9 @@ crawling; keep deployment protection enabled too.
 
 `/robots.txt` advertises `/sitemap.xml`. The sitemap lists public canonical
 URLs, including published articles with their stored update timestamps. News
-search and team filters use noindex. Unfiltered pages after page one use
-self-canonicals and remain discoverable through pagination links.
+search and team filters use noindex. The news list renders its first batch
+of article links in HTML and appends later batches as readers scroll. Existing
+unfiltered `?page=N` links continue to resolve with self-canonicals.
 Internal public links are visible in the rendered
 HTML. The signed-in home redirect and shared account shell are retained.
 

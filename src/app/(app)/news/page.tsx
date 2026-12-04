@@ -1,10 +1,7 @@
 import type { Metadata } from "next";
-import Image from "next/image";
-import Link from "next/link";
 import { cache, Suspense } from "react";
 import { AppShell } from "@/components/fantasy/app-shell";
-import { NewsDate, NewsTags } from "@/components/news/news-article-content";
-import { NewsImage } from "@/components/news/news-image";
+import { NewsFeed } from "@/components/news/news-feed";
 import {
   newsHref,
   readNewsSearch,
@@ -12,14 +9,6 @@ import {
   type NewsSearchParams,
 } from "@/components/news/news-urls";
 import styles from "@/components/news/news.module.css";
-import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from "@/components/ui/pagination";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getNewsTeamFilterOptions, listPublishedNews } from "@/data/news";
 import type { InterfaceLanguage } from "@/lib/auth/preferences";
@@ -29,9 +18,10 @@ import { publicMetadata, SITE_URL } from "@/lib/seo";
 import { NewsFilters } from "./filters";
 
 type Props = { searchParams: Promise<NewsSearchParams> };
+const allTeamTags: string[] = [];
 const readPublishedNews = cache(
-  (language: InterfaceLanguage, query: string, tag: string, page: number) =>
-    listPublishedNews({ language, query, tag, page }),
+  (language: InterfaceLanguage, query: string, tags: string[], page: number) =>
+    listPublishedNews({ language, query, tags, page }),
 );
 
 export async function generateMetadata({
@@ -42,15 +32,15 @@ export async function generateMetadata({
     searchParams,
   ]);
   const metadata = publicMetadata("/news", language);
-  const { query, tag, page } = readNewsSearch(params);
-  if (query || tag)
+  const { query, tags, page } = readNewsSearch(params);
+  if (query || tags.length)
     return { ...metadata, robots: { index: false, follow: true } };
   if (page === 1) return metadata;
 
   const { page: resolvedPage } = await readPublishedNews(
     language,
     "",
-    "",
+    allTeamTags,
     page,
   );
   const canonical = new URL(newsHref({ page: resolvedPage }), SITE_URL).href;
@@ -70,8 +60,13 @@ export default async function NewsPage({ searchParams }: Props) {
     getNewsTeamFilterOptions(),
   ]);
   const requestedSearch = readNewsSearch(params);
-  const activeTag = tags.find(({ key }) => key === requestedSearch.tag);
-  const search = { ...requestedSearch, tag: activeTag?.key ?? "" };
+  const activeTags = tags.filter(({ key }) =>
+    requestedSearch.tags.includes(key),
+  );
+  const search = {
+    ...requestedSearch,
+    tags: activeTags.length ? activeTags.map(({ key }) => key) : allTeamTags,
+  };
   const th = language === "th";
 
   return (
@@ -98,7 +93,7 @@ export default async function NewsPage({ searchParams }: Props) {
           <NewsResults
             language={language}
             search={search}
-            activeTag={activeTag}
+            activeTags={activeTags}
           />
         </Suspense>
       </main>
@@ -109,126 +104,47 @@ export default async function NewsPage({ searchParams }: Props) {
 async function NewsResults({
   language,
   search,
-  activeTag,
+  activeTags,
 }: {
   language: InterfaceLanguage;
   search: NewsSearch;
-  activeTag?: NewsTag;
+  activeTags: NewsTag[];
 }) {
-  const { articles, page, totalPages } = await readPublishedNews(
+  const { page, ...initial } = await readPublishedNews(
     language,
     search.query,
-    search.tag,
+    search.tags,
     search.page,
   );
   const currentSearch = { ...search, page };
+  if (initial.articles.length) {
+    return (
+      <NewsFeed
+        key={`${language}:${newsHref(currentSearch)}`}
+        language={language}
+        search={currentSearch}
+        initial={initial}
+      />
+    );
+  }
+
   const th = language === "th";
-  const firstPageLink = Math.max(1, Math.min(page - 1, totalPages - 2));
-  const numberedPages = Array.from(
-    { length: Math.min(3, totalPages) },
-    (_, index) => firstPageLink + index,
-  );
-
+  const activeLabels = [
+    search.query ? `“${search.query}”` : "",
+    ...activeTags.map((tag) => (th ? tag.nameTh : tag.nameEn)),
+  ].filter(Boolean);
   return (
-    <>
-      {articles.length > 0 ? (
-        <div className={styles.cards}>
-          {articles.map((article) => (
-            <article key={article.id} className={`product-card ${styles.card}`}>
-              <NewsImage
-                src={article.imageUrl}
-                alt={th ? article.imageAltTh : article.imageAltEn}
-                className={styles.cardImage}
-                fallback={
-                  <Image
-                    src="/news-card-fallback.webp"
-                    alt=""
-                    width={960}
-                    height={540}
-                    className={styles.cardImage}
-                    unoptimized
-                  />
-                }
-              />
-              <div className={styles.cardContent}>
-                {article.publishedAt && (
-                  <NewsDate date={article.publishedAt} language={language} />
-                )}
-                <h2 className={styles.cardTitle}>
-                  <Link
-                    href={newsHref(currentSearch, article.slug)}
-                    prefetch={false}
-                  >
-                    {th ? article.titleTh : article.titleEn}
-                  </Link>
-                </h2>
-                <NewsTags language={language} tags={article.tags} />
-              </div>
-            </article>
-          ))}
-        </div>
-      ) : (
-        <section className="product-card inline-empty-state large">
-          <h2>
-            {currentSearch.query || currentSearch.tag
-              ? th
-                ? "ไม่พบข่าวที่ตรงกับการค้นหา"
-                : "No matching news"
-              : th
-                ? "ยังไม่มีข่าวเผยแพร่"
-                : "No news published yet"}
-          </h2>
-          {(currentSearch.query || activeTag) && (
-            <p>
-              {[
-                currentSearch.query && `“${currentSearch.query}”`,
-                activeTag && (th ? activeTag.nameTh : activeTag.nameEn),
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            </p>
-          )}
-        </section>
-      )}
-
-      {totalPages > 1 && (
-        <Pagination
-          aria-label={th ? "หน้ารายการข่าว" : "News pages"}
-          className={styles.pagination}
-        >
-          <PaginationContent>
-            {page > 1 && (
-              <PaginationItem>
-                <PaginationPrevious
-                  href={newsHref({ ...currentSearch, page: page - 1 })}
-                  aria-label={th ? "หน้าก่อนหน้า" : "Previous page"}
-                  text={th ? "ก่อนหน้า" : "Previous"}
-                />
-              </PaginationItem>
-            )}
-            {numberedPages.map((number) => (
-              <PaginationItem key={number}>
-                <PaginationLink
-                  href={newsHref({ ...currentSearch, page: number })}
-                  isActive={number === page}
-                  aria-label={`${th ? "หน้า" : "Page"} ${number}/${totalPages}`}
-                >
-                  {number}
-                </PaginationLink>
-              </PaginationItem>
-            ))}
-            {page < totalPages && (
-              <PaginationItem>
-                <PaginationNext
-                  href={newsHref({ ...currentSearch, page: page + 1 })}
-                  aria-label={th ? "หน้าถัดไป" : "Next page"}
-                  text={th ? "ถัดไป" : "Next"}
-                />
-              </PaginationItem>
-            )}
-          </PaginationContent>
-        </Pagination>
-      )}
-    </>
+    <section className="product-card inline-empty-state large">
+      <h2>
+        {activeLabels.length
+          ? th
+            ? "ไม่พบข่าวที่ตรงกับการค้นหา"
+            : "No matching news"
+          : th
+            ? "ยังไม่มีข่าวเผยแพร่"
+            : "No news published yet"}
+      </h2>
+      {activeLabels.length > 0 && <p>{activeLabels.join(" · ")}</p>}
+    </section>
   );
 }

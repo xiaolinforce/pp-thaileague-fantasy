@@ -634,13 +634,16 @@ change or historical revision mutation is required.
 Public discovery routes share the existing dynamic application shell and language preference. Rules combines the beginner introduction and rule reference. The home page keeps its authentication flow and links directly to `/rules`, `/fixtures`, and `/help`. Next.js permanently redirects `/how-to-play` to `/rules` and `/thai-league/2026-27/fixtures` to `/fixtures`. Metadata defaults to noindex; reviewed public routes opt in via src/lib/seo.ts. Analytics is client-only, production-host-only and opt-in; auth creation emits a short-lived consented signup receipt, and the existing selection transaction returns a first-save flag without changing rules or schema. See SEO.md.
 
 News uses the shared app shell and request language at `/news` and
-`/news/[slug]`. The server reads published articles only and applies the
-language-specific text search, team filter, and pagination before rendering.
-An article owns one stable slug, Thai and English copy, and shared source URLs
-and publication state. Club tags reference existing clubs and the Thailand
-national team is an independent tag. The browser loads optional external
-HTTPS images directly. The authoring workflow requires admin authorization
-for reads and writes. Article, tag, revision, and audit writes commit together.
+`/news/[slug]`. The server reads published articles only. Text search uses
+the current language and the team filter matches any selected team through
+repeated `tag` parameters. The first batch renders on the server. Subsequent
+batches come from `/api/news` using the last article's publication timestamp
+and ID as the cursor. An article owns one stable slug, Thai and English copy,
+and shared source URLs and publication state. Club tags reference existing
+clubs and the Thailand national team is an independent tag. The browser loads
+optional external HTTPS images directly. The authoring workflow requires
+admin authorization for reads and writes. Article, tag, revision, and audit
+writes commit together.
 
 ## Versioned two-tier rules (2026-10-25)
 

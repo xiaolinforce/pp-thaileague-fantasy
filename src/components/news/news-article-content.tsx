@@ -51,7 +51,7 @@ export function NewsTags({
             ) : (
               <Link
                 className={className}
-                href={newsHref({ tag: key })}
+                href={newsHref({ tags: [key] })}
                 prefetch={false}
               >
                 {name}

@@ -15,17 +15,21 @@ import {
 import { cache } from "react";
 import { db } from "@/db";
 import { clubs, newsArticleClubs, newsArticles } from "@/db/schema";
+import type { InterfaceLanguage } from "@/lib/auth/preferences";
 import {
   isNewsId,
   isNewsSlug,
   thailandNewsTag,
   type NewsArticle,
+  type NewsFeedCursor,
+  type NewsFeedPage,
   type NewsTag,
 } from "@/lib/news";
 import { getFootballClubIdentities } from "./football-team-identities";
 import { getThaiLeagueClubOptions } from "./thai-football";
 
-type ArticleRow = typeof newsArticles.$inferSelect;
+const newsBatchSize = 12;
+const publicNewsOrder = [desc(newsArticles.publishedAt), desc(newsArticles.id)];
 
 export async function getNewsTagOptions(): Promise<NewsTag[]> {
   const options = await getThaiLeagueClubOptions();
@@ -59,7 +63,9 @@ export async function getNewsTeamFilterOptions() {
   });
 }
 
-async function addTags(rows: ArticleRow[]): Promise<NewsArticle[]> {
+async function addTags<Row extends { id: string; includesThailand: boolean }>(
+  rows: Row[],
+) {
   if (!rows.length) return [];
   const taggedClubs = await db
     .select({
@@ -83,22 +89,18 @@ async function addTags(rows: ArticleRow[]): Promise<NewsArticle[]> {
     tags.push(tag);
     tagsByArticle.set(articleId, tags);
   }
-  return rows.map((row) => ({
+  return rows.map(({ includesThailand, ...row }) => ({
     ...row,
     tags: [
-      ...(row.includesThailand ? [thailandNewsTag] : []),
+      ...(includesThailand ? [thailandNewsTag] : []),
       ...(tagsByArticle.get(row.id) ?? []),
     ],
   }));
 }
 
-async function listNews(
-  requestedPage: number,
-  pageSize: number,
-  order: SQL[],
-  where?: SQL,
-) {
-  const total = await db.$count(newsArticles, where);
+export async function listAdminNews({ page: requestedPage }: { page: number }) {
+  const pageSize = 20;
+  const total = await db.$count(newsArticles);
   const totalPages = Math.ceil(total / pageSize);
   const page = Math.min(
     Math.max(Number.isSafeInteger(requestedPage) ? requestedPage : 1, 1),
@@ -108,25 +110,20 @@ async function listNews(
     ? await db
         .select()
         .from(newsArticles)
-        .where(where)
-        .orderBy(...order)
+        .orderBy(desc(newsArticles.updatedAt), desc(newsArticles.id))
         .limit(pageSize)
         .offset((page - 1) * pageSize)
     : [];
   return { articles: await addTags(rows), page, totalPages };
 }
 
-export function listPublishedNews({
-  language,
-  query,
-  tag,
-  page,
-}: {
-  language: "th" | "en";
+type PublishedNewsFilters = {
+  language: InterfaceLanguage;
   query: string;
-  tag: string;
-  page: number;
-}) {
+  tags: string[];
+};
+
+function publishedNewsWhere({ language, query, tags }: PublishedNewsFilters) {
   const [title, body] =
     language === "th"
       ? [newsArticles.titleTh, newsArticles.bodyTh]
@@ -137,39 +134,94 @@ export function listPublishedNews({
         sql`strpos(lower(${body}), lower(${query})) > 0`,
       )
     : undefined;
-  const matchTag =
-    tag === thailandNewsTag.key
+  const clubTags = tags.filter((tag) => tag !== thailandNewsTag.key);
+  const matchTeam = or(
+    tags.includes(thailandNewsTag.key)
       ? eq(newsArticles.includesThailand, true)
-      : tag
-        ? exists(
-            db
-              .select({ id: newsArticleClubs.articleId })
-              .from(newsArticleClubs)
-              .innerJoin(clubs, eq(newsArticleClubs.clubId, clubs.id))
-              .where(
-                and(
-                  eq(newsArticleClubs.articleId, newsArticles.id),
-                  eq(clubs.slug, tag),
-                ),
+      : undefined,
+    clubTags.length
+      ? exists(
+          db
+            .select({ id: newsArticleClubs.articleId })
+            .from(newsArticleClubs)
+            .innerJoin(clubs, eq(newsArticleClubs.clubId, clubs.id))
+            .where(
+              and(
+                eq(newsArticleClubs.articleId, newsArticles.id),
+                inArray(clubs.slug, clubTags),
               ),
-          )
-        : undefined;
-  return listNews(
-    page,
-    12,
-    [desc(newsArticles.publishedAt), desc(newsArticles.id)],
-    and(isNotNull(newsArticles.publishedAt), matchText, matchTag),
+            ),
+        )
+      : undefined,
+  );
+  return and(isNotNull(newsArticles.publishedAt), matchText, matchTeam);
+}
+
+async function readNewsFeed(
+  where: SQL | undefined,
+  offset = 0,
+): Promise<NewsFeedPage> {
+  const rows = await db
+    .select({
+      id: newsArticles.id,
+      slug: newsArticles.slug,
+      titleTh: newsArticles.titleTh,
+      titleEn: newsArticles.titleEn,
+      imageUrl: newsArticles.imageUrl,
+      imageAltTh: newsArticles.imageAltTh,
+      imageAltEn: newsArticles.imageAltEn,
+      includesThailand: newsArticles.includesThailand,
+      // Keep database precision so articles sharing a JavaScript millisecond
+      // can still be paged in the correct order.
+      publishedAt: sql<string>`to_char(${newsArticles.publishedAt} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,
+    })
+    .from(newsArticles)
+    .where(where)
+    .orderBy(...publicNewsOrder)
+    .limit(newsBatchSize + 1)
+    .offset(offset);
+
+  const articles = await addTags(rows.slice(0, newsBatchSize));
+  const last = articles.at(-1);
+  return {
+    articles: articles.map(({ publishedAt, ...article }) => ({
+      ...article,
+      publishedAt: `${publishedAt.slice(0, 23)}Z`,
+    })),
+    nextCursor:
+      rows.length > newsBatchSize && last
+        ? { id: last.id, publishedAt: last.publishedAt }
+        : null,
+  };
+}
+
+export async function listPublishedNews({
+  page: requestedPage,
+  ...filters
+}: PublishedNewsFilters & { page: number }) {
+  const where = publishedNewsWhere(filters);
+  const total = requestedPage > 1 ? await db.$count(newsArticles, where) : 0;
+  const page = Math.min(
+    requestedPage,
+    Math.max(1, Math.ceil(total / newsBatchSize)),
+  );
+  const feed = await readNewsFeed(where, (page - 1) * newsBatchSize);
+  return { ...feed, page };
+}
+
+export function listMorePublishedNews(
+  filters: PublishedNewsFilters,
+  cursor: NewsFeedCursor,
+) {
+  return readNewsFeed(
+    and(
+      publishedNewsWhere(filters),
+      sql`(${newsArticles.publishedAt}, ${newsArticles.id}) < (${cursor.publishedAt}::timestamptz, ${cursor.id}::uuid)`,
+    ),
   );
 }
 
-export function listAdminNews({ page }: { page: number }) {
-  return listNews(page, 20, [
-    desc(newsArticles.updatedAt),
-    desc(newsArticles.id),
-  ]);
-}
-
-async function findNews(where: SQL) {
+async function findNews(where: SQL): Promise<NewsArticle | null> {
   const rows = await db.select().from(newsArticles).where(where).limit(1);
   return (await addTags(rows))[0] ?? null;
 }

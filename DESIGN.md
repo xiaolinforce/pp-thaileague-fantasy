@@ -183,10 +183,12 @@ public links beside the authentication choices. Fit the normal landing state
 within one viewport where space permits, while preserving natural scrolling for
 short screens, enlarged text, keyboard display and taller authentication states.
 
-News lists pair visible search and team filters with a responsive article grid
-and numbered pages. Search updates after a short typing pause. Team selection
-updates immediately and both filters reset pagination. Team options include
-the shared circular club colors or the Thailand flag beside the team name.
+News lists pair visible search and team filters with a responsive article grid.
+Search updates after a short typing pause. Team selection supports multiple
+teams and updates immediately. The outlined Clear filters action stays
+visible and is disabled when the search and selection are empty. Team options
+include circular club colors or the Thailand flag beside the name. The first
+batch is visible on arrival, and more articles append while scrolling.
 Cards use the orange floodlit stadium artwork when an article image is missing
 or fails to load.
 News articles use a single reading column with a clear heading, publication

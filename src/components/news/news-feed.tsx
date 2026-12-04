@@ -1,0 +1,201 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import { Button } from "@/components/ui/button";
+import type { InterfaceLanguage } from "@/lib/auth/preferences";
+import type { NewsFeedPage } from "@/lib/news";
+import { NewsDate, NewsTags } from "./news-article-content";
+import { NewsImage } from "./news-image";
+import { newsFeedHref, newsHref, type NewsSearch } from "./news-urls";
+import styles from "./news.module.css";
+
+function subscribeToObserverSupport() {
+  return () => {};
+}
+
+function hasIntersectionObserver() {
+  return typeof IntersectionObserver === "function";
+}
+
+function assumeObserverOnServer() {
+  return true;
+}
+
+type LoadingStatus = "idle" | "loading" | "failed";
+
+export function NewsFeed({
+  language,
+  search,
+  initial,
+}: {
+  language: InterfaceLanguage;
+  search: NewsSearch;
+  initial: NewsFeedPage;
+}) {
+  const [feed, setFeed] = useState(initial);
+  const [status, setStatus] = useState<LoadingStatus>("idle");
+  const sentinel = useRef<HTMLDivElement>(null);
+  const request = useRef<AbortController | null>(null);
+  const lastLoadedHref = useRef<string | null>(null);
+  const autoLoad = useSyncExternalStore(
+    subscribeToObserverSupport,
+    hasIntersectionObserver,
+    assumeObserverOnServer,
+  );
+  const moreHref = feed.nextCursor
+    ? newsFeedHref(search, feed.nextCursor)
+    : null;
+
+  const loadMore = useCallback(async () => {
+    if (!moreHref || request.current || lastLoadedHref.current === moreHref)
+      return;
+
+    const controller = new AbortController();
+    request.current = controller;
+    setStatus("loading");
+
+    try {
+      const response = await fetch(moreHref, { signal: controller.signal });
+      if (!response.ok) throw new Error("Could not load news");
+      const next: NewsFeedPage = await response.json();
+      if (!Array.isArray(next.articles)) throw new Error("Invalid news feed");
+      if (controller.signal.aborted) return;
+
+      const nextCursor =
+        next.nextCursor && newsFeedHref(search, next.nextCursor) !== moreHref
+          ? next.nextCursor
+          : null;
+
+      lastLoadedHref.current = moreHref;
+      setFeed((current) => {
+        const articles = new Map(
+          current.articles.map((article) => [article.id, article]),
+        );
+        for (const article of next.articles) {
+          if (!articles.has(article.id)) articles.set(article.id, article);
+        }
+        return { articles: [...articles.values()], nextCursor };
+      });
+      setStatus("idle");
+    } catch {
+      if (!controller.signal.aborted) setStatus("failed");
+    } finally {
+      if (request.current === controller) request.current = null;
+    }
+  }, [moreHref, search]);
+
+  useEffect(() => {
+    return () => {
+      request.current?.abort();
+      request.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    const target = sentinel.current;
+    if (!hasIntersectionObserver() || !moreHref || !target || status !== "idle")
+      return;
+
+    let observing = true;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (observing && entries.some((entry) => entry.isIntersecting))
+          void loadMore();
+      },
+      { rootMargin: "0px 0px 240px" },
+    );
+    observer.observe(target);
+    return () => {
+      observing = false;
+      observer.disconnect();
+    };
+  }, [loadMore, moreHref, status]);
+
+  const th = language === "th";
+  const loadedMore = feed.articles.length > initial.articles.length;
+  const statusMessage =
+    status === "failed"
+      ? th
+        ? "โหลดข่าวเพิ่มเติมไม่สำเร็จ"
+        : "Could not load more news"
+      : status === "loading"
+        ? th
+          ? "กำลังโหลดข่าวเพิ่มเติม…"
+          : "Loading more news…"
+        : loadedMore
+          ? th
+            ? `แสดงข่าว ${feed.articles.length} รายการ`
+            : `Showing ${feed.articles.length} articles`
+          : "";
+
+  return (
+    <>
+      <div className={styles.cards}>
+        {feed.articles.map((article) => (
+          <article key={article.id} className={`product-card ${styles.card}`}>
+            <NewsImage
+              src={article.imageUrl}
+              alt={th ? article.imageAltTh : article.imageAltEn}
+              className={styles.cardImage}
+              fallback={
+                <Image
+                  src="/news-card-fallback.webp"
+                  alt=""
+                  width={960}
+                  height={540}
+                  className={styles.cardImage}
+                  unoptimized
+                />
+              }
+            />
+            <div className={styles.cardContent}>
+              <NewsDate
+                date={new Date(article.publishedAt)}
+                language={language}
+              />
+              <h2 className={styles.cardTitle}>
+                <Link href={newsHref(search, article.slug)} prefetch={false}>
+                  {th ? article.titleTh : article.titleEn}
+                </Link>
+              </h2>
+              <NewsTags language={language} tags={article.tags} />
+            </div>
+          </article>
+        ))}
+      </div>
+      <div ref={sentinel} className={moreHref ? styles.feedFooter : undefined}>
+        <p
+          role="status"
+          className={status === "idle" ? "sr-only" : styles.feedStatus}
+        >
+          {statusMessage}
+        </p>
+        {moreHref && (status === "failed" || !autoLoad) && (
+          <Button
+            type="button"
+            variant="outline"
+            className="h-10"
+            onClick={() => void loadMore()}
+            disabled={status === "loading"}
+          >
+            {status === "failed"
+              ? th
+                ? "ลองอีกครั้ง"
+                : "Try again"
+              : th
+                ? "โหลดข่าวเพิ่มเติม"
+                : "Load more news"}
+          </Button>
+        )}
+      </div>
+    </>
+  );
+}
