@@ -187,8 +187,10 @@ News lists pair visible search and team filters with a responsive article grid.
 Search updates after a short typing pause. Team selection supports multiple
 teams and updates immediately. The outlined Clear filters action stays
 visible and is disabled when the search and selection are empty. Team options
-include circular club colors or the Thailand flag beside the name. The first
-batch is visible on arrival, and more articles append while scrolling.
+include circular club colors or the Thailand flag beside the name. A single
+selection shows its name and marker. Multiple selections show only their
+markers and a count of the ones that do not fit. The first batch is visible
+on arrival, and more articles append while scrolling.
 Cards use the orange floodlit stadium artwork when an article image is missing
 or fails to load.
 News articles use a single reading column with a clear heading, publication

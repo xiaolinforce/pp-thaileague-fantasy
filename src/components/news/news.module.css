@@ -35,6 +35,34 @@
   white-space: nowrap;
 }
 
+.filterTeamMarkers {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+}
+
+.filterTeamMarker {
+  display: flex;
+  flex: none;
+}
+
+.filterTeamOverflow {
+  flex: none;
+  color: var(--muted);
+}
+
+.filterTeamProbe {
+  position: absolute;
+  inset-inline-start: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
 .filterActions {
   justify-self: end;
 }
