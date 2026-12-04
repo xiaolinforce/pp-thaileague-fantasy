@@ -131,6 +131,26 @@ The Reference labels for Team and Points reflect the product owner's accepted
 baseline and their use as the source for `UI_PATTERNS.md`. This documentation
 change does not claim that every state has fresh screenshot evidence.
 
+### 2026-12-05 — Admin workspace consistency pass
+
+- A signed-in local admin session in Chrome at 1280px audited the remaining
+  admin routes in Thai and English. Participants, match operations, match
+  stats, audit, Thai football import and news list changed.
+- Participants filters now fit on one row. Count and sort moved to a
+  results bar. Match operations gained a Gameweek status panel; the lock or
+  finalize action opens a confirmation dialog. The lock dialog was opened and
+  cancelled, and no Gameweek was locked.
+- Match stats lists the roster before the highlight link, and roster rows no
+  longer repeat "no stats yet". Audit entries without a reason omit the
+  placeholder line. The import page uses a styled, keyboard-focusable file
+  button. The news list has a page description.
+- Two English labels showed mixed Thai and English. The participants
+  "squad size" column and the import page title now have exact dictionary
+  entries.
+- Mobile widths were not rendered because the Chrome window could not be
+  resized. Successful lifecycle runs, failed lifecycle runs and real file
+  uploads were not exercised.
+
 ### 2026-12-04 — News and editorial workflow
 
 - Development Chromium verified the public grid at 1440px in Thai and at

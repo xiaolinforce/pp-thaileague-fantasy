@@ -5,6 +5,8 @@ import {
   AdminFilters,
   AdminHeading,
   AdminLocalized,
+  AdminName,
+  AdminUrlSelect,
   Pagination,
   Status,
 } from "../components";
@@ -67,31 +69,48 @@ export default async function Participants({
               ))}
             </select>
           </label>
-          <label>
-            <span>เรียงตาม</span>
-            <select name="sort" defaultValue={sort}>
-              <option value="kind">ประเภท (สมาชิกก่อน)</option>
-              <option value="name">ชื่อทีม</option>
-              <option value="points">คะแนนรวมสูงสุด</option>
-              <option value="recent">บันทึกทีมล่าสุด</option>
-            </select>
-          </label>
+          {sort !== "kind" ? (
+            <input type="hidden" name="sort" value={sort} />
+          ) : null}
           <AdminActionButton
             className="secondary-button"
             pendingLabel="กำลังค้นหา…"
           >
             ค้นหา
           </AdminActionButton>
-          {filtered ? (
-            <Link
-              className={styles.link}
-              href={`/admin/fantasy/participants?gw=${week?.number ?? ""}`}
-              prefetch={false}
-            >
-              ล้างตัวกรอง
-            </Link>
-          ) : null}
         </AdminFilters>
+        <div className={styles.resultsBar}>
+          <p className={styles.hint}>
+            <AdminName
+              th={`พบ ${total.toLocaleString()} ทีม`}
+              en={`${total.toLocaleString()} teams`}
+            />
+            {filtered ? (
+              <>
+                {" · "}
+                <Link
+                  className={styles.link}
+                  href={`/admin/fantasy/participants?gw=${week?.number ?? ""}`}
+                  prefetch={false}
+                >
+                  ล้างตัวกรอง
+                </Link>
+              </>
+            ) : null}
+          </p>
+          <AdminUrlSelect
+            name="sort"
+            label="เรียงตาม"
+            value={sort === "kind" ? "" : sort}
+            options={[
+              { value: "", label: "ประเภท (สมาชิกก่อน)" },
+              { value: "name", label: "ชื่อทีม" },
+              { value: "points", label: "คะแนนรวมสูงสุด" },
+              { value: "recent", label: "บันทึกทีมล่าสุด" },
+            ]}
+            reset={["page"]}
+          />
+        </div>
         {rows.length ? (
           <div
             className={styles.scroll}

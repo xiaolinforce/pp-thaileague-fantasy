@@ -40,7 +40,11 @@ export default async function AdminNews({
 
   return (
     <>
-      <AdminHeading title={copy.manage} titleIsData>
+      <AdminHeading
+        title={copy.manage}
+        description={copy.manageDescription}
+        titleIsData
+      >
         <Button
           variant="outline"
           nativeButton={false}

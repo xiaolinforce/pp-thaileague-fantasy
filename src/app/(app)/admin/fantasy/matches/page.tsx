@@ -158,41 +158,19 @@ export default async function Matches({
       </section>
 
       {fixture ? (
-        <section className={styles.panel} aria-labelledby="highlight-heading">
-          <h2 id="highlight-heading">ลิงก์คลิปไฮไลท์</h2>
-          <p className={styles.hint}>
-            แสดงปุ่มไฮไลท์ในรายละเอียดผลการแข่งขัน เว้นว่างเพื่อซ่อนปุ่ม
-            ไม่มีผลต่อคะแนน Fantasy
-          </p>
-          <AdminForm
-            key={`${fixture.id}:${fixture.highlight_url ?? ""}`}
-            action={saveFixtureHighlightAction}
-            label="บันทึกลิงก์ไฮไลท์"
-            initialValues={{ highlightUrl: fixture.highlight_url ?? "" }}
-            confirmation={{
-              th: `บันทึกลิงก์คลิปไฮไลท์ของ ${fixture.home_th} พบ ${fixture.away_th}`,
-              en: `Save the highlights link for ${fixture.home_en} vs ${fixture.away_en}.`,
-            }}
-          >
-            <input type="hidden" name="fixtureId" value={fixture.id} />
-            <label>
-              <span>ลิงก์คลิปไฮไลท์</span>
-              <input
-                type="url"
-                name="highlightUrl"
-                defaultValue={fixture.highlight_url ?? ""}
-                maxLength={2048}
-                placeholder="https://"
-              />
-            </label>
-          </AdminForm>
-        </section>
-      ) : null}
-
-      {fixture ? (
         <div className={styles.workbench}>
           <section className={styles.panel} aria-labelledby="roster-heading">
-            <h2 id="roster-heading">นักเตะในคู่แข่งขัน</h2>
+            <div className={styles.panelHeader}>
+              <div>
+                <h2 id="roster-heading">นักเตะในคู่แข่งขัน</h2>
+                <p className={styles.hint}>
+                  <AdminName
+                    th="เลือกชื่อนักเตะเพื่อแก้ไข · ขีด (—) คือยังไม่มีสถิติ"
+                    en="Select a player to edit · A dash (—) means no stats yet"
+                  />
+                </p>
+              </div>
+            </div>
             {data.players.length ? (
               <div
                 className={styles.scroll}
@@ -235,11 +213,6 @@ export default async function Matches({
                               <AdminName th={p.th} en={p.en} />
                               <LinkPendingHint />
                             </Link>
-                            {!p.has_stats ? (
-                              <span className={styles.cellMeta}>
-                                ยังไม่มีสถิติ
-                              </span>
-                            ) : null}
                           </td>
                           <td>{positionShort[p.position] ?? p.position}</td>
                           <td className={styles.num}>{p.minutes ?? "—"}</td>
@@ -359,6 +332,37 @@ export default async function Matches({
           <p className={styles.empty}>ยังไม่มีการแข่งขันใน Gameweek นี้</p>
         </section>
       )}
+      {fixture ? (
+        <section className={styles.panel} aria-labelledby="highlight-heading">
+          <h2 id="highlight-heading">ลิงก์คลิปไฮไลท์</h2>
+          <p className={styles.hint}>
+            แสดงปุ่มไฮไลท์ในรายละเอียดผลการแข่งขัน เว้นว่างเพื่อซ่อนปุ่ม
+            ไม่มีผลต่อคะแนน Fantasy
+          </p>
+          <AdminForm
+            key={`${fixture.id}:${fixture.highlight_url ?? ""}`}
+            action={saveFixtureHighlightAction}
+            label="บันทึกลิงก์ไฮไลท์"
+            initialValues={{ highlightUrl: fixture.highlight_url ?? "" }}
+            confirmation={{
+              th: `บันทึกลิงก์คลิปไฮไลท์ของ ${fixture.home_th} พบ ${fixture.away_th}`,
+              en: `Save the highlights link for ${fixture.home_en} vs ${fixture.away_en}.`,
+            }}
+          >
+            <input type="hidden" name="fixtureId" value={fixture.id} />
+            <label>
+              <span>ลิงก์คลิปไฮไลท์</span>
+              <input
+                type="url"
+                name="highlightUrl"
+                defaultValue={fixture.highlight_url ?? ""}
+                maxLength={2048}
+                placeholder="https://"
+              />
+            </label>
+          </AdminForm>
+        </section>
+      ) : null}
     </AdminLocalized>
   );
 }

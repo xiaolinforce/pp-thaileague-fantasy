@@ -179,9 +179,14 @@ export default async function Audit({
                           <AdminDate value={first.createdAt.toISOString()} />
                         </span>
                       </span>
-                      <span className={styles.auditReason} data-localize="off">
-                        {first.reason || "—"}
-                      </span>
+                      {first.reason ? (
+                        <span
+                          className={styles.auditReason}
+                          data-localize="off"
+                        >
+                          {first.reason}
+                        </span>
+                      ) : null}
                     </summary>
                     {group.length > 1 ? (
                       <ol className={styles.auditGroup}>

@@ -127,6 +127,21 @@
 .sectionHeader .urlSelect {
   width: min(100%, 180px);
 }
+/* Result count and sort order sit between the filters and the table. */
+.resultsBar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 10px 16px;
+  margin: -4px 0 14px;
+}
+.resultsBar .hint {
+  margin: 0;
+}
+.resultsBar .urlSelect {
+  width: min(100%, 240px);
+}
 .footnote {
   margin: 10px 0 0;
   color: var(--muted);
@@ -268,6 +283,26 @@
 .actionZone {
   padding-top: 18px;
   border-top: 1px solid var(--line);
+}
+.titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+.lifecycle {
+  display: grid;
+  gap: 12px;
+}
+.lifecycle .feedback {
+  margin: 0;
+}
+.panel > .notice:last-child {
+  margin-bottom: 0;
+}
+/* Fixture facts under a filter row read left to right, not as a centred scoreboard. */
+.fixtureMeta.fixtureMeta {
+  justify-content: flex-start;
 }
 .taskList {
   display: grid;

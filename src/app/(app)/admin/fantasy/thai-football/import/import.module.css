@@ -25,6 +25,49 @@ fieldset.source {
   display: none;
 }
 
+.filePicker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  min-width: 0;
+}
+
+/* The native control stays focusable for keyboard and assistive technology. */
+.filePicker .fileInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.fileButton {
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.fileInput:focus-visible + .fileButton {
+  outline: 2px solid var(--orange-deep);
+  outline-offset: 3px;
+}
+
+fieldset:disabled .fileButton {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.fileName {
+  min-width: 0;
+  color: var(--muted);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
 .source textarea.json,
 .code {
   font-family: ui-monospace, Consolas, monospace;

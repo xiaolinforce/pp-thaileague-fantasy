@@ -442,6 +442,17 @@ disable the form and completion/failure is announced locally.
 - **Dynamic text:** counts and sentences with values use `AdminName` with
   explicit Thai and English; avoid short generic dictionary keys because
   the admin dictionary also performs substring replacement.
+- **Filters versus results:** the filter row holds only what narrows the
+  results. Result count and sort order sit in a results bar above the table so
+  the filters fit one row at desktop width.
+- **Gameweek operations:** a lifecycle action sits in its own status panel
+  with the Gameweek status, a one-line next step, and any unavailable-state
+  notice. Locking or finalizing always opens a confirmation dialog.
+- **Secondary settings:** settings that do not affect scoring, such as a
+  highlight link, follow the main workbench rather than preceding it.
+- **File inputs:** a visually hidden native input is paired with a
+  `secondary-button` label and a localized file-name status. The native
+  "Choose File" control is never shown.
 
 Participant counts link to matching directory filters. Tables retain their
 headers and scroll within an explicitly labelled keyboard-focusable region on

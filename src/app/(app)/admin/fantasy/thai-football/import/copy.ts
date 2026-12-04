@@ -4,6 +4,9 @@ export const importTranslations: Record<string, string> = {
   นำเข้าแมตช์หลายรายการ: "Import matches in bulk",
   ข้อมูลแมตช์: "Match data",
   "เลือกไฟล์ JSON": "Choose a JSON file",
+  "ไฟล์ JSON": "JSON file",
+  "ยังไม่ได้เลือกไฟล์ หรือวาง JSON ด้านล่าง":
+    "No file selected. You can also paste JSON below.",
   "วางหรือแก้ไข JSON": "Paste or edit JSON",
   ตรวจรายการ: "Review matches",
   "กำลังตรวจรายการ…": "Reviewing matches…",

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
+import { FileUp } from "lucide-react";
 import { useLanguage } from "@/components/fantasy/i18n";
 import { useNavigationBlocker } from "@/components/fantasy/navigation-blocker";
 import {
@@ -402,21 +403,38 @@ export function ThaiFootballImport() {
         >
           <fieldset className={styles.source} disabled={busy}>
             <div className={styles.field}>
-              <label htmlFor="import-matches-file">{t("เลือกไฟล์ JSON")}</label>
-              <Input
-                id="import-matches-file"
-                type="file"
-                accept=".json,application/json"
-                aria-describedby="import-matches-limit"
-                onChange={(event) => {
-                  const file = event.currentTarget.files?.[0];
-                  event.currentTarget.value = "";
-                  if (file) void loadFile(file);
-                }}
-              />
-              <span className={admin.hint} role="status" data-localize="off">
-                {readingFile ? t("กำลังอ่านไฟล์…") : fileName}
-              </span>
+              <span>{t("ไฟล์ JSON")}</span>
+              <div className={styles.filePicker}>
+                <Input
+                  id="import-matches-file"
+                  className={styles.fileInput}
+                  type="file"
+                  accept=".json,application/json"
+                  aria-describedby="import-matches-file-status import-matches-limit"
+                  onChange={(event) => {
+                    const file = event.currentTarget.files?.[0];
+                    event.currentTarget.value = "";
+                    if (file) void loadFile(file);
+                  }}
+                />
+                <label
+                  htmlFor="import-matches-file"
+                  className={`secondary-button ${styles.fileButton}`}
+                >
+                  <FileUp aria-hidden="true" width={16} height={16} />
+                  {t("เลือกไฟล์ JSON")}
+                </label>
+                <span
+                  id="import-matches-file-status"
+                  className={styles.fileName}
+                  role="status"
+                  data-localize="off"
+                >
+                  {readingFile
+                    ? t("กำลังอ่านไฟล์…")
+                    : fileName || t("ยังไม่ได้เลือกไฟล์ หรือวาง JSON ด้านล่าง")}
+                </span>
+              </div>
             </div>
             <label className={styles.field}>
               {t("วางหรือแก้ไข JSON")}

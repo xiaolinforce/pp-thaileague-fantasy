@@ -3,6 +3,8 @@ export const adminNewsPath = "/admin/fantasy/news";
 export const newsEditorCopy = {
   th: {
     manage: "จัดการข่าวสาร",
+    manageDescription:
+      "เขียนข่าวสองภาษา ระบุทีมที่เกี่ยวข้อง แล้วเผยแพร่เมื่อพร้อม",
     create: "เพิ่มข่าว",
     edit: "แก้ไขข่าว",
     noTitle: "ข่าวยังไม่มีหัวข้อ",
@@ -60,6 +62,8 @@ export const newsEditorCopy = {
   },
   en: {
     manage: "Manage news",
+    manageDescription:
+      "Write bilingual articles, tag the related clubs and publish when ready.",
     create: "Add article",
     edit: "Edit article",
     noTitle: "Untitled article",
