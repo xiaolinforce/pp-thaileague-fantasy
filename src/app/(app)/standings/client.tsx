@@ -48,7 +48,7 @@ export default function StandingsClient({ data }: { data: LeagueTableData }) {
   const heading = seasonLabel
     ? `${competitionLabel} · ${seasonLabel}`
     : competitionLabel;
-  const showTableTitles = data.tables.length > 1;
+  const hasMultipleTables = data.tables.length > 1;
 
   function selectTable(selection: LeagueTableData["selection"]) {
     if (
@@ -91,19 +91,18 @@ export default function StandingsClient({ data }: { data: LeagueTableData }) {
         </header>
 
         {data.tables.map((table, index) => {
-          let title = heading;
-          if (showTableTitles) {
-            title = table.name
-              ? localize(table.name, language)
-              : text(`ตารางที่ ${index + 1}`, `Table ${index + 1}`);
-          }
+          const title = table.name
+            ? localize(table.name, language)
+            : hasMultipleTables
+              ? text(`ตารางที่ ${index + 1}`, `Table ${index + 1}`)
+              : heading;
 
           return (
             <LeagueTableCard
               key={table.id}
               data={table}
               title={title}
-              showTitle={showTableTitles}
+              showTitle={Boolean(table.name) || hasMultipleTables}
               pending={pending}
             />
           );
