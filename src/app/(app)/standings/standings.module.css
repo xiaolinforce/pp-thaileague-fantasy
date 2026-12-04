@@ -121,6 +121,12 @@
 }
 
 @media (width >= 48rem) {
+  .selectorLabels {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+
   [data-slot="dialog-content"].selectorDialog {
     width: min(400px, calc(100% - 32px));
   }
