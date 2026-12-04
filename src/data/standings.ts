@@ -23,10 +23,11 @@ import {
   type StandingsFixtureData,
   type StandingsSnapshotTable,
 } from "@/lib/standings-snapshot";
-import type {
-  ClubColorPalette,
-  CompetitionClubView,
-  LocalizedText,
+import {
+  NEUTRAL_TEAM_COLORS,
+  type ClubColorPalette,
+  type CompetitionClubView,
+  type LocalizedText,
 } from "@/lib/competition-types";
 import {
   compareStandings,
@@ -37,6 +38,8 @@ import {
   type MatchResult,
   type StandingZone,
 } from "@/lib/fantasy/competition-standings";
+import { nationalTeamFlagCode } from "@/lib/football-team-identity";
+import { getFootballClubIdentities } from "./football-team-identities";
 import {
   readPublishedStandingsCatalog,
   readPublishedStandingsSnapshot,
@@ -45,16 +48,17 @@ import {
 
 export const STANDINGS_CACHE_TAG = "competition-standings";
 const DEFAULT_CLUB_COLORS: ClubColorPalette = [
-  "#E7E5E4",
-  "#D6D3D1",
-  "#D6D3D1",
-  "#E7E5E4",
+  NEUTRAL_TEAM_COLORS[0],
+  NEUTRAL_TEAM_COLORS[1],
+  NEUTRAL_TEAM_COLORS[1],
+  NEUTRAL_TEAM_COLORS[0],
 ];
 
 export type LeagueTableRow = {
   entryId: string;
   position: number;
   club: CompetitionClubView;
+  flagCode: string | null;
   played: number;
   won: number;
   drawn: number;
@@ -199,6 +203,7 @@ function publicTable(
     string,
     Awaited<ReturnType<typeof getCachedFixtureContext>>
   >,
+  identities: Awaited<ReturnType<typeof getFootballClubIdentities>>,
 ): LeagueTable {
   const context = table.fixtureSeasonId
     ? fixtureContext.get(table.fixtureSeasonId)
@@ -212,6 +217,9 @@ function publicTable(
     rows: table.rows.map((row, index) => {
       const id = standingsSnapshotRowId(row, index);
       const club = row.entryId ? clubByEntry.get(row.entryId) : undefined;
+      const identity = club
+        ? identities.byId.get(club.id)
+        : identities.find(row.name.th, row.name.en);
       const usesFixtureName =
         club && row.name.th === club.name.th && row.name.en === club.name.en;
       return {
@@ -225,8 +233,9 @@ function publicTable(
             row.abbreviation ??
             club?.abbreviation ??
             row.name.en.slice(0, 3).toUpperCase(),
-          colors: club?.colors ?? DEFAULT_CLUB_COLORS,
+          colors: identity?.colors ?? club?.colors ?? DEFAULT_CLUB_COLORS,
         },
+        flagCode: club || identity ? null : nationalTeamFlagCode(row.name),
         played: row.played,
         won: row.won,
         drawn: row.drawn,
@@ -293,14 +302,18 @@ export async function getLeagueTable(
       ),
     ),
   ];
-  const fixtureContext = new Map(
-    await Promise.all(
+  const [fixtureContexts, identities] = await Promise.all([
+    Promise.all(
       fixtureIds.map(
         async (id) => [id, await getCachedFixtureContext(id)] as const,
       ),
     ),
+    getFootballClubIdentities(),
+  ]);
+  const fixtureContext = new Map(fixtureContexts);
+  const tables = groups.map((table) =>
+    publicTable(table, fixtureContext, identities),
   );
-  const tables = groups.map((table) => publicTable(table, fixtureContext));
   return {
     tables: tables.length
       ? tables

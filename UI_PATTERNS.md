@@ -96,9 +96,11 @@ the selected year. When a month has both upcoming fixtures and scored results,
 show two view buttons below the month selector. Open Fixtures by default for
 each month and include scheduled and postponed matches. Results shows only
 finished matches with scores for both teams. Show the latest result date first
-and keep kickoff order within each day. Each row names its competition. Linked
-Thai League clubs use their club colors, other Thai clubs use orange, and foreign
-clubs and national teams use circular country flags. If a shootout decided a match,
+and keep kickoff order within each day. Each row names its competition. The
+calendar and standings use saved club colors, finding the club by ID or by a
+unique full-name match. National teams use circular flags. The calendar retains
+country flags for foreign clubs without a saved palette. Other teams without a
+palette use neutral gray. If a shootout decided a match,
 the row shows its shootout score on a separate line below the match score pill.
 Finished match details use the shared scoreboard and show the round, date,
 recorded venue, and shootout score where available. The match source opens in

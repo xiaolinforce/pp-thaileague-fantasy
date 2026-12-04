@@ -2,6 +2,10 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { test } from "node:test";
 import { footballFlagCodes } from "../../src/lib/football-flags";
+import {
+  indexFootballClubs,
+  nationalTeamFlagCode,
+} from "../../src/lib/football-team-identity";
 import { parseThaiFootballForm } from "../../src/lib/thai-football-form";
 import {
   adjacentThaiFootballMonth,
@@ -73,6 +77,50 @@ test("bundles a circular flag for every country selectable in the editor", () =>
   assert.ok(footballFlagCodes.includes("th"));
   for (const code of footballFlagCodes)
     assert.ok(existsSync(`public/flags/${code}.svg`), code);
+});
+
+test("resolves historical club names and season-entry variants without matching a different club", () => {
+  const clubs = indexFootballClubs([
+    {
+      id: "1",
+      slug: "true-bangkok-united",
+      nameTh: "ทรู แบงค็อก ยูไนเต็ด",
+      nameEn: "True Bangkok United",
+      displayNameTh: "ทรู แบงค็อก ยูไนเต็ด",
+      displayNameEn: "Bangkok United",
+    },
+    {
+      id: "2",
+      slug: "port-fc",
+      nameTh: "การท่าเรือ เอฟซี",
+      nameEn: "Port FC",
+      displayNameTh: null,
+      displayNameEn: null,
+    },
+  ]);
+
+  assert.equal(clubs.find(null, "Bangkok Utd.")?.id, "1");
+  assert.equal(clubs.find("การท่าเรือ", null)?.id, "2");
+  assert.equal(clubs.find("ทรู แบงค็อก ยูไนเต็ด", "Port F.C."), undefined);
+  assert.equal(clubs.find("บางกอก เอฟซี", "Bangkok FC"), undefined);
+});
+
+test("resolves national flags from country names without tagging similarly named clubs", () => {
+  for (const [th, en, code] of [
+    ["เกาหลีใต้", "Korea Republic", "kr"],
+    ["ไชนีสไทเป", "Chinese Taipei", "tw"],
+    ["", "China PR", "cn"],
+    ["ไทย", "Thailand", "th"],
+    ["ญี่ปุ่น", "Japan", "jp"],
+    ["", "Northern Ireland", "gb-nir"],
+  ]) {
+    assert.equal(nationalTeamFlagCode({ th, en }), code);
+  }
+  assert.equal(nationalTeamFlagCode({ th: "ไทย", en: "Japan" }), null);
+  assert.equal(
+    nationalTeamFlagCode({ th: "บางกอก เอฟซี", en: "Bangkok FC" }),
+    null,
+  );
 });
 
 test("month navigation crosses years and handles invalid calendar entries", () => {

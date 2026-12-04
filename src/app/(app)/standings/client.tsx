@@ -4,7 +4,7 @@ import { ListOrdered } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useId, useTransition } from "react";
 import { AppShell } from "@/components/fantasy/app-shell";
-import { ClubColor } from "@/components/fantasy/club-colors";
+import { FootballTeamMarker } from "@/components/fantasy/football-team-marker";
 import { useLanguage } from "@/components/fantasy/i18n";
 import { localize } from "@/lib/competition-types";
 import type {
@@ -241,7 +241,8 @@ function LeagueTableCard({
                       </td>
                       <th scope="row" className={styles.clubCell}>
                         <span className={styles.club} title={name}>
-                          <ClubColor
+                          <FootballTeamMarker
+                            flagCode={row.flagCode}
                             color={row.club.colors[0]}
                             secondaryColor={row.club.colors[1]}
                             size="small"

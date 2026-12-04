@@ -8,6 +8,7 @@ export type LocalizedText = {
 export type CompetitionPosition = "GK" | "DEF" | "MID" | "FWD";
 
 export type ClubColorPalette = [string, string, string, string];
+export const NEUTRAL_TEAM_COLORS = ["#E7E5E4", "#D6D3D1"] as const;
 
 export type CompetitionPlayerView = {
   id: string;

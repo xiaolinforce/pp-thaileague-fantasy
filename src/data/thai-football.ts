@@ -1,15 +1,14 @@
 import "server-only";
 
 import { and, asc, eq, gte, lt, sql } from "drizzle-orm";
-import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/db";
 import {
   clubs,
-  clubVisualIdentities,
   competitionEntries,
   competitionSeasons,
   thaiFootballMatches,
 } from "@/db/schema";
+import { getFootballClubIdentities } from "./football-team-identities";
 
 type Team = {
   name: string | null;
@@ -81,65 +80,42 @@ export async function getThaiFootballMatches(
   month: string,
 ): Promise<ThaiFootballMatch[]> {
   const start = `${month}-01`;
-  const homeClub = alias(clubs, "home_club");
-  const awayClub = alias(clubs, "away_club");
-  const homeColors = alias(clubVisualIdentities, "home_colors");
-  const awayColors = alias(clubVisualIdentities, "away_colors");
-  const rows = await db
-    .select({
-      match: thaiFootballMatches,
-      homeClub: {
-        nameTh: homeClub.nameTh,
-        nameEn: homeClub.nameEn,
-        shortNameTh: homeClub.shortNameTh,
-        shortNameEn: homeClub.shortNameEn,
-      },
-      awayClub: {
-        nameTh: awayClub.nameTh,
-        nameEn: awayClub.nameEn,
-        shortNameTh: awayClub.shortNameTh,
-        shortNameEn: awayClub.shortNameEn,
-      },
-      homeColors: {
-        primary: homeColors.topLeftColor,
-        secondary: homeColors.topRightColor,
-      },
-      awayColors: {
-        primary: awayColors.topLeftColor,
-        secondary: awayColors.topRightColor,
-      },
-    })
-    .from(thaiFootballMatches)
-    .leftJoin(homeClub, eq(thaiFootballMatches.homeClubId, homeClub.id))
-    .leftJoin(awayClub, eq(thaiFootballMatches.awayClubId, awayClub.id))
-    .leftJoin(homeColors, eq(thaiFootballMatches.homeClubId, homeColors.clubId))
-    .leftJoin(awayColors, eq(thaiFootballMatches.awayClubId, awayColors.clubId))
-    .where(
-      and(
-        gte(thaiFootballMatches.matchDate, start),
-        lt(
-          thaiFootballMatches.matchDate,
-          sql`(${start}::date + interval '1 month')::date`,
+  const [matches, identities] = await Promise.all([
+    db
+      .select()
+      .from(thaiFootballMatches)
+      .where(
+        and(
+          gte(thaiFootballMatches.matchDate, start),
+          lt(
+            thaiFootballMatches.matchDate,
+            sql`(${start}::date + interval '1 month')::date`,
+          ),
         ),
+      )
+      .orderBy(
+        asc(thaiFootballMatches.matchDate),
+        asc(thaiFootballMatches.kickoffTime),
+        asc(thaiFootballMatches.id),
       ),
-    )
-    .orderBy(
-      asc(thaiFootballMatches.matchDate),
-      asc(thaiFootballMatches.kickoffTime),
-      asc(thaiFootballMatches.id),
-    );
+    getFootballClubIdentities(),
+  ]);
 
-  return rows.map((row) => {
-    const { match } = row;
+  return matches.map((match) => {
     const team = (side: "home" | "away"): Team => {
-      const club = row[`${side}Club`];
-      const colors = row[`${side}Colors`];
+      const clubId = match[`${side}ClubId`];
+      const club = clubId ? identities.byId.get(clubId) : undefined;
       const name = match[`${side}Name`];
       const nameEn = match[`${side}NameEn`];
       const fullNameEn = nameEn || (!name ? club?.nameEn : null) || null;
       const isClub = match[`${side}Kind`] === "club";
       const countryCode = match[`${side}CountryCode`];
-      const flagCode = isClub && countryCode === "th" ? null : countryCode;
+      const identity = isClub
+        ? (club ?? identities.find(name, nameEn))
+        : undefined;
+      const colors = identity?.colors;
+      const flagCode =
+        isClub && (colors || countryCode === "th") ? null : countryCode;
       return {
         name: name || (!nameEn ? club?.nameTh : null) || null,
         nameEn: fullNameEn,
@@ -147,8 +123,8 @@ export async function getThaiFootballMatches(
         shortNameEn:
           club?.shortNameEn ||
           (isClub ? (fullNameEn?.replace(/\s+FC$/i, "") ?? null) : null),
-        color: flagCode ? null : (colors?.primary ?? "var(--orange)"),
-        secondaryColor: colors?.secondary ?? null,
+        color: colors?.[0] ?? null,
+        secondaryColor: colors?.[1] ?? null,
         flagCode,
       };
     };

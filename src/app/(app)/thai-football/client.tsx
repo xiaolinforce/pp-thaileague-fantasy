@@ -11,7 +11,6 @@ import {
   MapPin,
   X,
 } from "lucide-react";
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
   useId,
@@ -21,7 +20,7 @@ import {
   type ReactNode,
 } from "react";
 import { AppShell } from "@/components/fantasy/app-shell";
-import { ClubColor } from "@/components/fantasy/club-colors";
+import { FootballTeamMarker } from "@/components/fantasy/football-team-marker";
 import { useLanguage, type Language } from "@/components/fantasy/i18n";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -284,24 +283,12 @@ function TeamMarker({
   size?: "medium" | "large";
   className?: string;
 }) {
-  if (team.flagCode) {
-    return (
-      <Image
-        className={`club-color color-${size} ${styles.flag} ${className ?? ""}`}
-        src={`/flags/${team.flagCode}.svg`}
-        width={size === "large" ? 28 : 18}
-        height={size === "large" ? 28 : 18}
-        alt=""
-        unoptimized
-      />
-    );
-  }
-
   return (
     <span className="contents" aria-hidden="true">
-      <ClubColor
-        color={team.color ?? "var(--muted)"}
-        secondaryColor={team.secondaryColor ?? undefined}
+      <FootballTeamMarker
+        flagCode={team.flagCode}
+        color={team.color}
+        secondaryColor={team.secondaryColor}
         label={name}
         size={size}
         className={className}

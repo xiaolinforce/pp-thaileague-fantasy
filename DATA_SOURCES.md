@@ -18,6 +18,12 @@ free-text competitions and can update the published match and its provenance.
 An optional `highlightUrl` links a match to its highlights video; the public
 match details show a Highlights button only when one is set.
 
+The calendar and standings read club palettes from `club_visual_identities`.
+They use saved club links first, or match full names against `clubs` and
+`competition_entries` when older records lack a link. Ambiguous names keep
+the fallback marker. The lookup applies only to display and preserves the
+stored team names and results.
+
 For bulk imports, use a JSON array of match objects. `sourceKey` combines an
 organizer namespace and match ID, such as `thai-league:123`, and identifies a
 match even if the organizer moves its date. Use the existing `matchId` to
