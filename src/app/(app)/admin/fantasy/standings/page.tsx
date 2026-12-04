@@ -52,7 +52,6 @@ export default async function AdminStandings({
         ) : null}
       </AdminHeading>
       <CatalogControls
-        key={`${competition?.slug ?? ""}:${season?.slug ?? ""}`}
         catalog={catalog}
         competition={competition}
         season={season}

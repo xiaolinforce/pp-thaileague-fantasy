@@ -53,14 +53,15 @@ export function CatalogControls({
   const { translate: t, language } = useLanguage();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const [saved, setSaved] = useState(false);
+  const selectionKey = `${competition?.slug ?? ""}:${season?.slug ?? ""}`;
+  const [savedSelection, setSavedSelection] = useState<string | null>(null);
   const { requestNavigation } = useNavigationBlocker();
-  const onSaved = () => setSaved(true);
+  const onSaved = () => setSavedSelection(selectionKey);
 
   function navigate(slug: string, nextSeason: string | null) {
     const href = standingsHref(slug, nextSeason, true);
-    if (requestNavigation({ preventDefault() {} }, href)) {
-      setSaved(false);
+    if (!pending && requestNavigation({ preventDefault() {} }, href)) {
+      setSavedSelection(null);
       startTransition(() => router.push(href));
     }
   }
@@ -104,6 +105,7 @@ export function CatalogControls({
         {competition ? (
           <>
             <CatalogEditDialog
+              key={`edit:${competition.slug}`}
               label="แก้ไขรายการแข่งขัน"
               action={saveCompetitionAction.bind(null, competition.slug)}
               onSaved={onSaved}
@@ -112,6 +114,7 @@ export function CatalogControls({
               <CompetitionFields competition={competition} />
             </CatalogEditDialog>
             <CatalogEditDialog
+              key={`add-season:${competition.slug}`}
               label="เพิ่มฤดูกาล"
               action={saveSeasonAction.bind(null, competition.slug, null)}
               onSaved={onSaved}
@@ -121,6 +124,7 @@ export function CatalogControls({
             </CatalogEditDialog>
             {season ? (
               <CatalogEditDialog
+                key={selectionKey}
                 label="ตั้งค่าฤดูกาล"
                 action={saveSeasonAction.bind(
                   null,
@@ -146,7 +150,7 @@ export function CatalogControls({
           {t("เพิ่มฤดูกาลเพื่อเริ่มนำเข้าตารางคะแนน")}
         </p>
       ) : null}
-      {saved ? (
+      {savedSelection === selectionKey ? (
         <div role="status">
           <AdminNotice tone="success">{t("บันทึกการตั้งค่าแล้ว")}</AdminNotice>
         </div>
