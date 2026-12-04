@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { isNewsUrl } from "@/lib/news";
 import styles from "./news.module.css";
 
@@ -10,6 +10,7 @@ type ImageProps = {
   className?: string;
   caption?: string;
   eager?: boolean;
+  fallback?: ReactNode;
 };
 
 function ExternalNewsImage({
@@ -18,9 +19,10 @@ function ExternalNewsImage({
   className,
   caption,
   eager,
+  fallback,
 }: ImageProps) {
   const [failed, setFailed] = useState(false);
-  if (failed) return null;
+  if (failed) return fallback ?? null;
 
   const image = (
     // The publisher hosts the image. The browser requests that URL directly.
@@ -51,9 +53,12 @@ function ExternalNewsImage({
 
 export function NewsImage({
   src,
+  fallback,
   ...props
 }: Omit<ImageProps, "src"> & { src: string | null }) {
-  return src && isNewsUrl(src, true) ? (
-    <ExternalNewsImage key={src} src={src} {...props} />
-  ) : null;
+  if (!src || !isNewsUrl(src, true)) return fallback ?? null;
+
+  return (
+    <ExternalNewsImage key={src} src={src} fallback={fallback} {...props} />
+  );
 }

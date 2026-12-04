@@ -184,9 +184,11 @@ within one viewport where space permits, while preserving natural scrolling for
 short screens, enlarged text, keyboard display and taller authentication states.
 
 News lists pair visible search and team filters with a responsive article grid
-and numbered pages. News articles use a single reading column with a clear
-heading, publication date, linked team tags, and named source links. When the
-external image is absent or fails, the article reads continuously.
+and numbered pages. Cards use the orange floodlit stadium artwork when an
+article image is missing or fails to load. News articles use a single reading
+column with a clear heading, publication date, linked team tags, and named
+source links. When the external image is absent or fails, the article reads
+continuously.
 
 Use short translated labels in document contents and dense table headers. Keep
 full section headings and preserve scoring conditions in visible notes beside

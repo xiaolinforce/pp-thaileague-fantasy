@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { cache, Suspense } from "react";
 import { AppShell } from "@/components/fantasy/app-shell";
@@ -135,6 +136,16 @@ async function NewsResults({
                 src={article.imageUrl}
                 alt={th ? article.imageAltTh : article.imageAltEn}
                 className={styles.cardImage}
+                fallback={
+                  <Image
+                    src="/news-card-fallback.webp"
+                    alt=""
+                    width={960}
+                    height={540}
+                    className={styles.cardImage}
+                    unoptimized
+                  />
+                }
               />
               <div className={styles.cardContent}>
                 {article.publishedAt && (
