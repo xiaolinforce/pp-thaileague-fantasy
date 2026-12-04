@@ -473,9 +473,11 @@ when there is no separately published West entry.
 
 Migration `0036_single_table_standings` requires a coordinated release. It
 adds revision tokens and removes source metadata and dedicated snapshot update
-times. Migration `0037_grouped_standings` replaces its one-table constraint
-and permits up to twelve tables. Complete the application rollout before
-importing multi-table snapshots into a shared environment.
+times. Migration `0037_grouped_standings` introduces grouped imports, and
+`0038_remove_standings_table_limit` removes the upper limit on table count.
+The admin form still uses the application's Server Action request size limit.
+Complete the application rollout before importing snapshots with more than
+twelve tables into a shared environment.
 
 ### Fantasy league standings workflow
 

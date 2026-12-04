@@ -267,6 +267,13 @@
       "when": 1796365453454,
       "tag": "0037_grouped_standings",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1796365825830,
+      "tag": "0038_remove_standings_table_limit",
+      "breakpoints": true
     }
   ]
 }

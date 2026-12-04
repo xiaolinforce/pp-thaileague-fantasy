@@ -65,14 +65,8 @@ function count(value: unknown, min = 0) {
 
 export function parseStandingsSnapshot(raw: string): StandingsSnapshot {
   let input: unknown;
-  if (typeof raw !== "string" || raw.length > 150_000) {
-    invalid(
-      "Standings JSON is too large.",
-      "ข้อมูล JSON ตารางคะแนนมีขนาดใหญ่เกินไป",
-    );
-  }
   try {
-    input = JSON.parse(raw);
+    input = typeof raw === "string" ? JSON.parse(raw) : null;
   } catch {
     invalid(
       "Enter valid standings JSON.",
@@ -86,8 +80,11 @@ export function parseStandingsSnapshot(raw: string): StandingsSnapshot {
     );
   }
   const groups = "groups" in input ? input.groups : [{ rows: input.rows }];
-  if (!Array.isArray(groups) || groups.length < 1 || groups.length > 12) {
-    invalid("Enter 1–12 standings tables.", "กรุณากรอกตารางคะแนน 1–12 ตาราง");
+  if (!Array.isArray(groups) || groups.length === 0) {
+    invalid(
+      "Enter at least one standings table.",
+      "กรุณากรอกตารางคะแนนอย่างน้อยหนึ่งตาราง",
+    );
   }
   const groupIds = new Set<string>();
   return {

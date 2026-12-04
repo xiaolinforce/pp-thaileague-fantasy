@@ -109,13 +109,19 @@ test("grouped imports require distinct IDs and bilingual names", () => {
   );
 });
 
-test("an import rejects more than twelve tables", () => {
-  const groups = Array.from({ length: 13 }, (_, index) => ({
+test("large imports preserve order beyond twelve tables", () => {
+  const teams = Array.from({ length: 25 }, (_, index) => ({
+    ...club,
+    nameEn: `Example FC ${index + 1}`,
+  }));
+  const groups = Array.from({ length: 60 }, (_, index) => ({
     ...east,
     id: `group-${index}`,
+    rows: teams,
   }));
-  assert.throws(
-    () => parseStandingsSnapshot(JSON.stringify({ groups })),
-    /Enter 1–12 standings tables/,
+  const result = parseStandingsSnapshot(JSON.stringify({ groups }));
+  assert.deepEqual(
+    result.groups.map(({ id, rows }) => [id, rows.length]),
+    groups.map(({ id, rows }) => [id, rows.length]),
   );
 });

@@ -82,5 +82,9 @@
   "0037_grouped_standings": {
     "sha256": "6bdfa6409bfe56709b8784fe57c69bafcb2c4f080da89d9670869d47046b205c",
     "compatibility": "compatible"
+  },
+  "0038_remove_standings_table_limit": {
+    "sha256": "0baac769cdc23cea14a9c78433b956c077f8b4fb1d37437941abce5f6c21d659",
+    "compatibility": "compatible"
   }
 }

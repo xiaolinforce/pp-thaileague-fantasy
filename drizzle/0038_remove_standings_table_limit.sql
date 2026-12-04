@@ -1,0 +1,2 @@
+ALTER TABLE "standings_seasons" DROP CONSTRAINT "standings_seasons_tables_check";--> statement-breakpoint
+ALTER TABLE "standings_seasons" ADD CONSTRAINT "standings_seasons_nonempty_tables_check" CHECK ("standings_seasons"."snapshot" is null or (jsonb_array_length("standings_seasons"."snapshot"->'groups') > 0) is true);
