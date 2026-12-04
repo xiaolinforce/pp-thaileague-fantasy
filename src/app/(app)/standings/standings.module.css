@@ -127,6 +127,10 @@
     gap: 8px;
   }
 
+  .selectorSeason {
+    font-size: inherit;
+  }
+
   [data-slot="dialog-content"].selectorDialog {
     width: min(400px, calc(100% - 32px));
   }

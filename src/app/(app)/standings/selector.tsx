@@ -87,7 +87,7 @@ export function StandingsSelector({
         <span className={styles.selectorLabels}>
           <span>{competitionLabel}</span>
           {seasonLabel && (
-            <span className={styles.selectorSeason}>{seasonLabel}</span>
+            <span className={styles.selectorSeason}>({seasonLabel})</span>
           )}
         </span>
         <ChevronDown aria-hidden="true" />
