@@ -239,7 +239,7 @@ export function SnapshotEditor({
         <div className={admin.actions}>
           <AdminActionButton
             pending={pending}
-            pendingLabel="กำลังบันทึก…"
+            pendingLabel="กำลังบันทึกตารางคะแนน…"
             disabled={!snapshot.trim()}
           >
             ตรวจและบันทึกตาราง
@@ -263,15 +263,15 @@ export function SnapshotEditor({
           </AlertDialogHeader>
           <AlertDialogFooter className="modal-actions border-t-0">
             <AlertDialogCancel disabled={pending}>
-              {t("ยกเลิก")}
+              {t("กลับไปแก้ไขข้อมูลตาราง")}
             </AlertDialogCancel>
             <AdminActionButton
               type="button"
               pending={pending}
-              pendingLabel="กำลังบันทึก…"
+              pendingLabel="กำลังบันทึกตารางคะแนน…"
               onClick={save}
             >
-              บันทึก
+              ยืนยันการแทนที่ตาราง
             </AdminActionButton>
           </AlertDialogFooter>
         </AlertDialogContent>

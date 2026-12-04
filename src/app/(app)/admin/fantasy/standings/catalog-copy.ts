@@ -25,6 +25,9 @@ export const standingsAdminTranslations = {
   "หากต้องการเปลี่ยนฤดูกาลปัจจุบันของไทยลีก 1 ให้ตั้งค่าฤดูกาลอื่นเป็นปัจจุบัน":
     "To change the current Thai League 1 season, mark another season as current.",
   บันทึกการตั้งค่าแล้ว: "Settings saved.",
+  บันทึกการตั้งค่าตาราง: "Save settings",
+  ยกเลิกการตั้งค่าตาราง: "Cancel",
+  "กำลังบันทึกการตั้งค่าตาราง…": "Saving settings…",
   บันทึกตารางคะแนนแล้ว: "Standings saved.",
   "บันทึกไม่สำเร็จ กรุณาลองอีกครั้ง": "Could not save. Please try again.",
   นำเข้าตารางคะแนน: "Import standings",
@@ -41,6 +44,9 @@ export const standingsAdminTranslations = {
     "For competitions with multiple tables, add each group to groups and specify its id, nameTh, and nameEn.",
   ตรวจและบันทึกตาราง: "Validate and save table",
   ยืนยันการบันทึกตาราง: "Confirm table save",
+  ยืนยันการแทนที่ตาราง: "Replace table",
+  กลับไปแก้ไขข้อมูลตาราง: "Back to editing",
+  "กำลังบันทึกตารางคะแนน…": "Saving standings…",
   ข้อมูลที่ส่งจะแทนที่ตารางเดิมทั้งชุดเมื่อผ่านการตรวจสอบ:
     "The submitted data will replace the entire table after validation.",
 } as const;

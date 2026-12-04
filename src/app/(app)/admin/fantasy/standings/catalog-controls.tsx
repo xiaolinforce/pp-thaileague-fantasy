@@ -288,10 +288,13 @@ function CatalogEditDialog({
                 <Button type="button" variant="outline" disabled={pending} />
               }
             >
-              {t("ยกเลิก")}
+              {t("ยกเลิกการตั้งค่าตาราง")}
             </DialogClose>
-            <AdminActionButton pending={pending} pendingLabel="กำลังบันทึก…">
-              บันทึก
+            <AdminActionButton
+              pending={pending}
+              pendingLabel="กำลังบันทึกการตั้งค่าตาราง…"
+            >
+              บันทึกการตั้งค่าตาราง
             </AdminActionButton>
           </DialogFooter>
         </form>
