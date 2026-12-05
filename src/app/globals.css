@@ -5941,6 +5941,10 @@ button.vacant-squad-slot {
   white-space: nowrap;
 }
 
+.fixture-score-badge--minute {
+  font-size: 9px;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .fixture-score-badge--minute {
     animation: fixture-minute-blink 1s step-end infinite;
