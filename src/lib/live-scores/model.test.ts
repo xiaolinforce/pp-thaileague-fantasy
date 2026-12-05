@@ -1,0 +1,227 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  isLiveCandidate,
+  LIVE_MATCH_WINDOW_MS,
+  LIVE_SCORE_TTL_MS,
+  resolveLiveScore,
+  type ScoreObservation,
+} from "./model.ts";
+
+const kickoff = Date.parse("2026-12-05T11:00:00Z");
+const now = kickoff + 70 * 60_000;
+const fixture = {
+  id: "match",
+  kickoffAt: new Date(kickoff).toISOString(),
+  status: "scheduled",
+};
+function score(
+  source: string,
+  overrides: Partial<ScoreObservation> = {},
+): ScoreObservation {
+  return {
+    source,
+    phase: "second-half",
+    home: 1,
+    away: 0,
+    observedAt: now,
+    minute: 63,
+    ...overrides,
+  };
+}
+
+test("only confirmed kickoffs in the current match window are candidates", () => {
+  assert.equal(isLiveCandidate(fixture, kickoff - 1), false);
+  assert.equal(isLiveCandidate(fixture, kickoff), true);
+  assert.equal(
+    isLiveCandidate(fixture, kickoff + LIVE_MATCH_WINDOW_MS + 1),
+    false,
+  );
+  for (const status of ["finished", "postponed", "cancelled", "time_tbc"]) {
+    assert.equal(isLiveCandidate({ ...fixture, status }, now), false);
+  }
+  for (const kickoffAt of [null, "invalid"]) {
+    assert.equal(isLiveCandidate({ ...fixture, kickoffAt }, now), false);
+  }
+});
+
+test("independent agreement includes a real goalless match and rejects malformed or expired evidence", () => {
+  const a = score("a", { home: 0 });
+  const b = score("b", { home: 0 });
+  assert.deepEqual(resolveLiveScore(fixture, [a, b], now)?.sources, ["a", "b"]);
+  for (const update of [
+    { home: -1 },
+    { home: 0.5 },
+    { observedAt: now + 1 },
+    { observedAt: now - LIVE_SCORE_TTL_MS },
+    { homePens: 1 },
+    { minute: -1 },
+  ]) {
+    assert.equal(resolveLiveScore(fixture, [{ ...a, ...update }], now), null);
+  }
+});
+
+test("incompatible sources hold only the original evidence and disappear at expiry", () => {
+  const a = score("a", { home: 0 });
+  const b = score("b", { home: 0 });
+  const previous = resolveLiveScore(fixture, [a, b], now)!;
+  const conflict = (time: number) => [
+    score("a", { observedAt: time }),
+    score("b", { home: 0, away: 1, observedAt: time }),
+  ];
+  assert.equal(resolveLiveScore(fixture, conflict(now), now), null);
+  assert.equal(
+    resolveLiveScore(fixture, conflict(now + 30_000), now + 30_000, previous),
+    previous,
+  );
+  const expired = now + LIVE_SCORE_TTL_MS;
+  assert.equal(
+    resolveLiveScore(fixture, conflict(expired), expired, previous),
+    null,
+  );
+  assert.equal(resolveLiveScore(fixture, [], now + 1, previous), null);
+});
+
+test("a source can advance from a shared baseline while the other still reports the old score", () => {
+  const baseline = [score("a", { home: 0 }), score("b", { home: 0 })];
+  const previous = resolveLiveScore(fixture, baseline, now)!;
+  const latest = score("b", { observedAt: now + 30_000 });
+  assert.equal(
+    resolveLiveScore(fixture, [baseline[0], latest], now + 30_000, previous)
+      ?.home,
+    1,
+  );
+  assert.equal(
+    resolveLiveScore(fixture, [latest, baseline[0]], now + 30_000)?.home,
+    undefined,
+  );
+});
+
+test("a sourced VAR reversal overrides an older competing clock without restoring the cancelled goal", () => {
+  const old = score("SportScore", { home: 2 });
+  const lagging = score("other", { home: 2 });
+  const previous = resolveLiveScore(fixture, [old, lagging], now)!;
+  const update = score("SportScore", { minute: 65, observedAt: now + 30_000 });
+  const corrected = resolveLiveScore(
+    fixture,
+    [lagging, update],
+    now + 30_000,
+    previous,
+  )!;
+  assert.equal(corrected.home, 1);
+  const next = { ...update, minute: 66, observedAt: now + 60_000 };
+  assert.equal(
+    resolveLiveScore(fixture, [next, lagging], now + 60_000, corrected)?.home,
+    1,
+  );
+  assert.equal(
+    resolveLiveScore(fixture, [lagging], now + 60_000, corrected)?.home,
+    1,
+  );
+  const withinMinute = { ...old, home: 1, observedAt: now + 1 };
+  assert.equal(
+    resolveLiveScore(fixture, [withinMinute], now + 1, previous)?.home,
+    1,
+  );
+});
+
+test("a fresh source without history cannot lower the score on its own", () => {
+  const previous = resolveLiveScore(fixture, [score("a", { home: 2 })], now)!;
+  const b = score("b", { minute: 65, observedAt: now + 30_000 });
+  assert.equal(
+    resolveLiveScore(fixture, [b], now + 30_000, previous),
+    previous,
+  );
+  assert.equal(
+    resolveLiveScore(
+      fixture,
+      [b, { ...b, source: "c" }],
+      now + 30_000,
+      previous,
+    )?.home,
+    1,
+  );
+});
+
+test("a score-only feed needs an independent active phase and cannot keep that phase alive", () => {
+  const a = score("SportScore", { phase: "second-half" });
+  const b = score("Thai League", {
+    phase: "live",
+    minute: undefined,
+    scoreOnly: true,
+  });
+  assert.equal(resolveLiveScore(fixture, [b], now), null);
+  const previous = resolveLiveScore(fixture, [a, b], now)!;
+  const goal = { ...b, home: 2, observedAt: now + 30_000 };
+  const advanced = resolveLiveScore(
+    fixture,
+    [goal, a],
+    goal.observedAt,
+    previous,
+  )!;
+  assert.equal(advanced.home, 2);
+  assert.equal(advanced.phase, "second-half");
+  assert.equal(advanced.phaseSource, "SportScore");
+  assert.equal(advanced.phaseObservedAt, now);
+  const later = { ...goal, observedAt: now + LIVE_SCORE_TTL_MS };
+  assert.equal(
+    resolveLiveScore(fixture, [later], later.observedAt, advanced),
+    null,
+  );
+});
+
+test("a disputed finish remains in play, then a shootout finish preserves the two scores", () => {
+  const pens = score("a", {
+    phase: "penalties",
+    home: 2,
+    away: 2,
+    homePens: 5,
+    awayPens: 4,
+  });
+  const fullTime = { ...pens, phase: "finished" as const, source: "b" };
+  const previous = resolveLiveScore(fixture, [pens, fullTime], now)!;
+  assert.equal(previous.phase, "penalties");
+  const final = resolveLiveScore(fixture, [fullTime], now, previous)!;
+  assert.deepEqual(
+    [final.phase, final.home, final.away, final.homePens, final.awayPens],
+    ["finished", 2, 2, 5, 4],
+  );
+  assert.equal(resolveLiveScore(fixture, [pens], now, final), final);
+  assert.equal(
+    resolveLiveScore({ ...fixture, status: "finished" }, [pens], now, final),
+    null,
+  );
+});
+
+test("rescheduling invalidates the old fixture's held score", () => {
+  const previous = resolveLiveScore(fixture, [score("a", { home: 2 })], now)!;
+  const moved = {
+    ...fixture,
+    kickoffAt: new Date(kickoff + 2 * 60_000).toISOString(),
+  };
+  assert.equal(resolveLiveScore(moved, [score("b")], now, previous)?.home, 1);
+});
+
+test("an expired provider report cannot outvote a fresh report from another source", () => {
+  const outdated = score("a", { home: 2 });
+  const previous = resolveLiveScore(fixture, [outdated], now)!;
+  const time = now + LIVE_SCORE_TTL_MS;
+  const fresh = score("b", { observedAt: time, minute: 65 });
+  assert.equal(
+    resolveLiveScore(fixture, [outdated, fresh], time, previous)?.home,
+    1,
+  );
+});
+
+test("a score-only report can corroborate a final but a disputed scoreline cannot close the game", () => {
+  const fullTime = score("a", { phase: "finished" });
+  const hint = score("b", { scoreOnly: true, phase: "live" });
+  assert.equal(
+    resolveLiveScore(fixture, [fullTime, hint], now)?.phase,
+    "finished",
+  );
+  assert.equal(
+    resolveLiveScore(fixture, [fullTime, { ...hint, home: 2 }], now),
+    null,
+  );
+});
