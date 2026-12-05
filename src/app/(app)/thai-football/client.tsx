@@ -13,6 +13,7 @@ import {
 import { useRouter } from "next/navigation";
 import {
   useId,
+  useMemo,
   useState,
   useTransition,
   type FormEvent,
@@ -21,6 +22,10 @@ import {
 import { AppShell } from "@/components/fantasy/app-shell";
 import { FootballTeamMarker } from "@/components/fantasy/football-team-marker";
 import { useLanguage, type Language } from "@/components/fantasy/i18n";
+import {
+  LiveScoreAttribution,
+  LiveScoreDisplay,
+} from "@/components/fantasy/live-score-display";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Dialog,
@@ -38,6 +43,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { ThaiFootballMatch } from "@/data/thai-football";
+import type { LiveScore } from "@/lib/live-scores/model";
+import { useLiveScores } from "@/lib/live-scores/use-live-scores";
 import {
   adjacentThaiFootballMonth,
   BANGKOK_TIME_ZONE,
@@ -454,7 +461,13 @@ function MatchTeamName({
   );
 }
 
-function MatchRow({ match }: { match: ThaiFootballMatch }) {
+function MatchRow({
+  match,
+  liveScore,
+}: {
+  match: ThaiFootballMatch;
+  liveScore?: LiveScore;
+}) {
   const { language } = useLanguage();
   const home = pickText(match.home.name, match.home.nameEn, language);
   const away = pickText(match.away.name, match.away.nameEn, language);
@@ -475,7 +488,9 @@ function MatchRow({ match }: { match: ThaiFootballMatch }) {
           language,
         )
       : null;
-  const stateContent = (
+  const stateContent = liveScore ? (
+    <LiveScoreDisplay score={liveScore} language={language} />
+  ) : (
     <>
       {state.label}
       {state.liveLabel && (
@@ -490,7 +505,7 @@ function MatchRow({ match }: { match: ThaiFootballMatch }) {
       <span className="fixture-row">
         <span
           className="fixture-row-mobile-state"
-          aria-label={state.accessibleLabel}
+          aria-label={liveScore ? undefined : state.accessibleLabel}
         >
           {stateContent}
         </span>
@@ -504,7 +519,7 @@ function MatchRow({ match }: { match: ThaiFootballMatch }) {
         />
         <span
           className="fixture-match-state"
-          aria-label={state.accessibleLabel}
+          aria-label={liveScore ? undefined : state.accessibleLabel}
         >
           {stateContent}
         </span>
@@ -548,15 +563,41 @@ function MonthMatches({
   const { language } = useLanguage();
   const listId = useId();
   const [view, setView] = useState<"fixtures" | "results">("fixtures");
-  const fixtures = matches.filter(
-    ({ status }) => status === "scheduled" || status === "postponed",
+  const fixtures = useMemo(
+    () =>
+      matches.filter(
+        ({ status }) =>
+          status === "scheduled" || status === "live" || status === "postponed",
+      ),
+    [matches],
   );
-  const results = matches.filter(
-    ({ status, homeScore, awayScore }) =>
-      status === "finished" && scoreline(homeScore, awayScore) !== null,
+  const results = useMemo(
+    () =>
+      matches.filter(
+        ({ status, homeScore, awayScore }) =>
+          status === "finished" && scoreline(homeScore, awayScore) !== null,
+      ),
+    [matches],
   );
   const hasBothViews = fixtures.length > 0 && results.length > 0;
   const visibleMatches = hasBothViews ? { fixtures, results }[view] : matches;
+  const scoreFixtures = useMemo(
+    () =>
+      pending
+        ? []
+        : visibleMatches.map((match) => ({
+            id: match.id,
+            kickoffAt: match.kickoffAt,
+            status: match.status,
+            homeName: match.home.nameEn || match.home.name || "",
+            awayName: match.away.nameEn || match.away.name || "",
+            competition: match.competitionEn || match.competition,
+            organizerMatchId: match.organizerMatchId,
+            organizerTournamentId: match.organizerTournamentId,
+          })),
+    [visibleMatches, pending],
+  );
+  const scores = useLiveScores(scoreFixtures);
   const matchesByDate = new Map<string, ThaiFootballMatch[]>();
   for (const match of visibleMatches) {
     const day = matchesByDate.get(match.matchDate);
@@ -618,7 +659,11 @@ function MonthMatches({
                 </time>
               </h2>
               {day.map((match) => (
-                <MatchRow key={match.id} match={match} />
+                <MatchRow
+                  key={match.id}
+                  match={match}
+                  liveScore={scores.get(match.id)}
+                />
               ))}
             </div>
           ))}
@@ -679,6 +724,7 @@ export default function ThaiFootballCalendar({
           onChange={changeMonth}
         />
         <MonthMatches key={month} matches={matches} pending={pending} />
+        <LiveScoreAttribution />
       </main>
     </AppShell>
   );

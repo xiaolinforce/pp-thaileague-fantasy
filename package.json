@@ -22,6 +22,7 @@
     "test:i18n": "node --require ./scripts/windows-node-user-info-shim.cjs --import tsx --test scripts/tests/localization.test.tsx",
     "test:admin": "node --require ./scripts/windows-node-user-info-shim.cjs --import tsx --test scripts/tests/admin-action-button.test.tsx scripts/tests/thai-football.test.ts scripts/tests/thai-football-import.test.ts src/lib/standings-snapshot.test.ts",
     "test:rules": "node --test src/lib/fantasy/*.test.ts",
+    "test:live-scores": "node --import tsx --test src/lib/live-scores/*.test.ts",
     "test:e2e": "playwright test",
     "db:check": "node --require ./scripts/windows-node-user-info-shim.cjs --import tsx ./scripts/check-database.ts",
     "db:generate": "node --require ./scripts/windows-node-user-info-shim.cjs ./node_modules/drizzle-kit/bin.cjs generate",

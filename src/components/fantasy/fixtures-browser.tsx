@@ -1,7 +1,7 @@
 "use client";
 
 import { CalendarDays } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { ClubColor } from "@/components/fantasy/club-colors";
 import {
   FixtureMatchDialog,
@@ -9,13 +9,15 @@ import {
 } from "@/components/fantasy/fixture-match-dialog";
 import { GameweekSelector } from "@/components/fantasy/gameweek-selector";
 import { useLanguage } from "@/components/fantasy/i18n";
+import {
+  LiveScoreAttribution,
+  LiveScoreDisplay,
+} from "@/components/fantasy/live-score-display";
+import type { FixturesDataset } from "@/data/fixtures";
 import { localize, type CompetitionFixtureView } from "@/lib/competition-types";
+import { useLiveScores } from "@/lib/live-scores/use-live-scores";
 
-export type FixturesPageData = {
-  fixtures: CompetitionFixtureView[];
-  matchweeks: number[];
-  currentGameweek: number | null;
-};
+export type FixturesPageData = FixturesDataset;
 
 function formatMatchDate(kickoffAt: string | null, language: "th" | "en") {
   if (!kickoffAt) return language === "th" ? "วันแข่งขันรอยืนยัน" : "Date TBC";
@@ -62,9 +64,25 @@ export function FixturesBrowser({ data }: { data: FixturesPageData }) {
       : (data.matchweeks[0] ?? 1),
   );
   const text = (th: string, en: string) => (language === "th" ? th : en);
-  const weekFixtures = data.fixtures.filter(
-    (fixture) => fixture.matchweek === week,
+  const weekFixtures = useMemo(
+    () => data.fixtures.filter((fixture) => fixture.matchweek === week),
+    [data.fixtures, week],
   );
+  const scoreFixtures = useMemo(
+    () =>
+      weekFixtures.map((fixture) => ({
+        id: fixture.id,
+        kickoffAt: fixture.kickoffAt,
+        status: fixture.status,
+        homeName: fixture.home.name.en,
+        awayName: fixture.away.name.en,
+        competition: "Thai League 1",
+        organizerMatchId: fixture.organizerMatchId,
+        organizerTournamentId: data.organizerTournamentId,
+      })),
+    [weekFixtures, data.organizerTournamentId],
+  );
+  const scores = useLiveScores(scoreFixtures);
   const fixturesByDate = weekFixtures.reduce<Map<string, typeof weekFixtures>>(
     (groups, fixture) => {
       const label = formatMatchDate(fixture.kickoffAt, language);
@@ -96,15 +114,22 @@ export function FixturesBrowser({ data }: { data: FixturesPageData }) {
               </div>
               {fixtures.map((fixture) => {
                 const fixtureState = getFixtureState(fixture, language);
+                const score = scores.get(fixture.id);
+                const stateContent = score ? (
+                  <LiveScoreDisplay score={score} language={language} />
+                ) : (
+                  fixtureState.label
+                );
                 const rowContent = (
                   <>
-                    <time
+                    <span
                       className="fixture-row-mobile-state"
-                      dateTime={fixture.kickoffAt ?? undefined}
-                      aria-label={fixtureState.accessibleLabel}
+                      aria-label={
+                        score ? undefined : fixtureState.accessibleLabel
+                      }
                     >
-                      {fixtureState.label}
-                    </time>
+                      {stateContent}
+                    </span>
                     <span className="fixture-club home">
                       <strong>{localize(fixture.home.name, language)}</strong>
                     </span>
@@ -119,9 +144,11 @@ export function FixturesBrowser({ data }: { data: FixturesPageData }) {
                     />
                     <b
                       className="fixture-match-state"
-                      aria-label={fixtureState.accessibleLabel}
+                      aria-label={
+                        score ? undefined : fixtureState.accessibleLabel
+                      }
                     >
-                      {fixtureState.label}
+                      {stateContent}
                     </b>
                     <ClubColor
                       color={fixture.away.colors[0]}
@@ -175,6 +202,7 @@ export function FixturesBrowser({ data }: { data: FixturesPageData }) {
           )}
         </section>
       </div>
+      <LiveScoreAttribution />
     </>
   );
 }

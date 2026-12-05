@@ -124,6 +124,10 @@ const sections: LegalSection[] = [
         en: "We use service providers necessary to operate the product: Vercel for hosting, Neon for the database, Google for OAuth and support-email delivery, Cloudflare Turnstile for bot protection, Resend for sending email, and ImprovMX for forwarding support email. These providers may process data outside Thailand under their own safeguards.",
       },
       {
+        th: "เมื่อคุณเปิดหน้าโปรแกรมที่มีคู่กำลังแข่งขัน เบราว์เซอร์อาจขอสกอร์จาก SportScore และ Thai League โดยตรง ผู้ให้บริการจึงเห็นที่อยู่ IP และคำขอข้อมูลการแข่งขันของคุณ",
+        en: "When you view fixtures during a match, your browser may request scores directly from SportScore and Thai League. These providers receive your IP address and the request for match data.",
+      },
+      {
         th: "เราไม่ขายข้อมูลส่วนบุคคล และจะเปิดเผยข้อมูลเมื่อจำเป็นต่อการให้บริการ ป้องกันความเสียหาย ปฏิบัติตามกฎหมาย หรือเมื่อคุณอนุญาตเท่านั้น",
         en: "We do not sell personal data. We disclose it only as needed to provide the service, prevent harm, comply with law, or with your authorization.",
       },
@@ -184,7 +188,7 @@ export default function PrivacyPage() {
         th: "ข้อมูลที่เราเก็บ เหตุผลที่ใช้ การเปิดเผย การเก็บรักษา และสิทธิของคุณ",
         en: "What we collect, why we use it, how it is shared and retained, and your rights.",
       }}
-      updatedAt={{ th: "3 ตุลาคม 2569", en: "October 3, 2026" }}
+      updatedAt={{ th: "5 ธันวาคม 2569", en: "December 5, 2026" }}
       sections={sections}
     />
   );

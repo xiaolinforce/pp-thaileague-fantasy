@@ -95,6 +95,13 @@ when no player statistics or goals exist. When recorded scorers do not account
 for the scoreline, say so instead of inventing the remainder. Other fixture
 states stay non-interactive.
 
+On both fixture pages, a browser-supplied score occupies the row's usual
+score or kickoff position. Show the match phase as text, the minute when
+available during play, and the shootout tally on its own line. A provider's
+full-time result stays labelled as such until the live display expires or
+the published record takes over. The published result controls access to the
+result dialog. Keep the visible SportScore credit below each list.
+
 On entry, open the Gameweek of a live fixture or the next scheduled kickoff,
 in that order. When neither is available, open the highest Gameweek with a
 finished fixture, or the first available Gameweek before any results. Postponed
@@ -107,7 +114,7 @@ month and year picker. Both fields use the shared Select. Year options include
 years with fixtures, the current and following Bangkok calendar years, and
 the selected year. When a month has both upcoming fixtures and scored results,
 show two view buttons below the month selector. Open Fixtures by default for
-each month and include scheduled and postponed matches. Results shows only
+each month and include scheduled, live and postponed matches. Results shows only
 finished matches with scores for both teams. Show the latest result date first
 and keep kickoff order within each day. Each row names its competition. The
 calendar and standings use saved club colors, finding the club by ID or by a

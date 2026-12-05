@@ -1,5 +1,41 @@
 # Data sources
 
+## Public live scores
+
+The browser overlays provisional scores on scheduled fixtures in the selected
+Gameweek or month. Kickoff opens the lookup window. A provider must identify
+the exact match and supply evidence of play before a live score appears. The
+page checks available sources together every 30 seconds while visible. A
+paused match clock or an unchanged score can span several checks.
+
+- [SportScore](https://sportscore.com/developers/) publishes a credential-free
+  JSON API. Its team fixture lists identify individual meetings. Its match
+  endpoint supplies the score, phase, minute when available and update time.
+  The provider documents a 60-second edge cache and requires visible,
+  crawlable [attribution](https://sportscore.com/developers/terms/) on each
+  calendar.
+- Thai League's public match endpoint under
+  `https://competition.tl.prod.c0d1um.io/thaileague/api/match-day-match-public/`
+  accepts the organizer's match ID. It publishes separate match and shootout
+  totals. Upcoming records can already contain zeroes. Calendar rows may
+  carry an organizer link or a namespaced import key that identifies the
+  corresponding match. Status 2 confirms full time. A nonzero score in a
+  status-1 response needs independent evidence of play. The organizer can
+  corroborate the score, but does not supply a verified minute for this feed.
+
+The sources can disagree during a goal review. Track match progress and
+the source of corrections, and render shootout goals separately. If usable
+observations expire, show the database-backed row. Publishing confirmed
+results, editing fixtures and calculating Fantasy points use the existing
+reviewed workflows.
+
+The polling window ends four hours after kickoff. On each check, an unresolved
+disagreement can retain the last confirmed display if its evidence is less
+than two minutes old.
+A confirmed full-time overlay stays on the open view through the remaining
+window. The browser uses credential-free requests and stops contacting that
+match once it accepts full time.
+
 ## News
 
 Admins write and review the Thai and English versions of each article. The

@@ -1,5 +1,15 @@
 # Decision log
 
+## 2026-12-05 — Fetch provisional match scores in the browser
+
+The two public fixture calendars may contact the public SportScore and Thai
+League feeds during the match. This narrows the 2026-08-17 import rule for
+displaying provisional scores. The initial schedule, confirmed match results
+and all Fantasy calculations continue to use reviewed database records.
+Browsers request eligible sources in parallel, compare the two teams' scores
+and match progress, and allow a source to correct its own reported goal.
+When fresh evidence runs out, the row returns to its recorded schedule or result.
+
 ## 2026-12-05 — Publish full-time Thai League 1 scores before Fantasy stats
 
 The match operation writes the confirmed result and its audit entry together

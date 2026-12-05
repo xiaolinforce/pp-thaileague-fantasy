@@ -5918,6 +5918,26 @@ button.vacant-squad-slot {
   display: none;
 }
 
+.fixture-score-phase {
+  display: block;
+  margin-top: 3px;
+  font-size: 10px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.fixture-score-attribution {
+  margin: 12px 0;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: end;
+}
+
+.fixture-score-attribution a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .fixture-club {
   display: flex;
   flex-direction: column;

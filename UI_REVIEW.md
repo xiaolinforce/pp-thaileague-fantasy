@@ -25,6 +25,18 @@ when new behavior invalidates prior coverage.
 
 ## Current route inventory
 
+2026-12-05 provisional match scores: local Chrome exercised both calendars
+in Thai at 1366px and in English at 360px. With an intercepted
+pair of feeds and a controlled clock, both pages waited for kickoff, showed a
+goal, accepted a correction and restored the scheduled row during an outage.
+The calendar retained the corrected score when the organizer still reported
+the withdrawn goal. Backgrounding the page paused requests, and accepting
+full time stopped further requests for that match. Both layouts
+fit the viewport. A separate run of the calendar using the real feeds and
+wall clock read the Uttaradit–Phrae (1–1) and Kasetsart–Kanchanaburi (2–5)
+finals directly from the browser. Thai in-play latency still needs matchday
+observation.
+
 2026-12-05 Fantasy kickoff editor: Chrome on the Development admin route
 `/admin/fantasy/matches` previewed a Bangkok midnight crossover at 1440px in
 Thai and a postponement at 360px in English. Both previews used the actual

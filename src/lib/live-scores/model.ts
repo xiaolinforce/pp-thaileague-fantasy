@@ -147,6 +147,12 @@ function canReplace(
   if (sameScore(next, previous)) return true;
   if (next.observedAt === previous.observedAt) return false;
   if (advancesScore(next, previous)) return true;
+  if (
+    !advancesScore(previous, next) &&
+    !next.corrected &&
+    supporters.length === 1
+  )
+    return false;
   // A later correction can remove a goal, including after a VAR review.
   // A different provider repeating a lower score is not a correction.
   return (
@@ -188,11 +194,21 @@ function leads(
   }
   if (
     !held ||
+    !advancesScore(other, next) ||
     !held.sources.includes(next.source) ||
     next.observedAt < held.observedAt
   )
     return false;
   if (!sameScore(other, held) && !sameScore(next, held)) return false;
+  // An untimed feed can repeat its old score after a timed source has
+  // retracted a goal. Compare the timed source to its own last report.
+  if (
+    other.scoreOnly &&
+    next.source === held.phaseSource &&
+    next.observedAt > held.phaseObservedAt &&
+    compareClock(next, held) > 0
+  )
+    return true;
   return (
     clock > 0 ||
     (clock === 0 && !!next.corrected && next.observedAt > held.observedAt)

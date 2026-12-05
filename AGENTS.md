@@ -28,8 +28,10 @@ that own the affected concern:
 
 ## Non-negotiable rules
 
-- Keep database access, secrets, and external-source fetching server-only. Use
-  the shared Drizzle client from `src/db/index.ts`.
+- Keep database access, secrets, and source imports server-only. Use the shared
+  Drizzle client from `src/db/index.ts`. The public fixture calendars may read
+  the credential-free live-score feeds documented in `DATA_SOURCES.md` directly
+  in the browser for temporary display.
 - Treat `src/db/schema.ts` as the schema source of truth. Generate and review a
   new forward migration; never rewrite migration history that may be applied.
 - Register every new migration with `npm run db:review -- <compatible|app-first|coordinated>`, then run `npm run test:release` before committing. Use `app-first` for a contraction only when the candidate can run against the old schema; never mislabel a migration to unblock CI.

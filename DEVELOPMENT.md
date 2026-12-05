@@ -87,6 +87,12 @@ npm run dev
 
 Open `http://localhost:3006`.
 
+### Live-score tests
+
+Run `npm run test:live-scores` when editing the public calendars' source
+adapters, fixture matching or score reconciliation. The tests use local
+provider samples so they can also run between matches.
+
 ### Production runtime locality and performance
 
 `vercel.json` pins Vercel Functions to `sin1`, matching the production Neon

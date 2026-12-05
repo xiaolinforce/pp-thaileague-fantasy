@@ -33,8 +33,11 @@ const DEFAULT_CLUB_COLORS: ClubColorPalette = [
 
 export type FixturesDataset = Pick<
   CompetitionDataset,
-  "fixtures" | "matchweeks" | "currentGameweek"
->;
+  "matchweeks" | "currentGameweek"
+> & {
+  organizerTournamentId: string;
+  fixtures: (CompetitionFixtureView & { organizerMatchId: string })[];
+};
 
 function localized(
   th: string | null,
@@ -134,7 +137,7 @@ async function loadFixturesDataset(): Promise<
     });
   }
   const venueById = new Map(venueRows.map((venue) => [venue.id, venue]));
-  const fixtureViews: CompetitionFixtureView[] = fixtureRows.flatMap(
+  const fixtureViews: FixturesDataset["fixtures"] = fixtureRows.flatMap(
     (fixture) => {
       const home = clubByEntry.get(fixture.homeEntryId);
       const away = clubByEntry.get(fixture.awayEntryId);
@@ -143,6 +146,7 @@ async function loadFixturesDataset(): Promise<
       return [
         {
           id: fixture.id,
+          organizerMatchId: fixture.externalId,
           matchweek: fixture.matchweek,
           kickoffAt: fixture.kickoffAt?.toISOString() ?? null,
           dateLabel: formatFixtureDate(fixture.kickoffAt),
@@ -161,6 +165,7 @@ async function loadFixturesDataset(): Promise<
     },
   );
   const dataset = {
+    organizerTournamentId: season.externalId,
     fixtures: fixtureViews,
     matchweeks: [...new Set(fixtureViews.map((fixture) => fixture.matchweek))],
   };
@@ -172,7 +177,7 @@ async function loadFixturesDataset(): Promise<
 
 const getCachedFixturesDataset = unstable_cache(
   loadFixturesDataset,
-  ["fixtures-dataset-v3"],
+  ["fixtures-dataset-v4"],
   { revalidate: 300, tags: ["fixtures-dataset"] },
 );
 

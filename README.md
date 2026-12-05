@@ -66,8 +66,8 @@ and import match statistics and Fantasy points.
 | `/points`                      | Gameweek score and category breakdown.                                                      |
 | `/leagues`                     | Overall standings plus Private League creation and joining.                                 |
 | `/leagues/[id]`                | Member-only standings and owner/member League controls.                                     |
-| `/fixtures`                    | Competition fixtures grouped by Gameweek.                                                   |
-| `/thai-football`               | Thai football fixtures and results by month in Thailand time.                               |
+| `/fixtures`                    | Thai League 1 fixtures by Gameweek, with live scores for supported matches.                 |
+| `/thai-football`               | Thai football fixtures and results by Bangkok month, with live scores where available.      |
 | `/standings`                   | Featured standings by default and a selector for published competitions and seasons.        |
 | `/news`                        | Public bilingual news with search, multi-team filters, and scrolling results.               |
 | `/news/[slug]`                 | Published article with team tags, an optional image, and source links.                      |

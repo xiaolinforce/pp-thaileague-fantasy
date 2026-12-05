@@ -22,6 +22,8 @@ type Team = {
 
 export type ThaiFootballMatch = {
   id: string;
+  organizerMatchId: string | null;
+  organizerTournamentId: string | null;
   matchDate: string;
   kickoffAt: string | null;
   status: "scheduled" | "live" | "finished" | "postponed" | "cancelled";
@@ -102,6 +104,10 @@ export async function getThaiFootballMatches(
   ]);
 
   return matches.map((match) => {
+    const organizerLink = match.sourceUrl?.match(
+      /^https:\/\/(?:www\.)?thaileague\.co\.th\/(?:fixtures|results)\/(\d+)\/match\/(\d+)\/?(?:[?#]|$)/i,
+    );
+    const organizerKey = match.sourceKey?.match(/^thai-league:(\d+)$/);
     const team = (side: "home" | "away"): Team => {
       const clubId = match[`${side}ClubId`];
       const club = clubId ? identities.byId.get(clubId) : undefined;
@@ -130,6 +136,8 @@ export async function getThaiFootballMatches(
     };
     return {
       id: match.id,
+      organizerMatchId: organizerLink?.[2] ?? organizerKey?.[1] ?? null,
+      organizerTournamentId: organizerLink?.[1] ?? null,
       matchDate: match.matchDate,
       kickoffAt: match.kickoffTime
         ? new Date(

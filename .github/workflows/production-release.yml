@@ -33,6 +33,7 @@ jobs:
       - run: npm ci
       - run: npm run test:release
       - run: npm run test:rules
+      - run: npm run test:live-scores
       - run: npm run test:email
       - run: npm run test:auth
       - run: npm run test:observability

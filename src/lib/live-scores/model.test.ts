@@ -143,6 +143,65 @@ test("a fresh source without history cannot lower the score on its own", () => {
   );
 });
 
+test("Thai League repeating its untimed score cannot reverse SportScore's later VAR correction", () => {
+  const timed = (home: number, minute: number, observedAt: number) =>
+    score("SportScore", { home, minute, observedAt });
+  const organizer = (home: number, observedAt: number) =>
+    score("Thai League", {
+      phase: "live",
+      home,
+      minute: undefined,
+      scoreOnly: true,
+      observedAt,
+    });
+  let previous = resolveLiveScore(
+    fixture,
+    [timed(1, 60, now), organizer(1, now)],
+    now,
+  )!;
+  const goal = now + 30_000;
+  previous = resolveLiveScore(
+    fixture,
+    [organizer(2, goal), timed(2, 63, goal)],
+    goal,
+    previous,
+  )!;
+  assert.equal(previous.home, 2);
+  const correction = goal + 30_000;
+  const dispute = resolveLiveScore(
+    fixture,
+    [organizer(2, correction), { ...timed(1, 65, correction), away: 1 }],
+    correction,
+    previous,
+  );
+  assert.equal(dispute, previous);
+  previous = resolveLiveScore(
+    fixture,
+    [organizer(2, correction), timed(1, 65, correction)],
+    correction,
+    previous,
+  )!;
+  assert.equal(previous.home, 1);
+  const next = correction + 30_000;
+  previous = resolveLiveScore(
+    fixture,
+    [organizer(2, next), timed(1, 66, next)],
+    next,
+    previous,
+  )!;
+  assert.equal(previous.home, 1);
+  assert.equal(previous.minute, 66);
+  assert.equal(
+    resolveLiveScore(
+      fixture,
+      [organizer(2, next + 30_000)],
+      next + 30_000,
+      previous,
+    ),
+    null,
+  );
+});
+
 test("a score-only feed needs an independent active phase and cannot keep that phase alive", () => {
   const a = score("SportScore", { phase: "second-half" });
   const b = score("Thai League", {
