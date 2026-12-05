@@ -31,6 +31,10 @@ function assumeObserverOnServer() {
 
 type LoadingStatus = "idle" | "loading" | "failed";
 
+// Match the one-, two-, and three-column news grid and public content width.
+const cardImageSizes =
+  "(width < 48rem) calc(100vw - 26px), (width < 80rem) calc(50vw - 45px), (width < 1480px) calc(33.33vw - 36px), 457px";
+
 export function NewsFeed({
   language,
   search,
@@ -139,37 +143,45 @@ export function NewsFeed({
   return (
     <>
       <div className={styles.cards}>
-        {feed.articles.map((article) => (
-          <article key={article.id} className={`product-card ${styles.card}`}>
-            <NewsImage
-              src={article.imageUrl}
-              alt={th ? article.imageAltTh : article.imageAltEn}
-              className={styles.cardImage}
-              fallback={
-                <Image
-                  src="/news-card-fallback.webp"
-                  alt=""
-                  width={960}
-                  height={540}
-                  className={styles.cardImage}
-                  unoptimized
-                />
-              }
-            />
-            <div className={styles.cardContent}>
-              <NewsDate
-                date={new Date(article.publishedAt)}
-                language={language}
+        {feed.articles.map((article, index) => {
+          const first = index === 0;
+          return (
+            <article key={article.id} className={`product-card ${styles.card}`}>
+              <NewsImage
+                src={article.imageUrl}
+                alt={th ? article.imageAltTh : article.imageAltEn}
+                className={styles.cardImage}
+                eager={first}
+                fetchPriority={first ? "high" : undefined}
+                sizes={cardImageSizes}
+                fallback={
+                  <Image
+                    src="/news-card-fallback.webp"
+                    alt=""
+                    width={960}
+                    height={540}
+                    className={styles.cardImage}
+                    sizes={cardImageSizes}
+                    loading={first ? "eager" : "lazy"}
+                    fetchPriority={first ? "high" : undefined}
+                  />
+                }
               />
-              <h2 className={styles.cardTitle}>
-                <Link href={newsHref(search, article.slug)} prefetch={false}>
-                  {th ? article.titleTh : article.titleEn}
-                </Link>
-              </h2>
-              <NewsTags language={language} tags={article.tags} compact />
-            </div>
-          </article>
-        ))}
+              <div className={styles.cardContent}>
+                <NewsDate
+                  date={new Date(article.publishedAt)}
+                  language={language}
+                />
+                <h2 className={styles.cardTitle}>
+                  <Link href={newsHref(search, article.slug)} prefetch={false}>
+                    {th ? article.titleTh : article.titleEn}
+                  </Link>
+                </h2>
+                <NewsTags language={language} tags={article.tags} compact />
+              </div>
+            </article>
+          );
+        })}
       </div>
       <div ref={sentinel} className={moreHref ? styles.feedFooter : undefined}>
         <p

@@ -1,12 +1,63 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { analyticsPath } from "../../src/lib/analytics.ts";
+import { newsImageSrcSet } from "../../src/lib/news-image-sources.ts";
 import { PUBLIC_PATHS, publicMetadata, SITE_URL } from "../../src/lib/seo.ts";
 import {
   newsFeedHref,
   newsHref,
   readNewsSearch,
 } from "../../src/components/news/news-urls.ts";
+
+test("news thumbnails use Wikimedia's standard widths and preserve file names", () => {
+  const path = "1/1e/Soccer_ball_on_ground.jpg";
+  const root = "https://upload.wikimedia.org/wikipedia/commons";
+  assert.deepEqual(
+    newsImageSrcSet(`${root}/${path}`)?.split(", "),
+    [330, 500, 960, 1280].map(
+      (width) =>
+        `${root}/thumb/${path}/${width}px-Soccer_ball_on_ground.jpg ${width}w`,
+    ),
+  );
+  assert.equal(
+    newsImageSrcSet(`${root}/thumb/${path}/500px-Soccer_ball_on_ground.jpg`),
+    undefined,
+  );
+});
+
+test("photo CDN widths preserve provider metadata without a second DPR or fixed height", () => {
+  const sources = [
+    [
+      "https://images.unsplash.com/photo-123-a?fm=jpg&ixid=sample&h=750&dpr=2",
+      "format",
+    ],
+    [
+      "https://images.pexels.com/photos/123/pexels-photo-123.jpeg?ixid=sample&h=750&dpr=2",
+      "compress",
+    ],
+  ];
+  for (const [source, auto] of sources) {
+    const candidate = newsImageSrcSet(source)
+      ?.split(", ")
+      .find((entry) => entry.endsWith(" 750w"));
+    assert.ok(candidate);
+    const url = new URL(candidate.split(" ")[0]);
+    assert.equal(url.searchParams.get("ixid"), "sample");
+    assert.equal(url.searchParams.get("w"), "750");
+    assert.equal(url.searchParams.get("auto"), auto);
+    for (const param of ["fm", "h", "dpr"])
+      assert.equal(url.searchParams.has(param), false);
+  }
+  assert.equal(
+    newsImageSrcSet("https://images.unsplash.com.example.org/photo-123-a"),
+    undefined,
+  );
+  assert.equal(newsImageSrcSet("https://example.org/news.jpeg"), undefined);
+  assert.equal(
+    newsImageSrcSet("https://images.pexels.com/photos/123/animation.gif"),
+    undefined,
+  );
+});
 
 test("news URLs round-trip and normalize repeated team filters", () => {
   assert.deepEqual(readNewsSearch({ tag: "thailand" }), {
