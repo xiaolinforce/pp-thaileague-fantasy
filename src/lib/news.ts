@@ -7,13 +7,27 @@ export type NewsTag = {
   shortNameEn?: string | null;
 };
 
-export const thailandNewsTag: NewsTag = {
-  key: "thailand",
-  nameTh: "ทีมชาติไทย",
-  nameEn: "Thailand national team",
-  shortNameTh: "ไทย",
-  shortNameEn: "Thailand",
-};
+export const thailandNewsTags = [
+  {
+    key: "thailand-men",
+    nameTh: "ทีมชาติชาย",
+    nameEn: "Men’s national team",
+  },
+  {
+    key: "thailand-women",
+    nameTh: "ทีมชาติหญิง",
+    nameEn: "Women’s national team",
+  },
+] as const satisfies readonly NewsTag[];
+
+export const newsTeamCategories = [
+  ...thailandNewsTags,
+  { key: "other-teams", nameTh: "ทีมอื่นๆ", nameEn: "Other teams" },
+] as const satisfies readonly NewsTag[];
+
+export function isNewsTeamCategory(key: string) {
+  return newsTeamCategories.some((tag) => tag.key === key);
+}
 
 type NewsContent = {
   titleTh: string;

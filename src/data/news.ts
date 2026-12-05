@@ -2,6 +2,7 @@ import "server-only";
 
 import {
   and,
+  arrayOverlaps,
   asc,
   desc,
   eq,
@@ -19,7 +20,9 @@ import type { InterfaceLanguage } from "@/lib/auth/preferences";
 import {
   isNewsId,
   isNewsSlug,
-  thailandNewsTag,
+  isNewsTeamCategory,
+  newsTeamCategories,
+  thailandNewsTags,
   type NewsArticle,
   type NewsFeedCursor,
   type NewsFeedPage,
@@ -40,7 +43,7 @@ const articleColumns = {
   imageUrl: newsArticles.imageUrl,
   imageAltTh: newsArticles.imageAltTh,
   imageAltEn: newsArticles.imageAltEn,
-  includesThailand: newsArticles.includesThailand,
+  teamCategories: newsArticles.teamCategories,
   sources: newsArticles.sources,
   publishedAt: newsArticles.publishedAt,
   updatedAt: newsArticles.updatedAt,
@@ -50,7 +53,7 @@ const articleColumns = {
 export async function getNewsTagOptions(): Promise<NewsTag[]> {
   const options = await getThaiLeagueClubOptions();
   return [
-    thailandNewsTag,
+    ...newsTeamCategories,
     ...options.map(({ slug, nameTh, nameEn }) => ({
       key: slug,
       nameTh,
@@ -74,12 +77,14 @@ export async function getNewsTeamFilterOptions() {
       ...tag,
       color: colors?.[0] ?? null,
       secondaryColor: colors?.[1] ?? null,
-      flagCode: tag.key === thailandNewsTag.key ? "th" : null,
+      flagCode: thailandNewsTags.some(({ key }) => key === tag.key)
+        ? "th"
+        : null,
     };
   });
 }
 
-async function addTags<Row extends { id: string; includesThailand: boolean }>(
+async function addTags<Row extends { id: string; teamCategories: string[] }>(
   rows: Row[],
 ) {
   if (!rows.length) return [];
@@ -107,10 +112,10 @@ async function addTags<Row extends { id: string; includesThailand: boolean }>(
     tags.push(tag);
     tagsByArticle.set(articleId, tags);
   }
-  return rows.map(({ includesThailand, ...row }) => ({
+  return rows.map(({ teamCategories, ...row }) => ({
     ...row,
     tags: [
-      ...(includesThailand ? [thailandNewsTag] : []),
+      ...newsTeamCategories.filter(({ key }) => teamCategories.includes(key)),
       ...(tagsByArticle.get(row.id) ?? []),
     ],
   }));
@@ -152,10 +157,11 @@ function publishedNewsWhere({ language, query, tags }: PublishedNewsFilters) {
         sql`strpos(lower(${body}), lower(${query})) > 0`,
       )
     : undefined;
-  const clubTags = tags.filter((tag) => tag !== thailandNewsTag.key);
+  const categoryTags = tags.filter(isNewsTeamCategory);
+  const clubTags = tags.filter((tag) => !isNewsTeamCategory(tag));
   const matchTeam = or(
-    tags.includes(thailandNewsTag.key)
-      ? eq(newsArticles.includesThailand, true)
+    categoryTags.length
+      ? arrayOverlaps(newsArticles.teamCategories, categoryTags)
       : undefined,
     clubTags.length
       ? exists(
@@ -188,7 +194,7 @@ async function readNewsFeed(
       imageUrl: newsArticles.imageUrl,
       imageAltTh: newsArticles.imageAltTh,
       imageAltEn: newsArticles.imageAltEn,
-      includesThailand: newsArticles.includesThailand,
+      teamCategories: newsArticles.teamCategories,
       // Keep database precision so articles sharing a JavaScript millisecond
       // can still be paged in the correct order.
       publishedAt: sql<string>`to_char(${newsArticles.publishedAt} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,

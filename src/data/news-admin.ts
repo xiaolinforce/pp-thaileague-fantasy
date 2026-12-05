@@ -10,9 +10,10 @@ import { transactionDb } from "@/db/transaction";
 import {
   isNewsId,
   isNewsSlug,
+  isNewsTeamCategory,
   isNewsUrl,
   newsLimits,
-  thailandNewsTag,
+  thailandNewsTags,
   type NewsInput,
 } from "@/lib/news";
 import { getThaiLeagueClubOptions } from "./thai-football";
@@ -44,7 +45,7 @@ export async function saveNews(
     return text;
   };
   const tagKeys = [...new Set(input.tagKeys)];
-  const includesThailand = tagKeys.includes(thailandNewsTag.key);
+  const teamCategories = tagKeys.filter(isNewsTeamCategory);
   const sources = input.sources
     .map(({ nameTh, nameEn, url }) => ({
       nameTh: label(nameTh),
@@ -61,7 +62,11 @@ export async function saveNews(
     imageUrl: input.imageUrl?.trim() || null,
     imageAltTh: label(input.imageAltTh),
     imageAltEn: label(input.imageAltEn),
-    includesThailand,
+    teamCategories,
+    // Preserve the old reader's national-team flag if the app is rolled back.
+    includesThailand: thailandNewsTags.some(({ key }) =>
+      teamCategories.includes(key),
+    ),
     sources,
   };
 
@@ -86,7 +91,7 @@ export async function saveNews(
     }
     if (before && before.slug !== slug) throw new NewsWriteError("slug");
 
-    const clubKeys = tagKeys.filter((tag) => tag !== thailandNewsTag.key);
+    const clubKeys = tagKeys.filter((tag) => !isNewsTeamCategory(tag));
     const options = clubKeys.length ? await getThaiLeagueClubOptions(tx) : [];
     const clubIds = options
       .filter(({ slug }) => clubKeys.includes(slug))

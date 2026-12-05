@@ -62,21 +62,21 @@ test("photo CDN widths preserve provider metadata without a second DPR or fixed 
 test("news URLs round-trip and normalize repeated team filters", () => {
   assert.deepEqual(readNewsSearch({ tag: "thailand" }), {
     query: "",
-    tags: ["thailand"],
+    tags: ["thailand-men", "thailand-women"],
     page: 1,
   });
   const search = readNewsSearch({
     q: " goal ",
-    tag: ["thailand", "", "buriram-united", "thailand"],
+    tag: ["thailand", "", "buriram-united", "thailand-men"],
     page: "2",
   });
   assert.equal(
     newsHref(search),
-    "/news?q=goal&tag=buriram-united&tag=thailand&page=2",
+    "/news?q=goal&tag=buriram-united&tag=thailand-men&tag=thailand-women&page=2",
   );
   assert.equal(
     newsHref(search, "sample"),
-    "/news/sample?q=goal&tag=buriram-united&tag=thailand&page=2",
+    "/news/sample?q=goal&tag=buriram-united&tag=thailand-men&tag=thailand-women&page=2",
   );
 });
 
@@ -87,7 +87,7 @@ test("news feed URL keeps the filters and resumes from the cursor", () => {
   };
   const url = new URL(
     newsFeedHref(
-      { query: "ไทย", tags: ["thailand", "buriram-united"], page: 3 },
+      { query: "ไทย", tags: ["other-teams", "buriram-united"], page: 3 },
       cursor,
     ),
     SITE_URL,
@@ -96,7 +96,7 @@ test("news feed URL keeps the filters and resumes from the cursor", () => {
   assert.equal(url.searchParams.get("q"), "ไทย");
   assert.deepEqual(url.searchParams.getAll("tag"), [
     "buriram-united",
-    "thailand",
+    "other-teams",
   ]);
   assert.equal(url.searchParams.get("page"), null);
   assert.equal(url.searchParams.get("afterId"), cursor.id);

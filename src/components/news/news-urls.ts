@@ -1,4 +1,4 @@
-import type { NewsFeedCursor } from "@/lib/news";
+import { thailandNewsTags, type NewsFeedCursor } from "../../lib/news.ts";
 
 export type NewsSearch = { query: string; tags: string[]; page: number };
 
@@ -10,9 +10,14 @@ function normalizedTags(tags: string[]) {
 
 export function readNewsSearch({ q, tag, page }: NewsSearchParams): NewsSearch {
   const pageNumber = typeof page === "string" ? Number(page) : 1;
+  const tags = typeof tag === "string" ? [tag] : (tag ?? []);
   return {
     query: typeof q === "string" ? q.trim().slice(0, 120) : "",
-    tags: normalizedTags(typeof tag === "string" ? [tag] : (tag ?? [])),
+    tags: normalizedTags(
+      tags.flatMap((key) =>
+        key === "thailand" ? thailandNewsTags.map((tag) => tag.key) : [key],
+      ),
+    ),
     page: Number.isSafeInteger(pageNumber) && pageNumber >= 1 ? pageNumber : 1,
   };
 }

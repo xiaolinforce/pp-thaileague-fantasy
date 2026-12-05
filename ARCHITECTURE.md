@@ -648,11 +648,12 @@ the current language and the team filter matches any selected team through
 repeated `tag` parameters. The first batch renders on the server. Subsequent
 batches come from `/api/news` using the last article's publication timestamp
 and ID as the cursor. An article owns one stable slug, Thai and English copy,
-and shared source URLs and publication state. Club tags reference existing
-clubs and the Thailand national team is an independent tag. The browser loads
-optional external HTTPS images directly. The authoring workflow requires
-admin authorization for reads and writes. Article, tag, revision, and audit
-writes commit together.
+and shared source URLs and publication state. Club tags reference existing club
+identities. Articles can also carry the men's or women's Thailand national
+team categories, or Other teams. The old `tag=thailand` URL selects both
+national-team categories. The browser loads optional external HTTPS images
+directly. The authoring workflow requires admin authorization for reads and
+writes. Article, tag, revision, and audit writes commit together.
 
 ## Versioned two-tier rules (2026-10-25)
 
