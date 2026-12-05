@@ -97,12 +97,6 @@
   overflow-wrap: anywhere;
 }
 
-.live {
-  display: block;
-  margin-top: 3px;
-  font-size: 10px;
-}
-
 .penalties {
   grid-column: 3;
   grid-row: 2;

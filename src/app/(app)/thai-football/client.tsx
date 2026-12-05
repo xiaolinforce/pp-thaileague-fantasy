@@ -121,7 +121,6 @@ function getMatchState(match: ThaiFootballMatch, language: Language) {
     return {
       label: score ?? status,
       accessibleLabel: score ? `${status} ${score}` : status,
-      liveLabel: match.status === "live" && score ? status : null,
     };
   }
   if (match.status === "scheduled" && match.kickoffAt) {
@@ -133,10 +132,9 @@ function getMatchState(match: ThaiFootballMatch, language: Language) {
         `Kickoff ${time}`,
         language,
       ),
-      liveLabel: null,
     };
   }
-  return { label: status, accessibleLabel: status, liveLabel: null };
+  return { label: status, accessibleLabel: status };
 }
 
 function MonthSelector({
@@ -488,15 +486,17 @@ function MatchRow({
           language,
         )
       : null;
-  const stateContent = liveScore ? (
-    <LiveScoreDisplay score={liveScore} language={language} />
+  const displayScore =
+    liveScore ??
+    (match.status === "live" &&
+    match.homeScore !== null &&
+    match.awayScore !== null
+      ? { phase: "live" as const, home: match.homeScore, away: match.awayScore }
+      : null);
+  const stateContent = displayScore ? (
+    <LiveScoreDisplay score={displayScore} language={language} />
   ) : (
-    <>
-      {state.label}
-      {state.liveLabel && (
-        <small className={styles.live}>{state.liveLabel}</small>
-      )}
-    </>
+    state.label
   );
 
   const content = (
@@ -505,7 +505,7 @@ function MatchRow({
       <span className="fixture-row">
         <span
           className="fixture-row-mobile-state"
-          aria-label={liveScore ? undefined : state.accessibleLabel}
+          aria-label={displayScore ? undefined : state.accessibleLabel}
         >
           {stateContent}
         </span>
@@ -519,7 +519,7 @@ function MatchRow({
         />
         <span
           className="fixture-match-state"
-          aria-label={liveScore ? undefined : state.accessibleLabel}
+          aria-label={displayScore ? undefined : state.accessibleLabel}
         >
           {stateContent}
         </span>

@@ -96,11 +96,12 @@ for the scoreline, say so instead of inventing the remainder. Other fixture
 states stay non-interactive.
 
 On both fixture pages, a browser-supplied score occupies the row's usual
-score or kickoff position. Show the match phase as text, the minute when
-available during play, and the shootout tally on its own line. A provider's
-full-time result stays labelled as such until the live display expires or
-the published record takes over. The published result controls access to the
-result dialog. Keep the visible SportScore credit below each list.
+score or kickoff position. An orange badge above it shows the current minute
+or match phase. The minute badge blinks once per second and stays steady with
+reduced motion. At full time the score uses the same soft orange pill as a
+published result. Show the shootout tally on its own line. The published
+result controls access to the result dialog. Keep the visible SportScore
+credit below each list.
 
 On entry, open the Gameweek of a live fixture or the next scheduled kickoff,
 in that order. When neither is available, open the highest Gameweek with a

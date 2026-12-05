@@ -8,28 +8,54 @@ const phaseLabels = {
   "extra-time": { th: "ต่อเวลา", en: "Extra time" },
   "extra-halftime": { th: "พักต่อเวลา", en: "ET break" },
   penalties: { th: "ดวลจุดโทษ", en: "Shootout" },
-  finished: { th: "จบเกม", en: "Full time" },
-} satisfies Record<LiveScore["phase"], LocalizedText>;
+} satisfies Record<Exclude<LiveScore["phase"], "finished">, LocalizedText>;
 
 export function LiveScoreDisplay({
   score,
   language,
 }: {
-  score: LiveScore;
+  score: Pick<
+    LiveScore,
+    "phase" | "home" | "away" | "minute" | "homePens" | "awayPens"
+  >;
   language: AppLanguage;
 }) {
-  const showMinute =
-    score.minute !== undefined &&
-    ["live", "second-half", "extra-time"].includes(score.phase);
+  const { phase, minute } = score;
+  const isFinal = phase === "finished";
+  const clockRunning =
+    phase === "live" || phase === "second-half" || phase === "extra-time";
+  const showMinute = minute !== undefined && clockRunning;
   return (
     <>
-      {score.home}–{score.away}
-      <small className="fixture-score-phase">
-        {phaseLabels[score.phase][language]}
-        {showMinute && ` ${score.minute}′`}
-      </small>
+      {isFinal ? (
+        <span className="fixture-score-result">
+          {score.home}–{score.away}
+        </span>
+      ) : (
+        <span className="fixture-score-display">
+          <small
+            className={
+              showMinute
+                ? "fixture-score-badge fixture-score-badge--minute"
+                : "fixture-score-badge"
+            }
+          >
+            {showMinute ? (
+              <>
+                <span className="sr-only">{phaseLabels[phase][language]} </span>
+                {minute}′
+              </>
+            ) : (
+              phaseLabels[phase][language]
+            )}
+          </small>
+          <span className="fixture-score-value">
+            {score.home}–{score.away}
+          </span>
+        </span>
+      )}
       {score.homePens !== undefined && score.awayPens !== undefined && (
-        <small className="fixture-score-phase">
+        <small className="fixture-score-penalties">
           {language === "th" ? "จุดโทษ" : "Pens"} {score.homePens}–
           {score.awayPens}
         </small>

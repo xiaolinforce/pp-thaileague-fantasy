@@ -5918,7 +5918,51 @@ button.vacant-squad-slot {
   display: none;
 }
 
-.fixture-score-phase {
+.fixture-score-display {
+  position: relative;
+  display: inline-block;
+}
+
+.fixture-score-value {
+  display: block;
+}
+
+.fixture-score-badge {
+  position: absolute;
+  bottom: calc(100% + 2px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: var(--orange-deep);
+  color: #fff;
+  font-size: 10px;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fixture-score-badge--minute {
+    animation: fixture-minute-blink 1s step-end infinite;
+  }
+}
+
+@keyframes fixture-minute-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  75% {
+    opacity: 0.3;
+  }
+}
+
+.fixture-score-result {
+  display: block;
+}
+
+.fixture-score-penalties {
   display: block;
   margin-top: 3px;
   font-size: 10px;
@@ -11759,7 +11803,11 @@ body {
   outline-offset: -3px;
 }
 
-.fixture-row--interactive :is(.fixture-match-state, .fixture-row-mobile-state) {
+:is(
+  .fixture-row--interactive
+    :is(.fixture-match-state, .fixture-row-mobile-state),
+  .fixture-score-result
+) {
   padding-block: 4px;
   border-radius: 999px;
   background: var(--orange-soft);
