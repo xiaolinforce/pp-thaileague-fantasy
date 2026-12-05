@@ -1,0 +1,2 @@
+ALTER TABLE "news_articles" ADD COLUMN "team_categories" text[] DEFAULT '{}'::text[] NOT NULL;--> statement-breakpoint
+ALTER TABLE "news_articles" ADD CONSTRAINT "news_articles_team_categories_check" CHECK ("news_articles"."team_categories" <@ ARRAY['thailand-men', 'thailand-women', 'other-teams']::text[]);

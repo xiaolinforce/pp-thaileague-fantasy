@@ -94,5 +94,9 @@
   "0040_news_articles": {
     "sha256": "fd37d39ab2468c1b120185fe3bb205e25b3f0cae78f07404a035639f3f84b8fc",
     "compatibility": "compatible"
+  },
+  "0041_news_team_categories": {
+    "sha256": "105d302535b0da07ed2a16035250ff27a96a6e281ee63be254f6bc05fec17ba4",
+    "compatibility": "compatible"
   }
 }

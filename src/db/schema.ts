@@ -453,11 +453,19 @@ export const newsArticles = pgTable(
     imageCredit: text("image_credit").notNull(),
     sources: jsonb("sources").$type<NewsSource[]>().notNull(),
     includesThailand: boolean("includes_thailand").notNull().default(false),
+    teamCategories: text("team_categories")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
     publishedAt: timestamp("published_at", { withTimezone: true }),
     revision: integer("revision").notNull().default(1),
     ...timestamps,
   },
   (table) => [
+    check(
+      "news_articles_team_categories_check",
+      sql`${table.teamCategories} <@ ARRAY['thailand-men', 'thailand-women', 'other-teams']::text[]`,
+    ),
     index("news_articles_published_idx")
       .on(table.publishedAt.desc(), table.id.desc())
       .where(sql`${table.publishedAt} is not null`),
