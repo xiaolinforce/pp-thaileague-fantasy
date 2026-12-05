@@ -30,6 +30,36 @@ test("uploaded images are resized to WebP without embedded metadata", async () =
   );
 });
 
+test("large news images are encoded directly from the upload at 1440 px", async () => {
+  const width = 1800;
+  const height = 1000;
+  const pixels = Buffer.alloc(width * height);
+  let seed = 12345;
+  for (let index = 0; index < pixels.length; index++) {
+    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+    pixels[index] = seed >>> 24;
+  }
+  const png = await sharp(pixels, { raw: { width, height, channels: 1 } })
+    .toColourspace("b-w")
+    .png()
+    .toBuffer();
+  const reference = await sharp(png)
+    .resize({ width: 1600, height: 1600, fit: "inside" })
+    .webp({ quality: 80 })
+    .toBuffer();
+  assert.ok(reference.length > 300_000);
+
+  const result = await prepareMediaImage(
+    new File([new Uint8Array(png)], "detail.png", { type: "image/png" }),
+  );
+  const expected = await sharp(png)
+    .resize({ width: 1440, height: 1440, fit: "inside" })
+    .webp({ quality: 80 })
+    .toBuffer();
+  assert.deepEqual(result, expected);
+  assert.ok(result.length < reference.length);
+});
+
 test("image validation rejects spoofed content and oversized files", async () => {
   await assert.rejects(
     prepareMediaImage(

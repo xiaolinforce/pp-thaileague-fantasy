@@ -6,6 +6,10 @@ import { mediaImageInputTypes, mediaImageMaxBytes } from "./image-upload";
 
 type MediaImageCollection = "news";
 
+const standardImageSize = 1600;
+const compactImageSize = 1440;
+const compactImageThresholdBytes = 300_000;
+
 export class MediaImageError extends Error {
   constructor(readonly code: "imageTooLarge" | "imageInvalid" | "imageUpload") {
     super(code);
@@ -27,16 +31,32 @@ export async function prepareMediaImage(file: File): Promise<Buffer> {
     if (!mediaType || !mediaImageInputTypes.includes(mediaType)) {
       throw new MediaImageError("imageInvalid");
     }
-    return await image
-      .autoOrient()
-      .resize({
-        width: 1600,
-        height: 1600,
-        fit: "inside",
-        withoutEnlargement: true,
-      })
-      .webp({ quality: 80 })
-      .toBuffer();
+    const encode = (maxDimension: number) =>
+      image
+        .clone()
+        .autoOrient()
+        .resize({
+          width: maxDimension,
+          height: maxDimension,
+          fit: "inside",
+          withoutEnlargement: true,
+        })
+        .webp({ quality: 80 })
+        .toBuffer({ resolveWithObject: true });
+
+    const standard = await encode(standardImageSize);
+    if (
+      standard.data.length <= compactImageThresholdBytes ||
+      Math.max(standard.info.width, standard.info.height) <= compactImageSize
+    ) {
+      return standard.data;
+    }
+
+    // Encode both sizes from the original file to avoid another lossy pass.
+    const compact = await encode(compactImageSize);
+    return compact.data.length < standard.data.length
+      ? compact.data
+      : standard.data;
   } catch {
     throw new MediaImageError("imageInvalid");
   }

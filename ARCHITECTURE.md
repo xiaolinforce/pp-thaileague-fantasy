@@ -658,9 +658,12 @@ Article, tag, revision, and audit writes commit together.
 
 Server-only media storage under `src/lib/media` accepts JPEG, PNG, WebP, or AVIF
 up to 3 MiB. It validates decoded image type and dimensions, removes metadata,
-and produces a WebP within 1600 × 1600 pixels. Feature code selects the
-collection and owner ID. The first collection stores public news images in
-Vercel Blob under `images/news/<article-id>/` with a unique name per upload.
+and produces a WebP within 1600 × 1600 pixels at quality 80. If that file exceeds
+300 KB and can shrink further, the encoder tries a 1440-pixel limit from the
+same upload at the same quality. Only the smaller result is stored. Feature
+code selects the collection and owner ID. The first collection stores public
+news images in Vercel Blob under `images/news/<article-id>/` with a unique name
+per upload.
 News stores the resulting HTTPS URL in its existing image field. The Blob
 upload runs outside the database transaction. A definitive validation or
 revision rejection triggers cleanup of the new upload. After an edit commits,
