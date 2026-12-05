@@ -4,6 +4,7 @@ import {
   savePlayerMatchStatsAction,
 } from "@/app/fantasy-actions";
 import { getAdminMatchOptions, type AdminParams } from "@/data/admin";
+import { isFixtureScheduleEditable } from "@/lib/fantasy/fixture-schedule";
 import {
   AdminFilters,
   AdminForm,
@@ -18,6 +19,7 @@ import {
 import { AdminDate, Empty } from "../server-components";
 import { positionShort } from "../time";
 import styles from "../admin.module.css";
+import { FixtureScheduleEditor } from "./fixture-schedule-editor";
 
 type StatField = readonly [name: string, label: string, note?: string];
 
@@ -61,6 +63,25 @@ export default async function Matches({
   const entered = data.players.filter((p) => p.has_stats).length;
   const scoreKnown =
     fixture && fixture.home_score !== null && fixture.away_score !== null;
+  const kickoffAt = fixture?.kickoff_at
+    ? new Date(
+        fixture.kickoff_at.replace(" ", "T").replace(/([+-]\d{2})$/, "$1:00"),
+      )
+    : null;
+  const scheduleEditable =
+    fixture &&
+    fixture.stat_rows === 0 &&
+    fixture.home_penalty_score === null &&
+    fixture.away_penalty_score === null &&
+    isFixtureScheduleEditable(
+      {
+        kickoffAt,
+        status: fixture.status,
+        homeScore: fixture.home_score,
+        awayScore: fixture.away_score,
+      },
+      data.now,
+    );
   const playerHref = (id: string) =>
     `/admin/fantasy/matches?${new URLSearchParams({
       gw: String(data.gw),
@@ -145,7 +166,20 @@ export default async function Matches({
             </span>
             <span className={styles.matchMeta}>
               <Status value={fixture.status} />
-              <AdminDate value={fixture.kickoff_at} />
+              <AdminDate value={kickoffAt?.toISOString() ?? null} />
+              {scheduleEditable ? (
+                <FixtureScheduleEditor
+                  key={fixture.id}
+                  fixtureId={fixture.id}
+                  gameweek={fixture.matchweek}
+                  kickoffAt={kickoffAt?.toISOString() ?? null}
+                  status={fixture.status}
+                  match={{
+                    th: `${fixture.home_th} พบ ${fixture.away_th}`,
+                    en: `${fixture.home_en} vs ${fixture.away_en}`,
+                  }}
+                />
+              ) : null}
               <span>
                 <AdminName
                   th={`บันทึกสถิติแล้ว ${entered}/${data.players.length} คน`}

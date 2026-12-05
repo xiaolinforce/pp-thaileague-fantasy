@@ -175,10 +175,14 @@ export function buildFantasyRuleSections(
       id: "transfers",
       title: copy("การเปลี่ยนนักเตะและเส้นตาย", "Transfers and deadline"),
       summary: copy(
-        "ต้องบันทึกการเปลี่ยนทีมก่อนเส้นตาย ซึ่งอยู่ก่อนคู่แรกของรอบแข่งขัน 90 นาที",
-        "Save your changes before the deadline, 90 minutes before the Gameweek's first kickoff.",
+        "บันทึกการเปลี่ยนทีมก่อนเส้นตายที่แสดงในหน้าทีม ระบบกำหนดเส้นตายไว้ 90 นาทีก่อนคู่แรกของ Gameweek",
+        "Save your changes before the deadline shown on the Team page. It is set 90 minutes before the Gameweek's first kickoff.",
       ),
       points: [
+        copy(
+          "เมื่อโปรแกรมแข่งเปลี่ยน ให้ตรวจเส้นตายในหน้าทีมอีกครั้ง หากปิดรับจัดทีมแล้ว เส้นตายเดิมจะยังมีผล",
+          "If the fixture schedule changes, check the deadline on the Team page again. Once squad selection has closed, the existing deadline stays in effect.",
+        ),
         copy(
           `ได้รับสิทธิ์เปลี่ยนนักเตะฟรี (Free Transfer) เพิ่ม ${rules.weeklyFreeTransfers} ครั้งหลังแต่ละเส้นตาย และสะสมได้สูงสุด ${rules.maximumFreeTransfers} ครั้ง`,
           `Receive ${rules.weeklyFreeTransfers} free transfers after each deadline and bank up to ${rules.maximumFreeTransfers}.`,

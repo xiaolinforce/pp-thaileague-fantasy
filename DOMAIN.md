@@ -244,6 +244,14 @@ The deadline is 90 minutes before the first kickoff in that matchweek. Squad,
 lineup, transfer, captain, and chip changes are accepted only before the stored
 deadline.
 
+An admin can reschedule an unstarted fixture in its original matchweek. If its
+Gameweek is planned or still accepts squad changes, rescheduling updates the
+stored deadline when the first confirmed kickoff changes. An open Gameweek
+requires the proposed deadline to be in the future. These edits require at
+least one confirmed kickoff in the round after the change. Once the stored
+deadline has passed or squads are locked, kickoff edits preserve the deadline
+and all selection and scoring snapshots.
+
 The current operational lifecycle is:
 
 1. `planned` — seeded but not the active market.

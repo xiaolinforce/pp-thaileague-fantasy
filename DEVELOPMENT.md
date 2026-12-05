@@ -570,6 +570,14 @@ Also confirm as applicable:
 
 ## Reviewing the admin workspace
 
+To update the Fantasy fixture schedule, open `/admin/fantasy/matches`, select a
+Gameweek and a fixture, then choose **Edit kickoff**. Enter the changed kickoff
+in Thailand time or select a status awaiting a confirmed kickoff. Record a
+reason and the announcement link when available. Review the kickoff and
+deadline preview before saving, then verify the fixture on `/fixtures` and the
+change history on `/admin/fantasy/audit`. If an existing reminder campaign is
+listed in the preview, recheck the gameweek in `/admin/fantasy/reminders`.
+
 The Thai football calendar has a separate editor at `/admin/fantasy/thai-football`
 with the existing admin sign-in and role. Local and deployed edits use that
 environment's database and appear at `/thai-football`. Add or edit matches

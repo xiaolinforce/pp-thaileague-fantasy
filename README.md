@@ -80,7 +80,7 @@ the corresponding admin pages with the selected Gameweek and fixture.
 | `/admin/fantasy/gameweeks`     | Gameweek status, locking, and finalization.                                                 |
 | `/admin/fantasy/reminders`     | Admin-only recipient preview, frozen campaign, and guarded manual batches.                  |
 | `/admin/fantasy/optimal-team`  | Best possible legal team from each completed Gameweek's results.                            |
-| `/admin/fantasy/matches`       | Fixture-scoped player statistics, corrections, and highlights links.                        |
+| `/admin/fantasy/matches`       | Edit kickoff times, correct player statistics, and manage highlights links by fixture.      |
 | `/admin/fantasy/standings`     | Edit tables for any competition and season, publish them, and set the website default.      |
 | `/admin/fantasy/news`          | Create, preview, edit, publish, and unpublish bilingual news.                               |
 | `/admin/fantasy/thai-football` | Add, edit, and import Thai football matches with audit history.                             |

@@ -25,6 +25,17 @@ when new behavior invalidates prior coverage.
 
 ## Current route inventory
 
+2026-12-05 Fantasy kickoff editor: Chrome on the Development admin route
+`/admin/fantasy/matches` previewed a Bangkok midnight crossover at 1440px in
+Thai and a postponement at 360px in English. Both previews used the actual
+server action and showed kickoff or status changes and the revised deadline.
+The Thai dialog kept edits when returning from preview and restored focus on
+close. The English dialog hid the date and time inputs for a postponement.
+Opening from the default fixture pinned the fixture selection in the URL.
+Browser checks covered preview only. A separate disposable PostgreSQL instance
+verified saving, audit rows, rollback, reminder detection and deadline
+preservation after lock. Captures are in `outputs/admin-fixture-schedule-review`.
+
 2026-12-03 standings rank groups: the public table kept its existing rank
 markers at 360px in Thai. At 1440px, an English browser fixture showed custom
 labels and colors on nonconsecutive ranks, separate labels using the same color,

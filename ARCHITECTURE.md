@@ -514,6 +514,15 @@ Match editors use registrations for the chosen fixture's clubs, including
 historical registrations for correction work, and load existing stored stats.
 Server Actions retain their fresh session and database validation boundaries.
 
+The schedule editor in `/admin/fantasy/matches` previews the fixture and
+deadline changes from the current Fantasy season. Saving recomputes the
+preview under the exclusive season lock and a Gameweek row lock, then checks
+the preview revision. The fixture, any changed deadline, and the audit entries
+commit together. The Gameweek row lock serializes reminder campaign creation
+with deadline edits. A saved deadline change makes matching campaigns with a
+different deadline snapshot ineligible for subsequent sends. Schedule saves
+expire the `fixtures-dataset` and `competition-dataset` tags immediately.
+
 The public football standings catalog stores stable URL slugs and bilingual
 competition names in `standings_competitions`. Every `standings_seasons` entry
 uses the same editor and ordered snapshot. Each table has its own rows, ranks,

@@ -1,0 +1,4 @@
+.dialog:global(.product-dialog)[data-slot="dialog-content"] {
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+}

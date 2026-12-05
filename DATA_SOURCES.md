@@ -1574,6 +1574,14 @@ Gameweeks, selections, selection players, transfer revisions, player pools,
 match statistics, player points, team scores, standings, and reminder snapshots.
 Development was not changed. See `PRODUCTION.md` for verification evidence.
 
+## Fantasy fixture schedule corrections
+
+Authorized admins can now apply a reviewed change to one Fantasy fixture at a
+time from `/admin/fantasy/matches`. The audit history records the previous and
+new kickoff and status, the change reason, and the announcement URL when
+provided. The original fixture source URL, external ID, and Gameweek stay with
+the competition record.
+
 ## Fixture schedule review (2026-09-04)
 
 Owner-approved batch `fixtures-acl-schedule-20260904` updated development

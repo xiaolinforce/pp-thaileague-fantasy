@@ -458,6 +458,11 @@ Participant counts link to matching directory filters. Tables retain their
 headers and scroll within an explicitly labelled keyboard-focusable region on
 small screens. Current player data is separate from saved team snapshots.
 
+The Fantasy match editor places **Edit kickoff** beside the selected match's
+date and status. Its dialog keeps the matchup in view, labels Thailand time,
+and previews the previous and proposed kickoff and Gameweek deadline before
+confirmation. Show a reminder-campaign warning when that deadline changes.
+
 The Thai football calendar editor uses the same workbench with a wider
 editor column. Month steps and search sit in the filter bar. The list groups
 matches by localized date with kickoff, score and status. The editor orders

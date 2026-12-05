@@ -325,12 +325,15 @@ export async function getAdminMatchOptions(params: AdminParams) {
     kickoff_at: string | null;
     home_score: number | null;
     away_score: number | null;
+    home_penalty_score: number | null;
+    away_penalty_score: number | null;
     highlight_url: string | null;
     stat_rows: number;
   }>(sql`
     select f.id, f.matchweek, home.display_name_th home_th, home.display_name_en home_en,
       away.display_name_th away_th, away.display_name_en away_en, f.status::text,
       f.kickoff_at::text kickoff_at, f.home_score, f.away_score, f.highlight_url,
+      f.home_penalty_score, f.away_penalty_score,
       (select count(*)::int from fantasy_player_match_stats s where s.fixture_id = f.id) stat_rows
     from fixtures f join competition_entries home on home.id=f.home_entry_id join competition_entries away on away.id=f.away_entry_id
     where f.matchweek=${gw} and f.competition_season_id=${context.season.competitionSeasonId}::uuid order by f.kickoff_at nulls last, f.id`);
@@ -579,6 +582,7 @@ function auditChanges(
   before: Record<string, unknown> | null,
   after: Record<string, unknown> | null,
   entityType: string,
+  action: string,
 ) {
   const pick = (value: Record<string, unknown> | null) => {
     const picked: Record<string, string | null> = {};
@@ -586,7 +590,11 @@ function auditChanges(
       const name = auditFieldAliases[key] ?? key;
       if (
         auditAllowedFields.has(name) ||
-        (entityType === "thai_football_match" && calendarAuditFields.has(name))
+        (entityType === "thai_football_match" &&
+          calendarAuditFields.has(name)) ||
+        (action === "correct_fixture_schedule" &&
+          entityType === "fixture" &&
+          name === "sourceUrl")
       )
         picked[name] = auditValue(raw);
     }
@@ -675,7 +683,12 @@ export async function getAdminAudit(params: AdminParams) {
           name?.th || name?.en
             ? { th: name.th ?? name.en ?? "", en: name.en ?? name.th ?? "" }
             : null,
-        changes: auditChanges(row.before, row.after, row.entityType),
+        changes: auditChanges(
+          row.before,
+          row.after,
+          row.entityType,
+          row.action,
+        ),
       };
     }),
     actions: actions.map((row) => row.action),
