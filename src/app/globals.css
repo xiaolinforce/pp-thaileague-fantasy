@@ -5941,7 +5941,7 @@ button.vacant-squad-slot {
   white-space: nowrap;
 }
 
-.fixture-score-badge--minute {
+.fixture-score-display .fixture-score-badge--minute {
   font-size: 9px;
 }
 
