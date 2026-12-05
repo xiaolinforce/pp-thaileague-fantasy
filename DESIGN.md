@@ -191,13 +191,17 @@ include circular club colors or the Thailand flag beside the name. A single
 selection shows its name and marker. Multiple selections show only their
 markers and a count of the ones that do not fit. The first batch is visible
 on arrival, and more articles append while scrolling.
-Cards use the orange floodlit stadium artwork when an article image is missing
-or fails to load. Each card shows up to two short team names as text badges and
+News images use a muted skeleton while loading, then fade in over 200 ms.
+Images already available when the component mounts display immediately. Reduced
+motion keeps the skeleton still and removes the fade. Card images reserve a 16:9
+slot and use the orange floodlit stadium artwork when an image is missing or
+fails to load. Each card shows up to two short team names as text badges and
 a count badge when more teams are tagged. Hover highlights the card border
 in light orange and lifts the card slightly when motion is enabled.
 News articles use a single reading column with a clear heading, publication
-date, linked team tags, and named source links. When the external image is
-absent or fails, the article reads continuously.
+date, linked team tags, and named source links. Article images reserve a 16:9
+slot until the browser knows the original aspect ratio. When the external image
+is absent or fails, the article reads continuously.
 
 Use short translated labels in document contents and dense table headers. Keep
 full section headings and preserve scoring conditions in visible notes beside

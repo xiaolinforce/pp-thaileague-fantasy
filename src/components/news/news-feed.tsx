@@ -151,6 +151,7 @@ export function NewsFeed({
                 src={article.imageUrl}
                 alt={th ? article.imageAltTh : article.imageAltEn}
                 className={styles.cardImage}
+                showLoading
                 eager={first}
                 fetchPriority={first ? "high" : undefined}
                 sizes={cardImageSizes}

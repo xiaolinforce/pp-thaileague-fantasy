@@ -85,6 +85,51 @@
   object-fit: cover;
 }
 
+.imageFrame {
+  position: relative;
+}
+
+.imageSkeleton {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+@media (scripting: enabled) {
+  .imageFrame[data-image-state="loading"] > img {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .imageFrame[data-image-state="loaded"] > .imageSkeleton {
+    display: none;
+  }
+}
+
+@media (scripting: none) {
+  .imageSkeleton {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .imageFrame[data-image-state="loaded"] > .imageSkeleton {
+    animation: imageReveal 200ms ease-out both;
+  }
+}
+
+@keyframes imageReveal {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
 .cardContent {
   display: grid;
   gap: 10px;
@@ -223,8 +268,13 @@ a.tag:hover {
 .articleImage {
   width: 100%;
   max-height: 34rem;
+  aspect-ratio: auto 16 / 9;
   border-radius: 12px;
   object-fit: contain;
+}
+
+.articleImage + .imageSkeleton {
+  border-radius: 12px;
 }
 
 .articleBody {
