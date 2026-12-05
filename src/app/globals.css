@@ -5942,7 +5942,8 @@ button.vacant-squad-slot {
 }
 
 .fixture-score-display .fixture-score-badge--minute {
-  font-size: 9px;
+  background: var(--orange);
+  font-size: 10px;
 }
 
 @media (prefers-reduced-motion: no-preference) {
