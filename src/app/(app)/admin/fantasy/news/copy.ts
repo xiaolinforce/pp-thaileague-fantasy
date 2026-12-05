@@ -29,7 +29,17 @@ export const newsEditorCopy = {
     tags: "ทีมที่เกี่ยวข้อง",
     tagsHelp: "ใช้ทีมอื่นๆ เป็นแท็กเดียวเมื่อไม่มีแท็กทีมที่ตรงกับข่าว",
     image: "รูปข่าว",
-    imageUrl: "URL รูปภาพภายนอก (HTTPS)",
+    imageUrl: "URL รูปภาพ (HTTPS)",
+    chooseImageFile: "เลือกไฟล์รูปภาพ",
+    noImageFile: "ยังไม่ได้เลือกไฟล์",
+    clearImageFile: "ยกเลิกการเลือกไฟล์",
+    imageFileNote:
+      "รองรับ JPEG, PNG, WebP และ AVIF ขนาดไม่เกิน 3 MB เมื่อบันทึก ระบบจะใช้ไฟล์ที่เลือกแทน URL",
+    imageTooLarge: "ไฟล์รูปภาพเกิน 3 MB กรุณาเลือกไฟล์ที่เล็กกว่า",
+    imageInvalid:
+      "เปิดไฟล์รูปภาพไม่ได้ กรุณาเลือกไฟล์ JPEG, PNG, WebP หรือ AVIF ที่เปิดได้",
+    imageUploadError:
+      "อัปโหลดรูปภาพไม่สำเร็จ กรุณาลองอีกครั้ง หรือยกเลิกการเลือกไฟล์เพื่อใช้ URL",
     imageAltTh: "คำอธิบายภาพภาษาไทย",
     imageAltEn: "คำอธิบายภาพภาษาอังกฤษ",
     sources: "แหล่งข่าว",
@@ -90,7 +100,17 @@ export const newsEditorCopy = {
     tags: "Related teams",
     tagsHelp: "Use Other teams on its own when no listed team fits the story.",
     image: "Article image",
-    imageUrl: "External image URL (HTTPS)",
+    imageUrl: "Image URL (HTTPS)",
+    chooseImageFile: "Choose image file",
+    noImageFile: "No file selected",
+    clearImageFile: "Clear file selection",
+    imageFileNote:
+      "JPEG, PNG, WebP, and AVIF up to 3 MB. When you save, the selected file replaces the image URL.",
+    imageTooLarge: "The image exceeds 3 MB. Choose a smaller file.",
+    imageInvalid:
+      "This image could not be read. Choose a valid JPEG, PNG, WebP, or AVIF file.",
+    imageUploadError:
+      "The image did not upload. Try again or clear the file selection to use a URL.",
     imageAltTh: "Thai image description",
     imageAltEn: "English image description",
     sources: "Sources",

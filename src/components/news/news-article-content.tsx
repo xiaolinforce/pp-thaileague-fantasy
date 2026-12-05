@@ -131,6 +131,7 @@ export function NewsArticleContent({
         src={article.imageUrl}
         alt={imageAlt}
         className={styles.articleImage}
+        allowLocalPreview={preview}
         eager
       />
       {body && (

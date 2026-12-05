@@ -162,6 +162,16 @@ change does not claim that every state has fresh screenshot evidence.
   resized. Successful lifecycle runs, failed lifecycle runs and real file
   uploads were not exercised.
 
+### 2026-12-05 — News image upload
+
+- The signed-in Development editor was checked in Chromium at 1440px in Thai
+  and at 360px in English. Both sizes covered the HTTPS image preview, local
+  file preview in the editor and article dialog, keyboard focus after
+  clearing a selection, preservation of the URL, the 3 MiB size limit, and
+  the Server Action's response to a corrupt file.
+- The editor captures are under `outputs/news-image-upload-review/`. These
+  checks did not write an article or require a Development Blob store.
+
 ### 2026-12-04 — News and editorial workflow
 
 - Development Chromium verified the public grid at 1440px in Thai and at

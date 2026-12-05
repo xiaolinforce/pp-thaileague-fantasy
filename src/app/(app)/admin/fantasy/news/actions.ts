@@ -4,16 +4,37 @@ import { revalidatePath } from "next/cache";
 import { redirect, RedirectType } from "next/navigation";
 import { NewsWriteError, saveNews } from "@/data/news-admin";
 import { requireAdmin } from "@/lib/auth/context";
-import type { NewsInput } from "@/lib/news";
+import {
+  discardNewMediaImage,
+  MediaImageError,
+  uploadMediaImage,
+} from "@/lib/media/image-storage";
+import { isNewsId, type NewsInput } from "@/lib/news";
 import { adminNewsPath } from "./copy";
 
-export async function saveNewsArticle(input: NewsInput) {
+export async function saveNewsArticle(input: NewsInput, image?: FormData) {
   const { auditActor } = await requireAdmin();
+  let uploadedUrl: string | undefined;
   let id: string;
   try {
-    id = await saveNews(input, auditActor);
+    if (image !== undefined) {
+      if (!(image instanceof FormData) || !isNewsId(input.id)) {
+        throw new NewsWriteError("invalid");
+      }
+      const file = image.get("imageFile");
+      if (!(file instanceof File)) throw new MediaImageError("imageInvalid");
+      uploadedUrl = await uploadMediaImage("news", input.id, file);
+    }
+    id = await saveNews(
+      uploadedUrl ? { ...input, imageUrl: uploadedUrl } : input,
+      auditActor,
+    );
   } catch (error) {
-    if (error instanceof NewsWriteError) return { error: error.code };
+    if (error instanceof MediaImageError) return { error: error.code };
+    if (error instanceof NewsWriteError) {
+      if (uploadedUrl) await discardNewMediaImage(uploadedUrl);
+      return { error: error.code };
+    }
     throw error;
   }
   revalidatePath(adminNewsPath);

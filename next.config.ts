@@ -20,6 +20,10 @@ const contentSecurityPolicy = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
+  experimental: {
+    // Leave room for a 3 MiB news image plus the bilingual article form.
+    serverActions: { bodySizeLimit: "4mb" },
+  },
   distDir:
     isDevelopment && process.env.PP_FANTASY_E2E === "1"
       ? ".next/e2e"

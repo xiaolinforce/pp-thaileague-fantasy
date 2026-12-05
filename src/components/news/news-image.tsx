@@ -59,9 +59,18 @@ function ExternalNewsImage({
 export function NewsImage({
   src,
   fallback,
+  allowLocalPreview,
   ...props
-}: Omit<ImageProps, "src"> & { src: string | null }) {
-  if (!src || !isNewsUrl(src, true)) return fallback ?? null;
+}: Omit<ImageProps, "src"> & {
+  src: string | null;
+  allowLocalPreview?: boolean;
+}) {
+  if (
+    !src ||
+    (!isNewsUrl(src, true) && !(allowLocalPreview && src.startsWith("blob:")))
+  ) {
+    return fallback ?? null;
+  }
 
   return (
     <ExternalNewsImage key={src} src={src} fallback={fallback} {...props} />

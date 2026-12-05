@@ -652,9 +652,20 @@ and shared source URLs and publication state. Club tags reference existing club
 identities. Articles can also carry the men's or women's Thailand national
 team categories. Other teams is a standalone article tag for stories with no
 applicable club or national team tag. The old `tag=thailand` URL selects both
-national-team categories. The browser loads optional external HTTPS images
-directly. The authoring workflow requires admin authorization for reads and
-writes. Article, tag, revision, and audit writes commit together.
+national-team categories. The browser loads optional HTTPS images directly.
+The authoring workflow requires admin authorization for reads and writes.
+Article, tag, revision, and audit writes commit together.
+
+Server-only media storage under `src/lib/media` accepts JPEG, PNG, WebP, or AVIF
+up to 3 MiB. It validates decoded image type and dimensions, removes metadata,
+and produces a WebP within 1600 × 1600 pixels. Feature code selects the
+collection and owner ID. The first collection stores public news images in
+Vercel Blob under `images/news/<article-id>/` with a unique name per upload.
+News stores the resulting HTTPS URL in its existing image field. The Blob
+upload runs outside the database transaction. A definitive validation or
+revision rejection triggers cleanup of the new upload. Replaced images remain
+available for historical audit records. An uncertain write leaves the uploaded
+object available until its references can be reviewed.
 
 ## Versioned two-tier rules (2026-10-25)
 

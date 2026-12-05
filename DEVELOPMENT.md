@@ -53,6 +53,12 @@ Never commit a real connection string, auth secret, OAuth credential, email API
 key, or Turnstile secret. The Turnstile site key is intentionally public; do
 not expose any other secret with a `NEXT_PUBLIC_` prefix.
 
+For local news image upload testing, connect a separate public Vercel Blob
+store to Development. The SDK uses the linked store's `BLOB_STORE_ID` and
+short-lived `VERCEL_OIDC_TOKEN`, or a development-only
+`BLOB_READ_WRITE_TOKEN`. Keep credentials in the local environment. The URL
+option works without a Blob connection.
+
 Better Auth 1.7.3 and later look up accounts by provider ID and account ID.
 Migration `0025_auth_account_provider_identity` makes the legacy `issuer`
 column optional and adds a unique provider/account index. It retains the

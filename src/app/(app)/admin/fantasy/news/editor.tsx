@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronLeft, Eye, Plus } from "lucide-react";
+import { ChevronLeft, Eye, FileUp, Plus } from "lucide-react";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useLanguage } from "@/components/fantasy/i18n";
 import { useNavigationBlocker } from "@/components/fantasy/navigation-blocker";
@@ -31,6 +31,10 @@ import {
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
+  mediaImageInputTypes,
+  mediaImageMaxBytes,
+} from "@/lib/media/image-upload";
+import {
   hasOtherNewsTeamConflict,
   isNewsUrl,
   newsLimits,
@@ -53,6 +57,17 @@ type PreviewArticle = React.ComponentProps<
 >["article"];
 const languages = ["th", "en"] as const;
 const blankSource = { nameTh: "", nameEn: "", url: "" };
+
+function imageFileError(file: File) {
+  if (file.size > mediaImageMaxBytes) return "imageTooLarge";
+  if (
+    !file.size ||
+    (file.type && !mediaImageInputTypes.some((type) => type === file.type))
+  ) {
+    return "imageInvalid";
+  }
+  return null;
+}
 
 function textField(form: FormData, name: string) {
   return String(form.get(name) ?? "").trim();
@@ -126,12 +141,17 @@ export function NewsEditor({
   const copy = newsEditorCopy[language];
   const { requestNavigation, setNavigationBlocked } = useNavigationBlocker();
   const form = useRef<HTMLFormElement>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
   const errorRegion = useRef<HTMLDivElement>(null);
   const [slug, setSlug] = useState(article?.slug ?? "");
   const [tagKeys, setTagKeys] = useState(() =>
     (article?.tags ?? []).map(({ key }) => key),
   );
   const [imagePreview, setImagePreview] = useState(article?.imageUrl ?? null);
+  const [imageUpload, setImageUpload] = useState<{
+    file: File;
+    previewUrl: string | null;
+  } | null>(null);
   const [sources, setSources] = useState(() =>
     (article?.sources.length ? article.sources : [blankSource]).map(
       (source, key) => ({ source, key }),
@@ -144,6 +164,8 @@ export function NewsEditor({
   const [error, setError] = useState<SaveError>();
   const [pending, startTransition] = useTransition();
   const published = !!article?.publishedAt;
+  const localImageUrl = imageUpload?.previewUrl ?? null;
+  const fileError = imageUpload ? imageFileError(imageUpload.file) : null;
 
   useEffect(() => {
     setNavigationBlocked(dirty || pending);
@@ -158,6 +180,9 @@ export function NewsEditor({
   useEffect(() => {
     if (error) errorRegion.current?.focus();
   }, [error]);
+  useEffect(() => {
+    if (localImageUrl) return () => URL.revokeObjectURL(localImageUrl);
+  }, [localImageUrl]);
 
   function markDirty() {
     setDirty(true);
@@ -188,6 +213,11 @@ export function NewsEditor({
   function submit(intent: NewsInput["intent"]) {
     const element = form.current;
     if (pending || !element?.reportValidity()) return;
+    setConfirmation(null);
+    if (fileError) {
+      setError(fileError);
+      return;
+    }
     const input: NewsInput = {
       ...readEditor(element),
       id,
@@ -195,10 +225,14 @@ export function NewsEditor({
       slug,
       intent,
     };
-    setConfirmation(null);
+    let image: FormData | undefined;
+    if (imageUpload) {
+      image = new FormData();
+      image.set("imageFile", imageUpload.file);
+    }
     setError(undefined);
     startTransition(async () => {
-      const result = await saveNewsArticle(input);
+      const result = await saveNewsArticle(input, image);
       setError(result.error);
     });
   }
@@ -213,8 +247,9 @@ export function NewsEditor({
       ...values,
       titleTh: values.titleTh || newsEditorCopy.th.noTitle,
       titleEn: values.titleEn || newsEditorCopy.en.noTitle,
-      imageUrl:
-        values.imageUrl && isNewsUrl(values.imageUrl, true)
+      imageUrl: imageUpload
+        ? localImageUrl
+        : values.imageUrl && isNewsUrl(values.imageUrl, true)
           ? values.imageUrl
           : null,
       sources: values.sources.filter(
@@ -262,6 +297,9 @@ export function NewsEditor({
         tags: copy.tagsError,
         slug: copy.slugError,
         otherTeamConflict: copy.otherTeamConflict,
+        imageTooLarge: copy.imageTooLarge,
+        imageInvalid: copy.imageInvalid,
+        imageUpload: copy.imageUploadError,
       }[error]
     : null;
 
@@ -405,6 +443,61 @@ export function NewsEditor({
           </section>
           <section className={admin.panel}>
             <h2>{copy.image}</h2>
+            <div className={styles.imageFilePicker}>
+              <Input
+                ref={fileInput}
+                id="news-image-file"
+                className={`sr-only ${styles.imageFileInput}`}
+                type="file"
+                accept={mediaImageInputTypes.join(",")}
+                aria-describedby="news-image-file-status news-image-file-note"
+                aria-invalid={!!fileError}
+                onChange={(event) => {
+                  const file = event.currentTarget.files?.[0];
+                  event.currentTarget.value = "";
+                  if (file) {
+                    setImageUpload({
+                      file,
+                      previewUrl: imageFileError(file)
+                        ? null
+                        : URL.createObjectURL(file),
+                    });
+                  }
+                }}
+              />
+              <label
+                htmlFor="news-image-file"
+                className={`secondary-button ${styles.imageFileButton}`}
+              >
+                <FileUp size={16} aria-hidden="true" />
+                {copy.chooseImageFile}
+              </label>
+              <span
+                id="news-image-file-status"
+                className={styles.imageFileName}
+                role="status"
+                data-localize="off"
+              >
+                {imageUpload?.file.name ?? copy.noImageFile}
+                {fileError ? <span> · {copy[fileError]}</span> : null}
+              </span>
+              {imageUpload ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setImageUpload(null);
+                    markDirty();
+                    fileInput.current?.focus();
+                  }}
+                >
+                  {copy.clearImageFile}
+                </Button>
+              ) : null}
+            </div>
+            <p className={styles.imageFileNote} id="news-image-file-note">
+              {copy.imageFileNote}
+            </p>
             <label>
               {copy.imageUrl}
               <Input
@@ -412,6 +505,7 @@ export function NewsEditor({
                 name="imageUrl"
                 defaultValue={article?.imageUrl ?? ""}
                 maxLength={newsLimits.url}
+                readOnly={!!imageUpload}
                 onBlur={(event) => {
                   const url = event.target.value.trim();
                   setImagePreview(isNewsUrl(url, true) ? url : null);
@@ -419,9 +513,10 @@ export function NewsEditor({
               />
             </label>
             <NewsImage
-              src={imagePreview}
+              src={imageUpload ? localImageUrl : imagePreview}
               alt={copy.preview}
               className={styles.imagePreview}
+              allowLocalPreview
             />
             <div className={styles.columns}>
               <label>

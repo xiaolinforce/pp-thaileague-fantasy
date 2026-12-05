@@ -68,7 +68,7 @@ the corresponding admin pages with the selected Gameweek and fixture.
 | `/thai-football`               | Thai football fixtures and results by month in Thailand time.                               |
 | `/standings`                   | Featured standings by default and a selector for published competitions and seasons.        |
 | `/news`                        | Public bilingual news with search, multi-team filters, and scrolling results.               |
-| `/news/[slug]`                 | Published article with team tags, an optional external image, and source links.             |
+| `/news/[slug]`                 | Published article with team tags, an optional image, and source links.                      |
 | `/profile`                     | Account details, the public team name, or Guest upgrade.                                    |
 | `/settings`                    | Interface language preference for the current identity/device.                              |
 | `/rules`                       | Public beginner introduction and rules generated from the executable Fantasy configuration. |

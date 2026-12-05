@@ -16,6 +16,14 @@
 Development uses a separate project in `PP Dev`. Never copy member, session,
 team, selection, score, league, or audit rows between environments.
 
+### Public media storage
+
+Connect the public `pp-thaileague-media-production` Vercel Blob store in
+Singapore (`sin1`) to the application's Production environment with OIDC.
+Vercel supplies `BLOB_STORE_ID` and the runtime OIDC token to new deployments.
+Use separate stores for any nonproduction uploads. Only the admin news
+workflow writes to the store. Public news pages load saved image URLs directly.
+
 ## 2026-11-05 — Sentry incident follow-up
 
 - Resolved `PP-THAILEAGUE-FANTASY-13` after the production Home multipart
