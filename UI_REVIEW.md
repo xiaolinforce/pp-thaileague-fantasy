@@ -162,6 +162,17 @@ change does not claim that every state has fresh screenshot evidence.
   resized. Successful lifecycle runs, failed lifecycle runs and real file
   uploads were not exercised.
 
+### 2026-12-05 — News scroll restoration
+
+- Development Chromium at 1440px in Thai and 360px in English returned from a
+  second-batch article using Browser Back and the article's return link. Both
+  restored all 13 cards, the previous scroll position, and focus on the same
+  card link without requesting that batch again. Browser Forward reopened
+  the article after using its return link.
+- A keyboard-opened article returned to 24 cards with a browser-intercepted
+  feed. Continuing to scroll requested the next batch once with the saved
+  cursor. A directly opened article linked to its filtered list at the top.
+
 ### 2026-12-05 — News image upload
 
 - The signed-in Development editor was checked in Chromium at 1440px in Thai

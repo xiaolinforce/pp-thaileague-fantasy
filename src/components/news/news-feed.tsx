@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -13,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import type { InterfaceLanguage } from "@/lib/auth/preferences";
 import type { NewsFeedPage } from "@/lib/news";
 import { NewsDate, NewsTags } from "./news-article-content";
+import { readNewsFeed, saveNewsFeed } from "./news-feed-history";
 import { NewsImage } from "./news-image";
 import { newsFeedHref, newsHref, type NewsSearch } from "./news-urls";
 import styles from "./news.module.css";
@@ -44,8 +46,11 @@ export function NewsFeed({
   search: NewsSearch;
   initial: NewsFeedPage;
 }) {
-  const [feed, setFeed] = useState(initial);
+  const href = newsHref(search);
+  const [restored] = useState(() => readNewsFeed(href, language));
+  const [feed, setFeed] = useState(() => restored?.feed ?? initial);
   const [status, setStatus] = useState<LoadingStatus>("idle");
+  const returnLink = useRef<HTMLAnchorElement>(null);
   const sentinel = useRef<HTMLDivElement>(null);
   const request = useRef<AbortController | null>(null);
   const lastLoadedHref = useRef<string | null>(null);
@@ -57,6 +62,12 @@ export function NewsFeed({
   const moreHref = feed.nextCursor
     ? newsFeedHref(search, feed.nextCursor)
     : null;
+
+  useLayoutEffect(() => {
+    if (!restored) return;
+    returnLink.current?.focus({ preventScroll: true });
+    window.scrollTo({ top: restored.scrollY, behavior: "instant" });
+  }, [restored]);
 
   const loadMore = useCallback(async () => {
     if (!moreHref || request.current || lastLoadedHref.current === moreHref)
@@ -145,6 +156,7 @@ export function NewsFeed({
       <div className={styles.cards}>
         {feed.articles.map((article, index) => {
           const first = index === 0;
+          const articleHref = newsHref(search, article.slug);
           return (
             <article key={article.id} className={`product-card ${styles.card}`}>
               <NewsImage
@@ -174,7 +186,23 @@ export function NewsFeed({
                   language={language}
                 />
                 <h2 className={styles.cardTitle}>
-                  <Link href={newsHref(search, article.slug)} prefetch={false}>
+                  <Link
+                    href={articleHref}
+                    prefetch={false}
+                    ref={restored?.articleId === article.id ? returnLink : null}
+                    onNavigate={() =>
+                      saveNewsFeed(
+                        {
+                          href,
+                          language,
+                          feed,
+                          scrollY: window.scrollY,
+                          articleId: article.id,
+                        },
+                        articleHref,
+                      )
+                    }
+                  >
                     <span className="line-clamp-2">
                       {th ? article.titleTh : article.titleEn}
                     </span>

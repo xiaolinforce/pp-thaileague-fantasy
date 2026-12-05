@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { AppShell } from "@/components/fantasy/app-shell";
 import { NewsArticleContent } from "@/components/news/news-article-content";
+import { NewsBackLink } from "@/components/news/news-back-link";
 import {
   newsHref,
   readNewsSearch,
@@ -89,7 +89,7 @@ export default async function NewsArticlePage({ params, searchParams }: Props) {
         id="main-content"
         className={`content product-content ${styles.articlePage}`}
       >
-        <Link
+        <NewsBackLink
           href={backHref}
           className={buttonVariants({
             variant: "ghost",
@@ -104,7 +104,7 @@ export default async function NewsArticlePage({ params, searchParams }: Props) {
             : th
               ? "กลับไปยังผลการค้นหา"
               : "Back to results"}
-        </Link>
+        </NewsBackLink>
         <div className={`product-card ${styles.articlePanel}`}>
           <NewsArticleContent article={article} language={language} />
         </div>

@@ -647,8 +647,13 @@ News uses the shared app shell and request language at `/news` and
 the current language and the team filter matches any selected team through
 repeated `tag` parameters. The first batch renders on the server. Subsequent
 batches come from `/api/news` using the last article's publication timestamp
-and ID as the cursor. An article owns one stable slug, Thai and English copy,
-and shared source URLs and publication state. Club tags reference existing club
+and ID as the cursor. Following a news card keeps the loaded results, cursor,
+and scroll position in tab memory, keyed to the feed's browser history entry.
+The tab retains up to eight of these entries.
+The article's return link uses that history entry when opened from the feed and
+otherwise opens the list URL with the article's search parameters. An article
+owns one stable slug, Thai and English copy, and shared source URLs and
+publication state. Club tags reference existing club
 identities. Articles can also carry the men's or women's Thailand national
 team categories. Other teams is a standalone article tag for stories with no
 applicable club or national team tag. The old `tag=thailand` URL selects both
