@@ -27,6 +27,7 @@ export const newsEditorCopy = {
       "ใช้ตัวอักษรอังกฤษตัวเล็ก ตัวเลข และขีดกลาง เปลี่ยนได้ก่อนบันทึกครั้งแรก",
     suggestSlug: "สร้างจากหัวข้ออังกฤษ",
     tags: "ทีมที่เกี่ยวข้อง",
+    tagsHelp: "ใช้ทีมอื่นๆ เป็นแท็กเดียวเมื่อไม่มีแท็กทีมที่ตรงกับข่าว",
     image: "รูปข่าว",
     imageUrl: "URL รูปภาพภายนอก (HTTPS)",
     imageAltTh: "คำอธิบายภาพภาษาไทย",
@@ -58,6 +59,7 @@ export const newsEditorCopy = {
     stale:
       "ข่าวนี้มีการแก้ไขจากที่อื่นแล้ว คัดลอกข้อความที่แก้ไว้ก่อนโหลดข้อมูลล่าสุด",
     tagsError: "มีทีมที่ใช้เป็นแท็กไม่ได้แล้ว กรุณาโหลดตัวเลือกทีมล่าสุด",
+    otherTeamConflict: "เลือกทีมอื่นๆ เป็นแท็กเดียว หรือเลือกทีมจากรายชื่อ",
     slugError: "ส่วนท้าย URL นี้ถูกใช้แล้ว กรุณาใช้ค่าอื่น",
   },
   en: {
@@ -86,6 +88,7 @@ export const newsEditorCopy = {
       "Use lowercase English letters, numbers, and hyphens. You can change this before the first save.",
     suggestSlug: "Use English headline",
     tags: "Related teams",
+    tagsHelp: "Use Other teams on its own when no listed team fits the story.",
     image: "Article image",
     imageUrl: "External image URL (HTTPS)",
     imageAltTh: "Thai image description",
@@ -120,6 +123,7 @@ export const newsEditorCopy = {
       "This article was updated elsewhere. Copy your edits before reloading the latest version.",
     tagsError:
       "A selected team is no longer available. Reload the article for the latest team options.",
+    otherTeamConflict: "Select Other teams on its own or select a listed team.",
     slugError: "This article URL is already in use. Enter a different slug.",
   },
 } as const;

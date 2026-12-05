@@ -650,7 +650,8 @@ batches come from `/api/news` using the last article's publication timestamp
 and ID as the cursor. An article owns one stable slug, Thai and English copy,
 and shared source URLs and publication state. Club tags reference existing club
 identities. Articles can also carry the men's or women's Thailand national
-team categories, or Other teams. The old `tag=thailand` URL selects both
+team categories. Other teams is a standalone article tag for stories with no
+applicable club or national team tag. The old `tag=thailand` URL selects both
 national-team categories. The browser loads optional external HTTPS images
 directly. The authoring workflow requires admin authorization for reads and
 writes. Article, tag, revision, and audit writes commit together.

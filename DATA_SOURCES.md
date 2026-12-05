@@ -6,8 +6,8 @@ Admins write and review the Thai and English versions of each article. The
 article stores the names of its sources and their original URLs. Club tags
 use the existing Thai League club identities. Use the men's and women's
 national team tags for Thailand's corresponding senior and youth teams. Use
-Other teams when an article covers a team without its own tag, alongside any
-other applicable tags. An optional HTTPS image URL and alt text for each language
+Other teams as the article's sole team tag when no listed club or national team
+applies. An optional HTTPS image URL and alt text for each language
 record the image separately from the article sources. News cards request
 responsive sizes directly from Wikimedia Commons, Pexels, or Unsplash when
 the stored URL supports them. The first card loads immediately at high

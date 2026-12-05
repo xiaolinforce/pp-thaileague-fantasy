@@ -31,6 +31,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
+  hasOtherNewsTeamConflict,
   isNewsUrl,
   newsLimits,
   type NewsArticle,
@@ -127,6 +128,9 @@ export function NewsEditor({
   const form = useRef<HTMLFormElement>(null);
   const errorRegion = useRef<HTMLDivElement>(null);
   const [slug, setSlug] = useState(article?.slug ?? "");
+  const [tagKeys, setTagKeys] = useState(() =>
+    (article?.tags ?? []).map(({ key }) => key),
+  );
   const [imagePreview, setImagePreview] = useState(article?.imageUrl ?? null);
   const [sources, setSources] = useState(() =>
     (article?.sources.length ? article.sources : [blankSource]).map(
@@ -177,7 +181,7 @@ export function NewsEditor({
           url: textField(data, `source-${key}-url`),
         }))
         .filter(({ nameTh, nameEn, url }) => nameTh || nameEn || url),
-      tagKeys: data.getAll("tag").map(String),
+      tagKeys,
     };
   }
 
@@ -257,6 +261,7 @@ export function NewsEditor({
         stale: copy.stale,
         tags: copy.tagsError,
         slug: copy.slugError,
+        otherTeamConflict: copy.otherTeamConflict,
       }[error]
     : null;
 
@@ -362,22 +367,39 @@ export function NewsEditor({
                 {copy.suggestSlug}
               </Button>
             ) : null}
-            <fieldset className={styles.teams}>
+            <fieldset
+              className={styles.teams}
+              aria-describedby="news-team-note"
+            >
               <legend>{copy.tags}</legend>
+              <p className={styles.note} id="news-team-note">
+                {copy.tagsHelp}
+              </p>
               <div className={styles.tags}>
-                {tags.map((tag) => (
-                  <label key={tag.key}>
-                    <input
-                      type="checkbox"
-                      name="tag"
-                      value={tag.key}
-                      defaultChecked={article?.tags.some(
-                        ({ key }) => key === tag.key,
-                      )}
-                    />
-                    <span>{language === "th" ? tag.nameTh : tag.nameEn}</span>
-                  </label>
-                ))}
+                {tags.map(({ key, nameTh, nameEn }) => {
+                  const checked = tagKeys.includes(key);
+                  return (
+                    <label key={key}>
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        disabled={
+                          !checked &&
+                          hasOtherNewsTeamConflict([...tagKeys, key])
+                        }
+                        onChange={(event) => {
+                          const selected = event.currentTarget.checked;
+                          setTagKeys((keys) =>
+                            selected
+                              ? [...keys, key]
+                              : keys.filter((value) => value !== key),
+                          );
+                        }}
+                      />
+                      <span>{language === "th" ? nameTh : nameEn}</span>
+                    </label>
+                  );
+                })}
               </div>
             </fieldset>
           </section>

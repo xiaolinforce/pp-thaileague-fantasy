@@ -8,6 +8,7 @@ import {
 } from "@/db/schema";
 import { transactionDb } from "@/db/transaction";
 import {
+  hasOtherNewsTeamConflict,
   isNewsId,
   isNewsSlug,
   isNewsTeamCategory,
@@ -19,7 +20,9 @@ import {
 import { getThaiLeagueClubOptions } from "./thai-football";
 
 export class NewsWriteError extends Error {
-  constructor(readonly code: "stale" | "tags" | "invalid" | "slug") {
+  constructor(
+    readonly code: "stale" | "tags" | "invalid" | "slug" | "otherTeamConflict",
+  ) {
     super(code);
   }
 }
@@ -45,6 +48,9 @@ export async function saveNews(
     return text;
   };
   const tagKeys = [...new Set(input.tagKeys)];
+  if (hasOtherNewsTeamConflict(tagKeys)) {
+    throw new NewsWriteError("otherTeamConflict");
+  }
   const teamCategories = tagKeys.filter(isNewsTeamCategory);
   const sources = input.sources
     .map(({ nameTh, nameEn, url }) => ({

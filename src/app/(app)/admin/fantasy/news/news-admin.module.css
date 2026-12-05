@@ -120,6 +120,11 @@
   accent-color: var(--orange-deep);
 }
 
+.tags label:has(input:disabled) {
+  color: var(--muted);
+  cursor: default;
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;

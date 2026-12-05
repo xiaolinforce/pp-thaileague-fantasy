@@ -20,13 +20,23 @@ export const thailandNewsTags = [
   },
 ] as const satisfies readonly NewsTag[];
 
-export const newsTeamCategories = [
-  ...thailandNewsTags,
-  { key: "other-teams", nameTh: "ทีมอื่นๆ", nameEn: "Other teams" },
-] as const satisfies readonly NewsTag[];
+export const otherNewsTeamTag = {
+  key: "other-teams",
+  nameTh: "ทีมอื่นๆ",
+  nameEn: "Other teams",
+} as const satisfies NewsTag;
+
+export const newsTeamCategories = [...thailandNewsTags, otherNewsTeamTag];
 
 export function isNewsTeamCategory(key: string) {
   return newsTeamCategories.some((tag) => tag.key === key);
+}
+
+export function hasOtherNewsTeamConflict(tagKeys: readonly string[]) {
+  return (
+    tagKeys.includes(otherNewsTeamTag.key) &&
+    tagKeys.some((key) => key !== otherNewsTeamTag.key)
+  );
 }
 
 type NewsContent = {
