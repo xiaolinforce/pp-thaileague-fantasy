@@ -663,9 +663,14 @@ collection and owner ID. The first collection stores public news images in
 Vercel Blob under `images/news/<article-id>/` with a unique name per upload.
 News stores the resulting HTTPS URL in its existing image field. The Blob
 upload runs outside the database transaction. A definitive validation or
-revision rejection triggers cleanup of the new upload. Replaced images remain
-available for historical audit records. An uncertain write leaves the uploaded
-object available until its references can be reviewed.
+revision rejection triggers cleanup of the new upload. After an edit commits,
+the writer checks all saved news, including drafts and source links, before
+deleting any removed media from the linked store. A database advisory lock
+serializes that check and deletion with news saves, which verify newly adopted
+managed URLs. Audit entries retain the previous URL even after the file is
+deleted. The authorized Production sweep retries failed deletions and removes
+unreferenced app-generated news objects older than one hour, including uploads
+left by an uncertain write.
 
 ## Versioned two-tier rules (2026-10-25)
 

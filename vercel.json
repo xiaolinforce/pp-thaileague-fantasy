@@ -18,6 +18,12 @@
       "timezone": "Asia/Bangkok",
       "path": "/api/cron/fantasy-ownership",
       "requestMethod": "POST"
+    },
+    "news-media": {
+      "schedule": "13 3 * * *",
+      "timezone": "Asia/Bangkok",
+      "path": "/api/cron/news-media",
+      "requestMethod": "POST"
     }
   }
 }

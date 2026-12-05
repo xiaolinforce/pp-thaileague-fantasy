@@ -24,6 +24,15 @@ Vercel supplies `BLOB_STORE_ID` and the runtime OIDC token to new deployments.
 Use separate stores for any nonproduction uploads. Only the admin news
 workflow writes to the store. Public news pages load saved image URLs directly.
 
+News edits remove replaced files from the linked store after saving and
+checking current image and source links on all news articles, including
+drafts. The `news-media` schedule retries cleanup each day at 03:13 Bangkok time.
+It checks files under `images/news/` that were uploaded more than an hour ago.
+Run the Production schedule on demand from Vercel's Schedules dashboard and
+verify the `news_media_maintenance_completed` runtime log for inspected,
+deleted, and deleted-byte counts. Historical audit URLs may refer to a deleted
+file.
+
 ## 2026-11-05 — Sentry incident follow-up
 
 - Resolved `PP-THAILEAGUE-FANTASY-13` after the production Home multipart

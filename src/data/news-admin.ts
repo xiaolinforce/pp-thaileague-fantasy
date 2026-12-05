@@ -7,6 +7,7 @@ import {
   newsArticles,
 } from "@/db/schema";
 import { transactionDb } from "@/db/transaction";
+import { newsMediaPaths } from "@/lib/media/news-image-path";
 import {
   hasOtherNewsTeamConflict,
   isNewsId,
@@ -17,6 +18,7 @@ import {
   thailandNewsTags,
   type NewsInput,
 } from "@/lib/news";
+import { lockNewsMedia, newsMediaExists, newsMediaStoreId } from "./news-media";
 import { getThaiLeagueClubOptions } from "./thai-football";
 
 export class NewsWriteError extends Error {
@@ -27,10 +29,7 @@ export class NewsWriteError extends Error {
   }
 }
 
-export async function saveNews(
-  input: NewsInput,
-  actor: string,
-): Promise<string> {
+export async function saveNews(input: NewsInput, actor: string) {
   const { id, intent, revision } = input;
   const slug = input.slug.trim();
   if (!isNewsSlug(slug)) throw new NewsWriteError("slug");
@@ -86,7 +85,9 @@ export async function saveNews(
     throw new NewsWriteError("invalid");
   }
 
+  const storeId = newsMediaStoreId();
   return transactionDb.transaction(async (tx) => {
+    if (storeId) await lockNewsMedia(tx);
     const [before] = await tx
       .select()
       .from(newsArticles)
@@ -120,6 +121,22 @@ export async function saveNews(
         sources.some(({ nameTh, nameEn, url }) => !nameTh || !nameEn || !url)
       )
         throw new NewsWriteError("invalid");
+    }
+
+    let replacedMediaPaths: string[] = [];
+    if (storeId) {
+      const previousPaths = before
+        ? newsMediaPaths(before, storeId)
+        : new Set<string>();
+      const nextPaths = newsMediaPaths(article, storeId);
+      const addedPaths = [...nextPaths].filter(
+        (path) => !previousPaths.has(path),
+      );
+      const exists = await Promise.all(addedPaths.map(newsMediaExists));
+      if (exists.includes(false)) throw new NewsWriteError("invalid");
+      replacedMediaPaths = [...previousPaths].filter(
+        (path) => !nextPaths.has(path),
+      );
     }
 
     const previousClubs = before
@@ -177,6 +194,6 @@ export async function saveNews(
         : null,
       after: { ...after, clubIds },
     });
-    return id;
+    return { id, storeId, replacedMediaPaths };
   });
 }
