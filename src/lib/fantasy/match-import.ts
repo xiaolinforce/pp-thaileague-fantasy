@@ -1,4 +1,5 @@
 import { calculatePlayerPoints, type PlayerMatchStats } from "./scoring.ts";
+import { MAX_MATCH_SCORE } from "./fixture-score.ts";
 import type { FantasyPosition } from "./rules.ts";
 
 export class MatchImportError extends Error {
@@ -109,8 +110,8 @@ export function prepareMatchImport(
       "Fixture ID differs from the selected fixture.",
       "รหัสแมตช์ในรายงานไม่ตรงกับคู่ที่เลือก",
     );
-  const homeScore = integer(input.homeScore, "homeScore");
-  const awayScore = integer(input.awayScore, "awayScore");
+  const homeScore = integer(input.homeScore, "homeScore", MAX_MATCH_SCORE);
+  const awayScore = integer(input.awayScore, "awayScore", MAX_MATCH_SCORE);
   const sources = list(input.sources, "sources");
   if (
     !sources.length ||

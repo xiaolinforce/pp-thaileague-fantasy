@@ -4,6 +4,7 @@ import {
   addSeasonStatTotals,
   calculateFiveFixtureForm,
   EMPTY_SEASON_STAT_TOTALS,
+  getRecentFixturePoints,
   matchOfficialSeasonPlayer,
 } from "./competition-stats.ts";
 
@@ -19,6 +20,38 @@ test("form averages the last five club fixtures and counts a DNP as zero", () =>
     ]),
     4,
   );
+});
+
+test("form skips a published score while Fantasy is pending and adds it after import", () => {
+  const fixtures = Array.from({ length: 6 }, (_, i) => ({
+    id: String(i + 1),
+    matchweek: i + 1,
+    kickoffAt: null,
+    status: "finished",
+    awaitingMatchImport: i === 5,
+  }));
+  const points = new Map([
+    ["1", 10],
+    ["2", 5],
+    ["4", 5],
+    ["5", 5],
+  ]);
+  const pending = getRecentFixturePoints(fixtures, points);
+  assert.deepEqual(
+    pending.map((fixture) => fixture.fixtureId),
+    ["5", "4", "3", "2", "1"],
+  );
+  assert.equal(pending[2].points, 0);
+  assert.equal(calculateFiveFixtureForm(pending), 5);
+
+  fixtures[5].awaitingMatchImport = false;
+  points.set("6", 3);
+  const imported = getRecentFixturePoints(fixtures, points);
+  assert.deepEqual(
+    imported.map((fixture) => fixture.fixtureId),
+    ["6", "5", "4", "3", "2"],
+  );
+  assert.equal(calculateFiveFixtureForm(imported), 3.6);
 });
 
 test("official players only match an exact unique name inside the same club", () => {

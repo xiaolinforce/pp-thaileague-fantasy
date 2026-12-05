@@ -14,6 +14,7 @@ import {
 import { AdminDate } from "../server-components";
 import styles from "../admin.module.css";
 import { MatchImportEditor } from "./editor";
+import { FixtureScoreEditor } from "./fixture-score-editor";
 import { MatchLifecycle } from "./lifecycle";
 
 const statusGuide: Record<string, { th: string; en: string }> = {
@@ -44,9 +45,15 @@ export default async function MatchOperations({
 }: {
   searchParams: Promise<MatchOperationParams>;
 }) {
-  const { week, weeks, fixture, fixtures, editor } = await getMatchOperation(
-    await searchParams,
-  );
+  const {
+    week,
+    weeks,
+    fixture,
+    fixtures,
+    canPublishScore,
+    editor,
+    editorError,
+  } = await getMatchOperation(await searchParams);
   return (
     <>
       <AdminHeading
@@ -95,6 +102,12 @@ export default async function MatchOperations({
                 {fixture.home} – {fixture.away}
               </strong>
             )}
+            {fixture.awaitingMatchImport && (
+              <AdminName
+                th="เผยแพร่ผลแล้ว · รอสถิติ"
+                en="Score published · Awaiting statistics"
+              />
+            )}
           </div>
         ) : (
           <p className={styles.hint}>
@@ -105,6 +118,16 @@ export default async function MatchOperations({
           </p>
         )}
       </section>
+      {fixture && canPublishScore && (
+        <FixtureScoreEditor
+          key={`score-${fixture.id}`}
+          fixtureId={fixture.id}
+          revision={fixture.revision}
+          homeScore={fixture.home}
+          awayScore={fixture.away}
+          awaitingMatchImport={fixture.awaitingMatchImport}
+        />
+      )}
       <section className={styles.panel} aria-labelledby="gameweek-status">
         <div className={styles.panelHeader}>
           <div>
@@ -127,7 +150,7 @@ export default async function MatchOperations({
             ) : null}
           </div>
         </div>
-        {fixture && !editor && week.status !== "final" ? (
+        {fixture && week.status !== "provisional" && week.status !== "final" ? (
           <AdminNotice
             title={
               <AdminName
@@ -144,12 +167,19 @@ export default async function MatchOperations({
           status={week.status}
         />
       </section>
+      {editorError && (
+        <AdminNotice tone="warning">
+          <AdminName {...editorError} />
+        </AdminNotice>
+      )}
       {editor && fixture ? (
         <MatchImportEditor
-          key={fixture.id}
+          key={`import-${fixture.id}`}
           fixtureId={fixture.id}
           roster={editor.roster}
           latest={editor.latest}
+          homeScore={fixture.home}
+          awayScore={fixture.away}
         />
       ) : null}
     </>

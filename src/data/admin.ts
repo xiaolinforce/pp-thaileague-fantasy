@@ -16,6 +16,7 @@ import {
 } from "@/db/schema";
 import { requireAdmin } from "@/lib/auth/context";
 import { FANTASY_SEASON_SLUG } from "@/lib/fantasy/provisioning";
+import { fixtureAwaitsMatchImport } from "@/lib/fantasy/fixture-score-state";
 
 export const getAdminContext = cache(async () => {
   await connection();
@@ -329,11 +330,13 @@ export async function getAdminMatchOptions(params: AdminParams) {
     away_penalty_score: number | null;
     highlight_url: string | null;
     stat_rows: number;
+    awaiting_match_import: boolean;
   }>(sql`
     select f.id, f.matchweek, home.display_name_th home_th, home.display_name_en home_en,
       away.display_name_th away_th, away.display_name_en away_en, f.status::text,
       f.kickoff_at::text kickoff_at, f.home_score, f.away_score, f.highlight_url,
       f.home_penalty_score, f.away_penalty_score,
+      ${fixtureAwaitsMatchImport(sql`f.id`)} awaiting_match_import,
       (select count(*)::int from fantasy_player_match_stats s where s.fixture_id = f.id) stat_rows
     from fixtures f join competition_entries home on home.id=f.home_entry_id join competition_entries away on away.id=f.away_entry_id
     where f.matchweek=${gw} and f.competition_season_id=${context.season.competitionSeasonId}::uuid order by f.kickoff_at nulls last, f.id`);

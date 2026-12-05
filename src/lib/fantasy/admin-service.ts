@@ -1,5 +1,14 @@
 import "server-only";
-import { and, count, desc, eq, inArray, lt, sql } from "drizzle-orm";
+import {
+  and,
+  count,
+  desc,
+  eq,
+  getTableColumns,
+  inArray,
+  lt,
+  sql,
+} from "drizzle-orm";
 import {
   fantasyAdminAuditLog,
   fantasyGameweeks,
@@ -19,6 +28,7 @@ import {
   playerRegistrations,
 } from "@/db/schema";
 import { calculatePlayerPoints } from "./scoring";
+import { fixtureAwaitsMatchImport } from "./fixture-score-state";
 import { recalculateGameweek } from "./scoring-service";
 import {
   isTeamOpeningGameweek,
@@ -92,8 +102,14 @@ export async function savePlayerMatchStats(
   });
   if (!target) throw new Error("Fantasy player was not found.");
   await lockFantasySeason(db, target.fantasySeasonId);
-  const [fixture, fantasyPlayer] = await Promise.all([
-    db.query.fixtures.findFirst({ where: eq(fixtures.id, fixtureId) }),
+  const [[fixture], fantasyPlayer] = await Promise.all([
+    db
+      .select({
+        ...getTableColumns(fixtures),
+        awaitingMatchImport: fixtureAwaitsMatchImport(fixtures.id),
+      })
+      .from(fixtures)
+      .where(eq(fixtures.id, fixtureId)),
     db.query.fantasyPlayers.findFirst({
       where: eq(fantasyPlayers.id, fantasyPlayerId),
     }),
@@ -105,6 +121,11 @@ export async function savePlayerMatchStats(
   });
   if (!fantasySeason || fantasyPlayer.fantasySeasonId !== fantasySeason.id) {
     throw new Error("The selected player does not belong to this season.");
+  }
+  if (fixture.awaitingMatchImport) {
+    throw new Error(
+      "Import the whole match before correcting individual player statistics.",
+    );
   }
   const validRegistration = await db.query.playerRegistrations.findFirst({
     where: and(

@@ -31,6 +31,7 @@ const actions: Record<string, string> = {
   update_fixture_result: "แก้ไขผลการแข่งขัน",
   update_fixture_highlight: "แก้ไขลิงก์ไฮไลท์",
   import_match_batch: "นำเข้าสถิติทั้ง Gameweek",
+  publish_fixture_score: "เผยแพร่สกอร์จบเกม",
   complete_match_import: "นำเข้าสถิติแมตช์เสร็จสิ้น",
   correct_player_thai_name: "แก้ไขชื่อภาษาไทยของนักเตะ",
   activate_fantasy_player: "เปิดให้เลือกนักเตะ",

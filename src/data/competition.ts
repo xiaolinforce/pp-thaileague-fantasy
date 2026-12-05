@@ -1,7 +1,7 @@
 import "server-only";
 import { resolvePlayerTier } from "@/lib/fantasy/rules";
 
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, getTableColumns, inArray } from "drizzle-orm";
 import { unstable_cache } from "next/cache";
 import { connection } from "next/server";
 import { db } from "@/db";
@@ -26,7 +26,9 @@ import {
   addSeasonStatTotals,
   calculateFiveFixtureForm,
   EMPTY_SEASON_STAT_TOTALS,
+  getRecentFixturePoints,
 } from "@/lib/fantasy/competition-stats";
+import { fixtureAwaitsMatchImport } from "@/lib/fantasy/fixture-score-state";
 import type {
   CompetitionClubView,
   ClubColorPalette,
@@ -121,7 +123,10 @@ async function loadCompetitionDataset() {
         ),
       ),
     db
-      .select()
+      .select({
+        ...getTableColumns(fixtures),
+        awaitingMatchImport: fixtureAwaitsMatchImport(fixtures.id),
+      })
       .from(fixtures)
       .where(eq(fixtures.competitionSeasonId, season.id))
       .orderBy(asc(fixtures.matchweek), asc(fixtures.kickoffAt)),
@@ -332,21 +337,10 @@ async function loadCompetitionDataset() {
       const pointsByFixtureId = new Map(
         matchPoints.map((match) => [match.fixtureId, match.points]),
       );
-      const recentMatches = [
-        ...(fixturesByEntry.get(registration.competitionEntryId) ?? []),
-      ]
-        .filter((fixture) => fixture.status === "finished")
-        .sort((fixtureA, fixtureB) => {
-          const kickoffA = fixtureA.kickoffAt?.getTime() ?? 0;
-          const kickoffB = fixtureB.kickoffAt?.getTime() ?? 0;
-          return kickoffB - kickoffA || fixtureB.matchweek - fixtureA.matchweek;
-        })
-        .slice(0, 5)
-        .map((fixture) => ({
-          fixtureId: fixture.id,
-          matchweek: fixture.matchweek,
-          points: pointsByFixtureId.get(fixture.id) ?? 0,
-        }));
+      const recentMatches = getRecentFixturePoints(
+        fixturesByEntry.get(registration.competitionEntryId) ?? [],
+        pointsByFixtureId,
+      );
       return [
         {
           id: player.id,

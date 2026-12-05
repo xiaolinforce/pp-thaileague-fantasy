@@ -55,6 +55,8 @@ Deployments can optionally enable `/admin/fantasy/login` for password entry with
 a dedicated admin account. See [Development](DEVELOPMENT.md#reviewing-the-admin-workspace).
 Existing `/match-operations` and `/match-operations/report` links redirect to
 the corresponding admin pages with the selected Gameweek and fixture.
+Use `/admin/fantasy/match-operations` to publish full-time Thai League 1 scores
+and import match statistics and Fantasy points.
 
 | Route                          | Purpose                                                                                     |
 | ------------------------------ | ------------------------------------------------------------------------------------------- |

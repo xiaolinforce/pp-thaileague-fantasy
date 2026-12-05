@@ -277,6 +277,13 @@ admins can lock an open Gameweek at its first kickoff and finalize a completed
 Gameweek directly. Nene's matchday instructions
 require an explicit message from the owner naming the Gameweek before using Final.
 
+An admin can publish a verified Thai League 1 full-time score after kickoff
+while Fantasy stats are pending, including before the Gameweek is locked. The
+fixture is finished for public results. The whole-match import records player
+stats and recalculates Fantasy points after the Gameweek becomes provisional.
+While the fixture awaits that import, individual stat corrections are unavailable
+and Gameweek finalization still requires full coverage.
+
 On the Points view, a squad member without a match-stat row remains pending
 until scoring is complete. During provisional scoring, a missing result does not
 trigger automatic substitution or vice-captain fallback; a recorded zero-minute
@@ -363,11 +370,11 @@ intentionally excludes FPL bonus/BPS and Defensive Contributions.
 
 Player form is a presentation value derived from scored match facts, not a
 projection. It is the arithmetic mean of the player's Fantasy points across
-the club's latest five finished fixtures. A finished club fixture without a
-player match-stat row contributes zero, so not playing is included rather than
-silently omitted. Before the club has five finished fixtures, the mean uses all
-finished fixtures available; before any are finished, form is zero and the
-statistics UI remains in its explicit no-data state.
+the club's latest five finished fixtures, excluding a score published ahead of
+its whole-match import until that import completes. An eligible club fixture
+without a player match-stat row contributes zero for that player. With fewer
+than five eligible fixtures, the mean uses the available fixtures. With none,
+form is zero and the statistics UI shows its no-data state.
 
 ## Automatic substitutions and captaincy
 

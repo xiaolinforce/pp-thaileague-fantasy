@@ -142,6 +142,18 @@ The Reference labels for Team and Points reflect the product owner's accepted
 baseline and their use as the source for `UI_PATTERNS.md`. This documentation
 change does not claim that every state has fresh screenshot evidence.
 
+### 2026-12-05 — Full-time score publication
+
+- Headless Chromium exercised the match operations and public fixture components
+  with simulated data and actions at 1440px in Thai and 360px in English. The
+  pass covered input validation, 0–0 publication before Gameweek lock, pending
+  statistics, correction with retained inputs after a stale response, and the
+  import preview's warning when the scores differ.
+- The fixture list displayed the published score in both modes. The Thai match
+  dialog showed the empty statistics message and returned focus after Escape.
+  Development Neon was unreachable. Browser actions used an isolated harness
+  and made no database writes. Captures are in `outputs/admin-fixture-score-review/`.
+
 ### 2026-12-05 — Admin workspace consistency pass
 
 - A signed-in local admin session in Chrome at 1280px audited the remaining

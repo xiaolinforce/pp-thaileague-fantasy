@@ -12,6 +12,7 @@ import {
 import { lockFantasySeason, type FantasyTransaction } from "./season-lock";
 import { FANTASY_SEASON_SLUG } from "./provisioning";
 import { recalculateGameweek } from "./scoring-service";
+import { IMPORT_MATCH_BATCH_ACTION } from "./fixture-score-state";
 import {
   prepareMatchImport,
   MatchImportError,
@@ -87,7 +88,7 @@ async function latestAudit(tx: FantasyTransaction, fixtureId: string) {
     where: and(
       eq(fantasyAdminAuditLog.entityId, fixtureId),
       eq(fantasyAdminAuditLog.entityType, "fixture"),
-      eq(fantasyAdminAuditLog.action, "import_match_batch"),
+      eq(fantasyAdminAuditLog.action, IMPORT_MATCH_BATCH_ACTION),
       sql`${fantasyAdminAuditLog.after}->>'format'=${format}`,
     ),
     orderBy: [
@@ -219,6 +220,17 @@ async function inspect(
     });
   const preview = {
     unchanged,
+    scoreChange:
+      fixture.status === "finished" &&
+      fixture.homeScore !== null &&
+      fixture.awayScore !== null &&
+      (fixture.homeScore !== payload.homeScore ||
+        fixture.awayScore !== payload.awayScore)
+        ? {
+            previous: `${fixture.homeScore}–${fixture.awayScore}`,
+            proposed: `${payload.homeScore}–${payload.awayScore}`,
+          }
+        : null,
     token: hash([
       digest,
       week.id,
@@ -335,7 +347,7 @@ export async function applyMatchImport(
   await tx.insert(fantasyAdminAuditLog).values({
     createdAt: sql`clock_timestamp()`,
     updatedAt: sql`clock_timestamp()`,
-    action: "import_match_batch",
+    action: IMPORT_MATCH_BATCH_ACTION,
     entityType: "fixture",
     entityId: fixtureId,
     changedBy: actor,

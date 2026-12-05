@@ -584,6 +584,13 @@ deadline preview before saving, then verify the fixture on `/fixtures` and the
 change history on `/admin/fantasy/audit`. If an existing reminder campaign is
 listed in the preview, recheck the gameweek in `/admin/fantasy/reminders`.
 
+To publish a verified full-time Thai League 1 score, select the fixture in
+`/admin/fantasy/match-operations`, enter both goal totals and choose **Publish
+full-time score**. Check `/fixtures` for the selected competition round and check
+the audit entry. When the Gameweek is provisional and the event data is ready,
+use the whole-match JSON editor. The preview flags any change to the public
+score before confirmation.
+
 The Thai football calendar has a separate editor at `/admin/fantasy/thai-football`
 with the existing admin sign-in and role. Local and deployed edits use that
 environment's database and appear at `/thai-football`. Add or edit matches

@@ -491,11 +491,13 @@ The featured season is the public default, and explicit links keep their
 competition and season selection.
 
 The match operations portal keeps Gameweek and fixture selections in the URL.
+The full-time score form sits beside the selected fixture's status and uses two
+goal fields. A finished fixture awaiting import has an explicit text status.
 For a provisional Gameweek, the editor loads the latest whole-match import or
-provides a template with roster IDs and blank scores and minutes. Operators
-preview each player's previous and proposed points, then apply the match in one
-action. Editing the input invalidates its preview. A failed submission keeps
-the text available for correction.
+provides a template with roster IDs, any published score and blank minutes.
+Operators preview each player's previous and proposed points and any change to
+the public result before applying the match. Editing the input invalidates its
+preview. A failed submission keeps the text available for correction.
 
 ### Two-tier allowance
 

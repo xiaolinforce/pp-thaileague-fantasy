@@ -149,7 +149,11 @@ may need creation or repair. The full competition read model and the smaller
 fixture-only model used by `/fixtures` are shared through tagged five-minute
 server caches. Fantasy mutations invalidate the relevant tags, and so does
 the admin highlights link on a fixture, which is presentation only and never
-enters results, statistics, or scoring. The per-fixture
+enters results, statistics, or scoring. The full-time score action writes the
+existing fixture and an audit entry in one transaction under the Fantasy season
+lock, then expires both dataset tags. The audit entry identifies a fixture
+awaiting the whole-match import, which ends that state in its scoring
+transaction. The per-fixture
 match detail read model (`src/data/match-details.ts`) carries both the
 `fixtures-dataset` and `competition-dataset` tags, so score, lifecycle, and stat
 corrections all refresh it. It attributes each player to the club from the

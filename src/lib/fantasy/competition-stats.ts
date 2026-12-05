@@ -4,6 +4,36 @@ export type RecentFixturePoints = {
   points: number;
 };
 
+type FormFixture = {
+  id: string;
+  matchweek: number;
+  kickoffAt: Date | null;
+  status: string;
+  awaitingMatchImport: boolean;
+};
+
+export function getRecentFixturePoints(
+  fixtures: readonly FormFixture[],
+  pointsByFixtureId: ReadonlyMap<string, number>,
+): RecentFixturePoints[] {
+  return fixtures
+    .filter(
+      (fixture) =>
+        fixture.status === "finished" && !fixture.awaitingMatchImport,
+    )
+    .sort((fixtureA, fixtureB) => {
+      const kickoffA = fixtureA.kickoffAt?.getTime() ?? 0;
+      const kickoffB = fixtureB.kickoffAt?.getTime() ?? 0;
+      return kickoffB - kickoffA || fixtureB.matchweek - fixtureA.matchweek;
+    })
+    .slice(0, 5)
+    .map((fixture) => ({
+      fixtureId: fixture.id,
+      matchweek: fixture.matchweek,
+      points: pointsByFixtureId.get(fixture.id) ?? 0,
+    }));
+}
+
 export type SeasonStatTotals = {
   appearances: number;
   starts: number;

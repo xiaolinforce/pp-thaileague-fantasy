@@ -1,5 +1,12 @@
 # Decision log
 
+## 2026-12-05 — Publish full-time Thai League 1 scores before Fantasy stats
+
+The match operation writes the confirmed result and its audit entry together
+using the existing fixture and season lock. Until the whole-match import records
+its batch, the public match is finished and the Fantasy form skips that fixture.
+The import continues to own player results and Gameweek scoring.
+
 ## 2026-11-28 — Open Thai League browsing in the game shell
 
 Visitors can view `/fixtures`, including finished-match details, and `/standings`

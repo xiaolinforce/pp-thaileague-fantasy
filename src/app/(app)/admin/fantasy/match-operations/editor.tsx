@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { useLanguage } from "@/components/fantasy/i18n";
 import { useNavigationBlocker } from "@/components/fantasy/navigation-blocker";
 import { AdminActionButton } from "../admin-action-button";
@@ -18,21 +18,25 @@ export function MatchImportEditor({
   fixtureId,
   roster,
   latest,
+  homeScore,
+  awayScore,
 }: {
   fixtureId: string;
   roster: MatchRosterPlayer[];
   latest: string | null;
+  homeScore: number | null;
+  awayScore: number | null;
 }) {
   const { language } = useLanguage();
   const label = (th: string, en: string) => (language === "th" ? th : en);
-  const [initial] = useState(
+  const initial = useMemo(
     () =>
       latest ??
       JSON.stringify(
         {
           fixtureId,
-          homeScore: null,
-          awayScore: null,
+          homeScore,
+          awayScore,
           sources: [],
           events: [],
           uncertainties: [],
@@ -46,9 +50,10 @@ export function MatchImportEditor({
         null,
         2,
       ),
+    [fixtureId, roster, latest, homeScore, awayScore],
   );
-  const [payload, setPayload] = useState(initial);
-  const [saved, setSaved] = useState(initial);
+  const [draft, setDraft] = useState<string | null>(null);
+  const payload = draft ?? initial;
   const [preview, setPreview] = useState<Preview | null>(null);
   const [problem, setProblem] = useState<{ th: string; en: string } | null>(
     null,
@@ -56,7 +61,7 @@ export function MatchImportEditor({
   const [success, setSuccess] = useState<"saved" | "unchanged" | null>(null);
   const [pending, start] = useTransition();
   const { setNavigationBlocked } = useNavigationBlocker();
-  const dirty = payload !== saved;
+  const dirty = payload !== initial;
   useEffect(() => {
     setNavigationBlocked(dirty || pending);
     return () => setNavigationBlocked(false);
@@ -83,7 +88,7 @@ export function MatchImportEditor({
             setProblem(result.message);
             return;
           }
-          setSaved(payload);
+          setDraft(null);
           setSuccess(result.unchanged ? "unchanged" : "saved");
         } else {
           const result = await previewMatchAction(fixtureId, payload);
@@ -167,7 +172,7 @@ export function MatchImportEditor({
           <textarea
             value={payload}
             onChange={(e) => {
-              setPayload(e.target.value);
+              setDraft(e.target.value);
               setPreview(null);
               setSuccess(null);
               setProblem(null);
@@ -216,6 +221,20 @@ export function MatchImportEditor({
         {preview && (
           <>
             <h3>{label("ตรวจคะแนนก่อนบันทึก", "Score preview")}</h3>
+            {preview.scoreChange && (
+              <AdminNotice
+                tone="warning"
+                title={label(
+                  "สกอร์จบเกมจะเปลี่ยน",
+                  "The published score will change",
+                )}
+              >
+                {label(
+                  `สกอร์ที่เผยแพร่อยู่ ${preview.scoreChange.previous} ข้อมูลนำเข้าจะเปลี่ยนเป็น ${preview.scoreChange.proposed} เมื่อยืนยัน`,
+                  `The published score is ${preview.scoreChange.previous}. Confirming this import will change it to ${preview.scoreChange.proposed}.`,
+                )}
+              </AdminNotice>
+            )}
             {preview.unchanged && (
               <p>
                 {label(

@@ -270,7 +270,31 @@ export default async function Matches({
             className={`${styles.panel} ${styles.stickyPanel} ${player ? styles.editorFirst : ""}`}
             aria-labelledby="stats-editor"
           >
-            {player ? (
+            {fixture.awaiting_match_import ? (
+              <>
+                <h2 id="stats-editor">
+                  <AdminName
+                    th="เผยแพร่ผลแล้ว · รอสถิติ"
+                    en="Score published · Awaiting statistics"
+                  />
+                </h2>
+                <p className={styles.hint}>
+                  <AdminName
+                    th="นำเข้าข้อมูลทั้งแมตช์ก่อนแก้สถิติรายคน"
+                    en="Import the whole match before editing individual stats."
+                  />
+                </p>
+                <Link
+                  className={styles.link}
+                  href={`/admin/fantasy/match-operations?gw=${data.gw}&fixture=${fixture.id}`}
+                >
+                  <AdminName
+                    th="ไปหน้านำเข้าผลและคะแนน"
+                    en="Go to Import results and points"
+                  />
+                </Link>
+              </>
+            ) : player ? (
               <>
                 <div className={styles.panelHeader}>
                   <div>

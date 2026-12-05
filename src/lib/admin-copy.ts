@@ -608,6 +608,7 @@ export const adminTranslations: Record<string, string> = {
   บันทึกจบการแข่งขัน: "Mark match finished",
   แก้ไขผลการแข่งขัน: "Correct match result",
   "นำเข้าสถิติทั้ง Gameweek": "Import Gameweek stats",
+  เผยแพร่สกอร์จบเกม: "Publish full-time score",
   นำเข้าสถิติแมตช์เสร็จสิ้น: "Complete match import",
   แก้ไขชื่อภาษาไทยของนักเตะ: "Correct player Thai name",
   เปิดให้เลือกนักเตะ: "Activate Fantasy player",
