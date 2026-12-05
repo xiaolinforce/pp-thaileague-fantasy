@@ -70,7 +70,7 @@
 .cards {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  align-items: start;
+  grid-auto-rows: 1fr;
   gap: 18px;
 }
 
@@ -137,6 +137,7 @@
 }
 
 .cardTitle {
+  min-block-size: 2lh;
   font-size: 1.125rem;
   line-height: 1.5;
   overflow-wrap: anywhere;

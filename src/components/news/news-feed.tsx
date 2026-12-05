@@ -175,7 +175,9 @@ export function NewsFeed({
                 />
                 <h2 className={styles.cardTitle}>
                   <Link href={newsHref(search, article.slug)} prefetch={false}>
-                    {th ? article.titleTh : article.titleEn}
+                    <span className="line-clamp-2">
+                      {th ? article.titleTh : article.titleEn}
+                    </span>
                   </Link>
                 </h2>
                 <NewsTags language={language} tags={article.tags} compact />

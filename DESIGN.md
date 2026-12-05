@@ -195,9 +195,11 @@ News images use a muted skeleton while loading, then fade in over 200 ms.
 Images already available when the component mounts display immediately. Reduced
 motion keeps the skeleton still and removes the fade. Card images reserve a 16:9
 slot and use the orange floodlit stadium artwork when an image is missing or
-fails to load. Each card shows up to two short team names as text badges and
-a count badge when more teams are tagged. Hover highlights the card border
-in light orange and lifts the card slightly when motion is enabled.
+fails to load. Cards share a height and reserve two lines for headlines, with an
+ellipsis when a headline exceeds that space. Each card shows up to two short
+team names as text badges and a count badge when more teams are tagged. Hover
+highlights the card border in light orange and lifts the card slightly when
+motion is enabled.
 News articles use a single reading column with a clear heading, publication
 date, linked team tags, and named source links. Article images reserve a 16:9
 slot until the browser knows the original aspect ratio. When the external image
