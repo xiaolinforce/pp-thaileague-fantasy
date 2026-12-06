@@ -86,12 +86,8 @@ for (const language of ["th", "en"]) {
 }
 for (const language of ["th", "en"]) {
   for (const [path, target, labels] of [
-    ["/fixtures", "/standings", { th: "ดูตารางคะแนน", en: "View standings" }],
-    [
-      "/standings",
-      "/fixtures",
-      { th: "ดูโปรแกรมไทยลีก 1", en: "View Thai League 1 fixtures" },
-    ],
+    ["/fixtures", "/standings", { th: "ตารางคะแนน", en: "Standings" }],
+    ["/standings", "/fixtures", { th: "โปรแกรมไทยลีก", en: "T1 Fixtures" }],
   ]) {
     const response = await fetch(origin + path, {
       headers: {
@@ -102,15 +98,36 @@ for (const language of ["th", "en"]) {
     });
     assert.equal(response.status, 200, path);
     const html = await response.text();
+    // Both pages link through the app navigation, with an icon before the label.
+    const navigation = Array.from(
+      html.matchAll(/<nav\b[^>]*>([\s\S]*?)<\/nav>/g),
+    );
     const link = new RegExp(
-      `<a\\b[^>]*href="${target}"[^>]*>${labels[language]}</a>`,
+      `<a\\b[^>]*\\shref="${target}"[^>]*>([\\s\\S]*?)</a>`,
+      "g",
+    );
+    assert.ok(
+      navigation.some(([, nav]) =>
+        Array.from(nav.matchAll(link)).some(
+          ([, label]) =>
+            label.replace(/<[^>]*>/g, "").trim() === labels[language],
+        ),
+      ),
+      `${path} ${language}: server-rendered navigation link to ${target}`,
     );
     // A streamed loading boundary can include its own main before the page.
     const main = Array.from(
       html.matchAll(/<main\b[^>]*>([\s\S]*?)<\/main>/g),
       ([, content]) => content,
-    ).find((content) => link.test(content));
-    assert.ok(main, `${path} ${language}: server-rendered link to ${target}`);
+    ).find((content) => /<h1\b/.test(content));
+    assert.ok(main, `${path} ${language}: server-rendered content`);
+    if (path === "/fixtures") {
+      assert.match(
+        main,
+        /class="fixture-row\b/,
+        "fixture rows are in the HTML",
+      );
+    }
     if (path === "/standings") {
       assert.match(
         main,

@@ -20,8 +20,9 @@ reference. `/how-to-play` and `/thai-league/2026-27/fixtures` permanently redire
 to `/rules` and `/fixtures`, respectively. The home page contains the
 authentication choices, a short game description and compact links to the
 Rules, Thai League fixtures, standings, Thai football calendar and Help pages.
-The Thai League fixtures and standings pages link to each other in the main
-content.
+The Thai League fixtures and standings pages link to each other through the
+server-rendered navigation. The HTTP check verifies both localized links and
+the actual fixture and standings rows in each page's main content.
 
 The shared root defaults to noindex; public pages opt in. Private/auth/admin/API
 route families also receive `X-Robots-Tag: noindex, nofollow`, including redirects.
