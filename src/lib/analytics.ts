@@ -1,3 +1,5 @@
+import { SITE_URL } from "./seo.ts";
+
 export const ANALYTICS_ID =
   process.env.NEXT_PUBLIC_GA4_MEASUREMENT_ID || "G-BRD4T65GNK";
 export const CONSENT_KEY = "pp-fantasy-analytics";
@@ -37,6 +39,14 @@ export function analyticsPath(path: string): string | null {
     : null;
 }
 
+export function analyticsPage(origin: string, pathname: string) {
+  if (origin !== SITE_URL) return null;
+  const path = analyticsPath(pathname);
+  return path
+    ? { page_location: `${SITE_URL}${path}`, page_title: path }
+    : null;
+}
+
 export function hasAnalyticsConsent() {
   try {
     return localStorage.getItem(CONSENT_KEY) === "granted";
@@ -53,11 +63,7 @@ export function trackEvent(name: AnalyticsEvent) {
     !window.gtag
   )
     return;
-  const path = analyticsPath(window.location.pathname);
-  if (!path) return;
-  window.gtag("event", name, {
-    page_location: `https://fantasy.ppfootball.net${path}`,
-    page_title: path,
-    page_referrer: "",
-  });
+  const page = analyticsPage(window.location.origin, window.location.pathname);
+  if (!page) return;
+  window.gtag("event", name, { ...page, page_referrer: "" });
 }

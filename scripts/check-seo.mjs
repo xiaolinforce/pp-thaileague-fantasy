@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 
 const origin = new URL(process.argv[2] || "http://127.0.0.1:3016").origin;
+const publicOrigin = "https://ppthaileague.com";
 const paths = [
   "/",
   "/rules",
@@ -15,6 +16,7 @@ const paths = [
 const titles = [];
 for (const path of paths) {
   const response = await fetch(origin + path, {
+    redirect: "manual",
     signal: AbortSignal.timeout(60000),
     headers: { "User-Agent": "Googlebot" },
   });
@@ -28,7 +30,7 @@ for (const path of paths) {
   const canonical = html.match(/<link rel="canonical" href="([^"]+)"/);
   assert.equal(
     new URL(canonical?.[1]).href,
-    new URL(path, "https://fantasy.ppfootball.net").href,
+    new URL(path, publicOrigin).href,
     `${path}: canonical`,
   );
   assert.match(
@@ -135,9 +137,9 @@ for (const query of [
   assert.equal(response.status, 200, "standings selectors remain usable");
   const html = await response.text();
   assert.match(html, /name="robots" content="noindex, follow"/);
-  assert.match(
-    html,
-    /rel="canonical" href="https:\/\/fantasy\.ppfootball\.net\/standings"/,
+  assert.equal(
+    html.match(/<link rel="canonical" href="([^"]+)"/)?.[1],
+    new URL("/standings", publicOrigin).href,
   );
 }
 console.log("PASS standings selector URLs use noindex and the main canonical");
@@ -171,7 +173,6 @@ for (const path of [
   console.log(`PASS private ${path}`);
 }
 const sitemap = await (await fetch(origin + "/sitemap.xml")).text();
-const publicOrigin = "https://fantasy.ppfootball.net";
 const sitemapUrls = Array.from(
   sitemap.matchAll(/<loc>([^<]+)<\/loc>/g),
   ([, url]) => url,
@@ -200,5 +201,7 @@ for (const url of sitemapUrls) {
   );
 }
 const robots = await (await fetch(origin + "/robots.txt")).text();
-assert.match(robots, /Sitemap: https:\/\/fantasy.ppfootball.net\/sitemap.xml/);
+assert.ok(
+  robots.split(/\r?\n/).includes("Sitemap: " + publicOrigin + "/sitemap.xml"),
+);
 console.log("PASS sitemap and robots");

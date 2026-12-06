@@ -39,8 +39,8 @@ const sections: LegalSection[] = [
         en: "PP Thai League Fantasy is operated and its data is controlled by Piyawach Prachsilp under the PP Football brand as an independent fantasy football product for Thai football fans. It is not an official Thai League game.",
       },
       {
-        th: "นโยบายนี้อธิบายการประมวลผลข้อมูลส่วนบุคคลเมื่อคุณเข้าชม สมัครสมาชิก เข้าสู่ระบบ หรือใช้งานเกมผ่าน fantasy.ppfootball.net",
-        en: "This policy explains how personal data is processed when you visit, register, sign in to, or use the game at fantasy.ppfootball.net.",
+        th: "นโยบายนี้อธิบายการประมวลผลข้อมูลส่วนบุคคลเมื่อคุณเข้าชม สมัครสมาชิก เข้าสู่ระบบ หรือใช้งานเกมผ่าน ppthaileague.com",
+        en: "This policy explains how personal data is processed when you visit, register, sign in to, or use the game at ppthaileague.com.",
       },
     ],
   },
@@ -188,7 +188,7 @@ export default function PrivacyPage() {
         th: "ข้อมูลที่เราเก็บ เหตุผลที่ใช้ การเปิดเผย การเก็บรักษา และสิทธิของคุณ",
         en: "What we collect, why we use it, how it is shared and retained, and your rights.",
       }}
-      updatedAt={{ th: "5 ธันวาคม 2569", en: "December 5, 2026" }}
+      updatedAt={{ th: "6 ธันวาคม 2569", en: "December 6, 2026" }}
       sections={sections}
     />
   );

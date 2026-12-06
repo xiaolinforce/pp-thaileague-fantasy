@@ -1,8 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { analyticsPath } from "../../src/lib/analytics.ts";
+import { analyticsPage, analyticsPath } from "../../src/lib/analytics.ts";
 import { newsImageSrcSet } from "../../src/lib/news-image-sources.ts";
-import { PUBLIC_PATHS, publicMetadata, SITE_URL } from "../../src/lib/seo.ts";
+import {
+  PUBLIC_PATHS,
+  publicMetadata,
+  SITE_URL,
+  websiteSchema,
+} from "../../src/lib/seo.ts";
 import {
   newsFeedHref,
   newsHref,
@@ -103,6 +108,27 @@ test("news feed URL keeps the filters and resumes from the cursor", () => {
   assert.equal(url.searchParams.get("afterDate"), cursor.publishedAt);
 });
 
+test("only the production origin can report a sanitized page to Analytics", () => {
+  const path = "/leagues/private-id?code=secret";
+  for (const origin of [
+    "https://fantasy.ppfootball.net",
+    "https://www.ppthaileague.com",
+    "https://pp-thaileague-fantasy.vercel.app",
+    "http://localhost:3006",
+    "http://ppthaileague.com",
+  ]) {
+    assert.equal(analyticsPage(origin, path), null);
+  }
+  assert.deepEqual(analyticsPage("https://ppthaileague.com", path), {
+    page_location: "https://ppthaileague.com/leagues/detail",
+    page_title: "/leagues/detail",
+  });
+  assert.equal(
+    analyticsPage(SITE_URL, "/email/unsubscribe?token=secret"),
+    null,
+  );
+});
+
 test("analytics never exposes private URL parameters or league identifiers", () => {
   assert.equal(
     analyticsPath("/team?email=private@example.com#secret"),
@@ -151,6 +177,10 @@ test("only the current rules and fixtures URLs are indexed and measured", () => 
 });
 
 test("public pages have unique titles and canonical URLs in both languages", () => {
+  assert.equal(SITE_URL, "https://ppthaileague.com");
+  assert.equal(websiteSchema.url, SITE_URL);
+  assert.equal(websiteSchema["@id"], `${SITE_URL}/#website`);
+  assert.equal(websiteSchema.publisher.url, "https://www.ppfootball.net/");
   for (const language of ["th", "en"] as const) {
     const titles = PUBLIC_PATHS.map((path) => {
       const metadata = publicMetadata(path, language);
@@ -160,6 +190,15 @@ test("public pages have unique titles and canonical URLs in both languages", () 
       );
       assert.ok(metadata.description);
       assert.equal(metadata.openGraph?.url, metadata.alternates?.canonical);
+      assert.deepEqual(metadata.openGraph?.images, [
+        {
+          url: `${SITE_URL}/og.png`,
+          width: 1728,
+          height: 910,
+          alt: websiteSchema.name,
+        },
+      ]);
+      assert.deepEqual(metadata.twitter?.images, [`${SITE_URL}/og.png`]);
       return metadata.title;
     });
     assert.equal(new Set(titles).size, PUBLIC_PATHS.length);

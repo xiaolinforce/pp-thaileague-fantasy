@@ -9,14 +9,16 @@ import {
   ANALYTICS_ID,
   CONSENT_KEY,
   SIGNUP_COOKIE,
+  analyticsPage,
   analyticsPath,
   trackEvent,
 } from "@/lib/analytics";
+import { SITE_URL } from "@/lib/seo";
 import styles from "./public.module.css";
 
 function consentSnapshot() {
   if (
-    window.location.hostname !== "fantasy.ppfootball.net" ||
+    window.location.origin !== SITE_URL ||
     !/^G-[A-Z0-9]+$/.test(ANALYTICS_ID)
   )
     return "unavailable";
@@ -55,17 +57,17 @@ export function AnalyticsConsent() {
   const lastPage = useRef<string | null>(null);
 
   useEffect(() => {
-    const path = analyticsPath(pathname);
+    const page = analyticsPage(window.location.origin, pathname);
     const enabled =
       available &&
       choice === "granted" &&
       identity?.role !== "admin" &&
-      Boolean(path);
+      Boolean(page);
     window.fantasyAnalyticsEnabled = enabled;
     (window as unknown as Record<string, unknown>)[
       `ga-disable-${ANALYTICS_ID}`
     ] = !enabled;
-    if (!enabled || !path) {
+    if (!enabled || !page) {
       lastPage.current = null;
       return;
     }
@@ -89,9 +91,8 @@ export function AnalyticsConsent() {
         allow_ad_personalization_signals: false,
         cookie_domain: "none",
         cookie_expires: 60 * 60 * 24 * 90,
-        page_location: `https://fantasy.ppfootball.net${path}`,
+        ...page,
         page_referrer: "",
-        page_title: path,
       });
       const script = document.createElement("script");
       script.id = "fantasy-analytics";
@@ -108,17 +109,10 @@ export function AnalyticsConsent() {
           }
         })()
       : "";
-    window.gtag("set", {
-      page_location: `https://fantasy.ppfootball.net${path}`,
-      page_title: path,
-      page_referrer: previous,
-    });
+    const view = { ...page, page_referrer: previous };
+    window.gtag("set", view);
     if (lastPage.current !== pathname) {
-      window.gtag("event", "page_view", {
-        page_location: `https://fantasy.ppfootball.net${path}`,
-        page_title: path,
-        page_referrer: previous,
-      });
+      window.gtag("event", "page_view", view);
       lastPage.current = pathname;
     }
     if (

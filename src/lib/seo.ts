@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-export const SITE_URL = "https://fantasy.ppfootball.net";
+export const SITE_URL = "https://ppthaileague.com";
 export const SITE_NAME = "PP Thai League Fantasy";
 export const PUBLIC_PATHS = [
   "/",

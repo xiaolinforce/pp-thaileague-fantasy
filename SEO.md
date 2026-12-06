@@ -2,7 +2,7 @@
 
 ## Public search surfaces
 
-The canonical origin is `https://fantasy.ppfootball.net`. `src/lib/seo.ts`
+The canonical origin is `https://ppthaileague.com`. `src/lib/seo.ts`
 owns the public URL allowlist and bilingual metadata; `seo-server.ts` resolves
 the existing language preference. English is a display mode on the same URL,
 not a separate locale route. Do not publish `/en` hreflang until real English
@@ -64,9 +64,17 @@ share the calendar's canonical URL.
 `sc-domain:ppfootball.net` was verified through a Vercel DNS TXT record on
 2026-10-03 and registered/activated in GSC Wizard. Keep that TXT record. The
 older `https://www.ppfootball.net/` property alone does not cover Fantasy.
-Filter domain-property reports by pages beginning with
-`https://fantasy.ppfootball.net/`. Submit the Fantasy sitemap after publishing
-and verify Google's fetch result; submission is not an indexing guarantee.
+For the pre-move baseline, use the verified Fantasy URL-prefix property
+`https://fantasy.ppfootball.net/` or filter the old domain's reports by that
+prefix. Keep the old property and its historical data.
+
+Verify `sc-domain:ppthaileague.com` via DNS with the same owner. Once the new
+site is live, test permanent redirects from the old host to matching new URLs,
+including article paths and queries. Use Change of Address from the Fantasy
+URL-prefix property only. The rest of PP Football stays in place. Submit
+`https://ppthaileague.com/sitemap.xml` on the new property, verify Google's
+fetch result and inspect representative canonical URLs. Compare both hosts'
+combined clicks and impressions with the 28 days before the move.
 
 ## Analytics
 
@@ -76,10 +84,13 @@ timezone is Thailand and currency is THB. Enhanced measurement is off: page
 views are explicit to avoid duplicate SPA events, form contents and URL secrets.
 
 `NEXT_PUBLIC_GA4_MEASUREMENT_ID` optionally overrides the public ID. The tag
-loads only on `fantasy.ppfootball.net`, after explicit analytics consent, and
+loads only on `https://ppthaileague.com`, after explicit analytics consent, and
 not for an administrator. Local and preview visits do not pollute production.
 Decline leaves gameplay available. Privacy/Settings expose a choice editor.
 Withdrawal removes host-only GA cookies and reloads to unload the library.
+Consent is local to each origin. Visitors arriving from the old site must
+choose again. Update the existing stream's website URL and review its Search
+Console link for the new property. Confirm sanitized page locations in GA4.
 
 Only approved route labels, origin-only referrers and event names are sent.
 Query strings, hashes, account IDs, team names and emails are not sent. League
@@ -148,10 +159,9 @@ This is a workflow recommendation, not an automatically scheduled job.
 Re-check current official guidance before changing structured-data or AI-search
 strategy. Community skills are prompts, not evidence that a ranking tactic works.
 
-A separate URL-prefix property `https://fantasy.ppfootball.net/` was also created
-and auto-verified under the domain property, then activated in GSC Wizard. Prefer
-it for Fantasy-only reports without a hostname filter. It is linked to the GA4
-Fantasy production web stream. `sign_up` and `first_squad_saved` are marked as key
+Before the move, the URL-prefix property `https://fantasy.ppfootball.net/` was
+auto-verified under the original domain property, activated in GSC Wizard and
+linked to the GA4 Fantasy production web stream. `sign_up` and `first_squad_saved` are marked as key
 events, once per event, with no invented monetary value.
 
 ## Release evidence (2026-10-04, Bangkok)
