@@ -104,13 +104,13 @@ states stay non-interactive.
 
 On both fixture pages, a browser-supplied score occupies the row's usual
 score or kickoff position. On wider screens, the score aligns with the team
-names. An orange badge on its own line above the score shows the current minute
-or match phase. It blinks once per second and stays steady with reduced motion.
-At full time the score uses the same soft orange pill as a
-published result. Show the shootout tally on its own line. The published
-result controls access to the result dialog. Center the SportScore source link
-below a fixture list while it shows a live score from the browser feed for a
-match still in progress.
+names. An orange badge floats above the score without changing the row height.
+It shows the current minute or match phase and blinks once per second. With
+reduced motion, it stays steady. At full time the score uses the same soft
+orange pill as a published result. Show the shootout tally beneath the score.
+The published result controls access to the result dialog. Center the SportScore
+source link below a fixture list while it shows a live score from the browser
+feed for a match still in progress.
 
 On entry, open the Gameweek of a live fixture or the next scheduled kickoff,
 in that order. When neither is available, open the highest Gameweek with a

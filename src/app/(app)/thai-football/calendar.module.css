@@ -115,6 +115,15 @@
 }
 
 @media (width >= 48rem) {
+  /* Move some top padding below the competition label to fit the live badge. */
+  .row {
+    padding-top: 6px;
+  }
+
+  .competition {
+    margin-bottom: 6px;
+  }
+
   [data-slot="dialog-content"].monthDialog {
     width: min(400px, calc(100% - 24px));
   }
