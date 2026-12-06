@@ -32,14 +32,8 @@ export function LiveScoreDisplay({
           {score.home}–{score.away}
         </span>
       ) : (
-        <span className="fixture-score-display">
-          <span
-            className={
-              showMinute
-                ? "fixture-score-badge fixture-score-badge--minute"
-                : "fixture-score-badge"
-            }
-          >
+        <>
+          <span className="fixture-score-badge">
             {showMinute ? (
               <>
                 <span className="sr-only">{phaseLabels[phase][language]} </span>
@@ -52,7 +46,7 @@ export function LiveScoreDisplay({
           <span>
             {score.home}–{score.away}
           </span>
-        </span>
+        </>
       )}
       {score.homePens !== undefined && score.awayPens !== undefined && (
         <small className="fixture-score-penalties">

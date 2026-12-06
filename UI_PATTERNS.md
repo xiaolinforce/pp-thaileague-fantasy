@@ -103,9 +103,10 @@ for the scoreline, say so instead of inventing the remainder. Other fixture
 states stay non-interactive.
 
 On both fixture pages, a browser-supplied score occupies the row's usual
-score or kickoff position. An orange badge above it shows the current minute
-or match phase. The minute badge blinks once per second and stays steady with
-reduced motion. At full time the score uses the same soft orange pill as a
+score or kickoff position. On wider screens, the score aligns with the team
+names. An orange badge on its own line above the score shows the current minute
+or match phase. It blinks once per second and stays steady with reduced motion.
+At full time the score uses the same soft orange pill as a
 published result. Show the shootout tally on its own line. The published
 result controls access to the result dialog. Center the SportScore source link
 below a fixture list while it shows a live score from the browser feed for a

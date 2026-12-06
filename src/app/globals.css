@@ -5918,16 +5918,11 @@ button.vacant-squad-slot {
   display: none;
 }
 
-.fixture-score-display {
-  display: inline-flex;
-  max-width: 100%;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-}
-
 .fixture-score-badge {
+  display: block;
+  width: fit-content;
   max-width: 100%;
+  margin-inline: auto;
   padding: 1px 5px;
   border-radius: 999px;
   background: var(--orange);
@@ -5937,13 +5932,43 @@ button.vacant-squad-slot {
   overflow-wrap: anywhere;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .fixture-score-badge--minute {
-    animation: fixture-minute-blink 1s step-end infinite;
+@media (width >= 48rem) {
+  .fixture-row:has(> .fixture-match-state > .fixture-score-badge) {
+    align-content: center;
+    row-gap: 2px;
+
+    > :is(.fixture-club, .fixture-club-color) {
+      grid-row: 2;
+    }
+
+    > .fixture-match-state {
+      display: grid;
+      grid-column: 3;
+      grid-row: 1 / span 2;
+      grid-template-rows: subgrid;
+      align-self: stretch;
+      align-items: center;
+    }
+
+    > .fixture-match-state:has(> .fixture-score-penalties) {
+      grid-row-end: span 3;
+    }
   }
 }
 
-@keyframes fixture-minute-blink {
+@media (width < 48rem) {
+  .fixture-score-badge {
+    margin-block-end: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fixture-score-badge {
+    animation: fixture-score-blink 1s step-end infinite;
+  }
+}
+
+@keyframes fixture-score-blink {
   0%,
   100% {
     opacity: 1;
