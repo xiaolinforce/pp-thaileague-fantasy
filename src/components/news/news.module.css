@@ -15,15 +15,6 @@ header.newsHeader {
   padding: 16px;
 }
 
-.filterSheet {
-  max-height: calc(100dvh - 16px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 16px 16px max(16px, env(safe-area-inset-bottom));
-  border-start-start-radius: var(--radius);
-  border-start-end-radius: var(--radius);
-}
-
 .filterField {
   display: grid;
   gap: 6px;

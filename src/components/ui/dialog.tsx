@@ -52,11 +52,13 @@ type DialogContentProps = DialogPrimitive.Popup.Props &
         closeLabel: string;
         closeClassName?: string;
         sheetFooter?: React.ReactNode;
+        sheetOnTablet?: boolean;
       }
     | ({
         mobileLayout?: "center";
         closeClassName?: never;
         sheetFooter?: never;
+        sheetOnTablet?: never;
       } & (
         | { showCloseButton?: boolean; closeLabel: string }
         | { showCloseButton: false; closeLabel?: string }
@@ -71,9 +73,11 @@ function DialogContent({
   closeClassName,
   mobileLayout,
   sheetFooter,
+  sheetOnTablet,
   ...props
 }: DialogContentProps) {
   const isSheet = mobileLayout === "sheet";
+  const tabletLayout = sheetOnTablet ? "sheet" : undefined;
   const backdrop = React.useRef<HTMLDivElement>(null);
   const closeButton = React.useRef<HTMLButtonElement>(null);
   const drag = React.useRef<{
@@ -126,10 +130,15 @@ function DialogContent({
 
   return (
     <DialogPortal>
-      <DialogOverlay ref={backdrop} data-mobile-layout={mobileLayout} />
+      <DialogOverlay
+        ref={backdrop}
+        data-mobile-layout={mobileLayout}
+        data-tablet-layout={tabletLayout}
+      />
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         data-mobile-layout={mobileLayout}
+        data-tablet-layout={tabletLayout}
         className={cn(modalContentClassName, className)}
         {...props}
       >

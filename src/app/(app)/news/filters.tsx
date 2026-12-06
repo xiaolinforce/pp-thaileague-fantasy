@@ -1,6 +1,6 @@
 "use client";
 
-import { SearchIcon, XIcon } from "lucide-react";
+import { SearchIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
   useCallback,
@@ -13,6 +13,13 @@ import {
 } from "react";
 import { FootballTeamMarker } from "@/components/fantasy/football-team-marker";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -21,14 +28,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Sheet,
-  SheetClose,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
 import type { getNewsTeamFilterOptions } from "@/data/news";
 import type { InterfaceLanguage } from "@/lib/auth/preferences";
 import { newsHref, type NewsSearch } from "@/components/news/news-urls";
@@ -298,10 +297,10 @@ export function NewsFilters({
 
   return (
     <>
-      <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
+      <Dialog open={sheetOpen} onOpenChange={setSheetOpen}>
         <header className={`reading-page-header ${styles.newsHeader}`}>
           <h1>{th ? "ข่าวสาร" : "News"}</h1>
-          <SheetTrigger
+          <DialogTrigger
             render={
               <Button
                 variant="outline"
@@ -312,35 +311,25 @@ export function NewsFilters({
             aria-label={searchLabel}
           >
             <SearchIcon className="size-5" aria-hidden="true" />
-          </SheetTrigger>
+          </DialogTrigger>
         </header>
-        <SheetContent
-          side="bottom"
-          className={`${styles.filterSheet} motion-reduce:transition-none`}
-          showCloseButton={false}
-          initialFocus={(type) =>
-            type === "touch" ? null : sheetInput.current
-          }
+        <DialogContent
+          className="product-dialog"
+          mobileLayout="sheet"
+          sheetOnTablet
+          closeLabel={th ? "ปิดตัวกรองข่าว" : "Close news filters"}
           finalFocus={() =>
             window.matchMedia(desktopMedia).matches
               ? desktopInput.current
               : true
           }
         >
-          <SheetHeader className="flex-row items-center justify-between gap-3 p-0">
-            <SheetTitle>{filtersLabel}</SheetTitle>
-            <SheetClose
-              render={
-                <Button variant="ghost" size="icon-lg" className="size-11" />
-              }
-              aria-label={th ? "ปิดตัวกรองข่าว" : "Close news filters"}
-            >
-              <XIcon className="size-5" aria-hidden="true" />
-            </SheetClose>
-          </SheetHeader>
+          <DialogHeader>
+            <DialogTitle>{filtersLabel}</DialogTitle>
+          </DialogHeader>
           {renderFilters("news-sheet", sheetInput, styles.filter)}
-        </SheetContent>
-      </Sheet>
+        </DialogContent>
+      </Dialog>
       {renderFilters(
         "news",
         desktopInput,

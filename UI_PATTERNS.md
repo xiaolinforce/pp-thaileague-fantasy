@@ -51,6 +51,10 @@ body scrollable independently and keep persistent actions, such as the market
 filter's Done button, outside that scroller. The sheet slides down on dismissal
 and respects reduced-motion settings.
 
+Use `sheetOnTablet` when an interaction also needs the bottom-sheet layout on
+Tablet, as with the News filters. The handle and close button use the same
+behavior at both widths.
+
 Use a centered alert or `mobileLayout="center"` for short confirmations that
 require a deliberate decision. Longer editing workflows can use the full-height
 product dialog on Mobile to leave room for validation and the keyboard.
