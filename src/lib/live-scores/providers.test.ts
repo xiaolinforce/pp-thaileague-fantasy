@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   readSportScore,
   readThaiLeague,
+  type ProviderDiagnostic,
   type ProviderFixture,
 } from "./providers.ts";
 
@@ -215,6 +216,52 @@ test("requires exact organizer identity and kickoff; distinguishes score confirm
   );
 });
 
+test("reports safe request failures to every reader of a shared request", async (t) => {
+  let issue = "network";
+  let calls = 0;
+  t.mock.method(globalThis, "fetch", (_url: URL, init: RequestInit) => {
+    calls++;
+    if (issue === "json") return new Response("Private upstream error details");
+    if (issue === "timeout") {
+      return new Promise((_, reject) => {
+        init.signal?.addEventListener("abort", () =>
+          reject(init.signal?.reason),
+        );
+      });
+    }
+    throw new TypeError("Private upstream error details");
+  });
+  const a: ProviderDiagnostic[] = [];
+  const b: ProviderDiagnostic[] = [];
+  const signal = new AbortController().signal;
+  assert.deepEqual(
+    await Promise.all([
+      readThaiLeague(fixture, signal, a),
+      readThaiLeague(fixture, signal, b),
+    ]),
+    [null, null],
+  );
+  assert.equal(calls, 1);
+  assert.deepEqual(a, [{ stage: "match", reason: "network-error" }]);
+  assert.deepEqual(b, a);
+
+  issue = "json";
+  const invalid: ProviderDiagnostic[] = [];
+  assert.equal(
+    await readThaiLeague(fixture, new AbortController().signal, invalid),
+    null,
+  );
+  assert.deepEqual(invalid, [{ stage: "match", reason: "invalid-json" }]);
+
+  issue = "timeout";
+  const timedOut: ProviderDiagnostic[] = [];
+  const controller = new AbortController();
+  const pending = readThaiLeague(fixture, controller.signal, timedOut);
+  controller.abort(new DOMException("Private abort details", "TimeoutError"));
+  assert.equal(await pending, null);
+  assert.deepEqual(timedOut, [{ stage: "match", reason: "timeout" }]);
+});
+
 test("respects Retry-After across matches from the same provider", async (t) => {
   let calls = 0;
   t.mock.method(globalThis, "fetch", () => {
@@ -224,7 +271,19 @@ test("respects Retry-After across matches from the same provider", async (t) => 
       headers: { "Retry-After": "300" },
     });
   });
-  await readSportScore({ ...fixture }, new AbortController().signal);
-  await readSportScore({ ...fixture }, new AbortController().signal);
+  const first: ProviderDiagnostic[] = [];
+  const second: ProviderDiagnostic[] = [];
+  await readSportScore({ ...fixture }, new AbortController().signal, first);
+  await readSportScore({ ...fixture }, new AbortController().signal, second);
   assert.equal(calls, 1);
+  assert.deepEqual(first[0], {
+    stage: "team-lookup",
+    reason: "http-error",
+    httpStatus: 429,
+  });
+  assert.deepEqual(second[0], {
+    stage: "team-lookup",
+    reason: "rate-limit-backoff",
+    httpStatus: 429,
+  });
 });

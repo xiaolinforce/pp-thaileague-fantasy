@@ -82,7 +82,7 @@ export function FixturesBrowser({ data }: { data: FixturesPageData }) {
       })),
     [weekFixtures, data.organizerTournamentId],
   );
-  const scores = useLiveScores(scoreFixtures);
+  const scores = useLiveScores(scoreFixtures, "/fixtures");
   const fixturesByDate = weekFixtures.reduce<Map<string, typeof weekFixtures>>(
     (groups, fixture) => {
       const label = formatMatchDate(fixture.kickoffAt, language);

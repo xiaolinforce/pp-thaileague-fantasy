@@ -472,8 +472,9 @@ boundaries and recovery procedures.
   `/thai-football`, the browser can also read public match scores directly
   from SportScore and Thai League. The visible calendar starts a shared poll
   when a fixture reaches kickoff and pauses when the tab is hidden. These
-  temporary results exist in client memory. The database owns published
-  results, match details and every Fantasy calculation.
+  temporary results exist in client memory. The browser sends bounded live-score
+  failure diagnostics to Sentry Logs. The database owns published results,
+  match details and every Fantasy calculation.
 - Use the shared Drizzle client; do not create route-local clients.
 - Keep deterministic business calculations in `src/lib/fantasy` and test them
   independently from React and the database.

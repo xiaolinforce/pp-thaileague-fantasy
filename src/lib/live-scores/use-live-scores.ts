@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createLiveScoreDiagnostics, type LiveScorePage } from "./diagnostics";
 import {
   isLiveCandidate,
   LIVE_MATCH_WINDOW_MS,
@@ -12,6 +13,7 @@ import {
 import {
   readSportScore,
   readThaiLeague,
+  type ProviderDiagnostic,
   type ProviderFixture,
 } from "./providers";
 
@@ -20,7 +22,10 @@ const REQUEST_TIMEOUT_MS = 12_000;
 const MAX_TIMER_MS = 2_147_483_647;
 const emptyScores: ReadonlyMap<string, LiveScore> = new Map();
 
-export function useLiveScores(fixtures: readonly ProviderFixture[]) {
+export function useLiveScores(
+  fixtures: readonly ProviderFixture[],
+  page: LiveScorePage,
+) {
   const [result, setResult] = useState<{
     fixtures: readonly ProviderFixture[];
     scores: ReadonlyMap<string, LiveScore>;
@@ -32,6 +37,8 @@ export function useLiveScores(fixtures: readonly ProviderFixture[]) {
     let timer: ReturnType<typeof setTimeout>;
     let active: AbortController | undefined;
     let disposed = false;
+    let displayCleared = false;
+    const diagnostics = createLiveScoreDiagnostics(page);
 
     async function poll() {
       if (disposed || document.hidden || !navigator.onLine) return;
@@ -47,22 +54,34 @@ export function useLiveScores(fixtures: readonly ProviderFixture[]) {
       );
       const next = new Map<string, LiveScore>();
       const history = new Map<string, LiveScore>();
-      await Promise.all(
+      const attempts = await Promise.all(
         candidates.map(async (fixture) => {
           const previous = lastConfirmed.get(fixture.id);
           if (previous?.phase === "finished") {
             next.set(fixture.id, previous);
             history.set(fixture.id, previous);
-            return;
+            return null;
           }
-          const responses = await Promise.allSettled([
-            readSportScore(fixture, signal),
-            readThaiLeague(fixture, signal),
-          ]);
+          const sportScore: ProviderDiagnostic[] = [];
+          const thaiLeague: ProviderDiagnostic[] = [];
+          const providers = {
+            sportscore: sportScore,
+            "thai-league": thaiLeague,
+          };
           const observations: ScoreObservation[] = [];
-          for (const response of responses) {
+          const responses = await Promise.allSettled([
+            readSportScore(fixture, signal, sportScore),
+            readThaiLeague(fixture, signal, thaiLeague),
+          ]);
+          const diagnosticLists = [sportScore, thaiLeague];
+          for (const [index, response] of responses.entries()) {
             if (response.status === "fulfilled" && response.value) {
               observations.push(response.value);
+            } else if (response.status === "rejected") {
+              diagnosticLists[index].push({
+                stage: "provider",
+                reason: "unexpected-error",
+              });
             }
           }
           const score = resolveLiveScore(
@@ -81,12 +100,29 @@ export function useLiveScores(fixtures: readonly ProviderFixture[]) {
             // After a failed round, compare the next report with the last accepted score.
             history.set(fixture.id, previous);
           }
+          return { fixture, observations, providers };
         }),
       );
       if (disposed || controller.signal.aborted) return;
+      if (!document.hidden && navigator.onLine) {
+        const finishedAt = Date.now();
+        for (const attempt of attempts) {
+          if (!attempt) continue;
+          diagnostics.record({
+            ...attempt,
+            score: next.get(attempt.fixture.id),
+            displayedScore: displayCleared
+              ? undefined
+              : scores.get(attempt.fixture.id),
+            startedAt: started,
+            finishedAt,
+          });
+        }
+      }
       if (next.size || scores.size) setResult({ fixtures, scores: next });
       scores = next;
       lastConfirmed = history;
+      displayCleared = false;
 
       const now = Date.now();
       let nextCheck = Infinity;
@@ -117,7 +153,11 @@ export function useLiveScores(fixtures: readonly ProviderFixture[]) {
       clearTimeout(timer);
       active?.abort();
       // Hide potentially expired scores until the foreground tab checks again.
-      if (scores.size) setResult(null);
+      if (scores.size) {
+        displayCleared = true;
+        setResult(null);
+      }
+      diagnostics.resetMisses();
       void poll();
     }
     void poll();
@@ -132,7 +172,7 @@ export function useLiveScores(fixtures: readonly ProviderFixture[]) {
       window.removeEventListener("online", restart);
       window.removeEventListener("offline", restart);
     };
-  }, [fixtures]);
+  }, [fixtures, page]);
 
   return result?.fixtures === fixtures ? result.scores : emptyScores;
 }

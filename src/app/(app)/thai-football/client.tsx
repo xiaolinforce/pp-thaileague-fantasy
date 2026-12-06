@@ -597,7 +597,7 @@ function MonthMatches({
           })),
     [visibleMatches, pending],
   );
-  const scores = useLiveScores(scoreFixtures);
+  const scores = useLiveScores(scoreFixtures, "/thai-football");
   const matchesByDate = new Map<string, ThaiFootballMatch[]>();
   for (const match of visibleMatches) {
     const day = matchesByDate.get(match.matchDate);

@@ -8,11 +8,42 @@ export type ProviderFixture = LiveFixture & {
   organizerTournamentId?: string | null;
 };
 
+type ProviderFailure = {
+  reason:
+    | "aborted"
+    | "ambiguous-match"
+    | "discovery-backoff"
+    | "http-error"
+    | "invalid-json"
+    | "invalid-payload"
+    | "invalid-score"
+    | "match-mismatch"
+    | "match-not-found"
+    | "missing-match-id"
+    | "missing-team-identity"
+    | "network-error"
+    | "no-playing-phase"
+    | "rate-limit-backoff"
+    | "timeout"
+    | "unexpected-error";
+  httpStatus?: number;
+};
+
+export type ProviderDiagnostic = ProviderFailure & {
+  stage: "team-lookup" | "match" | "provider";
+};
+
+type JsonRead = {
+  data: unknown;
+  failure?: ProviderFailure;
+  stopDiscovery?: boolean;
+};
+
 const sportScore = "https://sportscore.com/api/widget/";
 const organizer =
   "https://competition.tl.prod.c0d1um.io/thaileague/api/match-day-match-public/";
 const retryAfter = new Map<string, number>();
-const requests = new WeakMap<AbortSignal, Map<string, Promise<unknown>>>();
+const requests = new WeakMap<AbortSignal, Map<string, Promise<JsonRead>>>();
 const matchIds = new WeakMap<ProviderFixture, string>();
 const nextDiscovery = new WeakMap<ProviderFixture, number>();
 
@@ -88,16 +119,41 @@ function count(value: unknown) {
     : undefined;
 }
 
-async function fetchJson(url: URL, signal: AbortSignal): Promise<unknown> {
-  if (signal.aborted || (retryAfter.get(url.origin) ?? 0) > Date.now())
-    return null;
-  const response = await fetch(url, {
-    signal,
-    credentials: "omit",
-    referrerPolicy: "no-referrer",
-    redirect: "error",
-    cache: url.origin === "https://sportscore.com" ? "default" : "no-store",
-  });
+function requestFailure(
+  signal: AbortSignal,
+  reason: "network-error" | "invalid-json",
+): JsonRead {
+  if (signal.aborted) {
+    return {
+      data: null,
+      failure: {
+        reason: signal.reason?.name === "TimeoutError" ? "timeout" : "aborted",
+      },
+      stopDiscovery: true,
+    };
+  }
+  return { data: null, failure: { reason }, stopDiscovery: true };
+}
+
+async function fetchJson(url: URL, signal: AbortSignal): Promise<JsonRead> {
+  if (signal.aborted) return requestFailure(signal, "network-error");
+  if ((retryAfter.get(url.origin) ?? 0) > Date.now())
+    return {
+      data: null,
+      failure: { reason: "rate-limit-backoff", httpStatus: 429 },
+    };
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      signal,
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
+      redirect: "error",
+      cache: url.origin === "https://sportscore.com" ? "default" : "no-store",
+    });
+  } catch {
+    return requestFailure(signal, "network-error");
+  }
   if (response.status === 429) {
     const retry = response.headers.get("Retry-After");
     const seconds = count(retry);
@@ -114,18 +170,34 @@ async function fetchJson(url: URL, signal: AbortSignal): Promise<unknown> {
       ),
     );
   }
-  return response.ok ? response.json() : null;
+  if (!response.ok)
+    return {
+      data: null,
+      failure: { reason: "http-error", httpStatus: response.status },
+    };
+  try {
+    return { data: await response.json() };
+  } catch {
+    return requestFailure(signal, "invalid-json");
+  }
 }
 
-function readJson(url: URL, signal: AbortSignal) {
-  const batch = requests.get(signal) ?? new Map<string, Promise<unknown>>();
+async function readJson(
+  url: URL,
+  signal: AbortSignal,
+  stage: ProviderDiagnostic["stage"],
+  diagnostics?: ProviderDiagnostic[],
+) {
+  const batch = requests.get(signal) ?? new Map<string, Promise<JsonRead>>();
   requests.set(signal, batch);
   let pending = batch.get(url.href);
   if (!pending) {
     pending = fetchJson(url, signal);
     batch.set(url.href, pending);
   }
-  return pending;
+  const result = await pending;
+  if (result.failure) diagnostics?.push({ stage, ...result.failure });
+  return result;
 }
 
 function sportScoreUrl(resource: "team" | "match", key: string) {
@@ -205,18 +277,24 @@ function sportPhase(row: Record<string, unknown>): LivePhase | null {
 function sportObservation(
   row: Record<string, unknown>,
   updated: unknown,
+  diagnostics?: ProviderDiagnostic[],
 ): ScoreObservation | null {
   const phase = sportPhase(row);
+  if (!phase) {
+    diagnostics?.push({ stage: "match", reason: "no-playing-phase" });
+    return null;
+  }
   const home = count(row.home_score);
   const away = count(row.away_score);
   const observedAt = typeof updated === "string" ? Date.parse(updated) : NaN;
   if (
-    !phase ||
     home === undefined ||
     away === undefined ||
     !Number.isFinite(observedAt)
-  )
+  ) {
+    diagnostics?.push({ stage: "match", reason: "invalid-score" });
     return null;
+  }
   const incidents = Array.isArray(row.incidents)
     ? row.incidents.filter(record)
     : [];
@@ -224,8 +302,10 @@ function sportObservation(
     slug(event.type).startsWith("penalty-shootout-"),
   );
   if (firstKick >= 0 || phase === "penalties") {
-    if (firstKick < 0 || (phase !== "penalties" && phase !== "finished"))
+    if (firstKick < 0 || (phase !== "penalties" && phase !== "finished")) {
+      diagnostics?.push({ stage: "match", reason: "invalid-score" });
       return null;
+    }
     // Some completed shootouts have a headline total that includes kicks.
     // Goal incidents carry separate cumulative scores before and during the shootout.
     const lastGoal = incidents
@@ -243,8 +323,10 @@ function sportObservation(
       normalAway === undefined ||
       homePens === undefined ||
       awayPens === undefined
-    )
+    ) {
+      diagnostics?.push({ stage: "match", reason: "invalid-score" });
       return null;
+    }
     return {
       source: "sportscore",
       phase,
@@ -264,8 +346,10 @@ function sportObservation(
     if (
       count(lastGoal?.home_score) !== home ||
       count(lastGoal?.away_score) !== away
-    )
+    ) {
+      diagnostics?.push({ stage: "match", reason: "invalid-score" });
       return null;
+    }
   }
   return {
     source: "sportscore",
@@ -280,29 +364,58 @@ function sportObservation(
 async function discoverMatch(
   fixture: ProviderFixture,
   signal: AbortSignal,
+  diagnostics?: ProviderDiagnostic[],
 ): Promise<string | null> {
-  if ((nextDiscovery.get(fixture) ?? 0) > Date.now()) return null;
+  if ((nextDiscovery.get(fixture) ?? 0) > Date.now()) {
+    diagnostics?.push({ stage: "team-lookup", reason: "discovery-backoff" });
+    return null;
+  }
   const teams = [teamSlug(fixture.homeName), teamSlug(fixture.awayName)];
-  if (teams.some((name) => !name)) return null;
+  if (teams.some((name) => !name)) {
+    diagnostics?.push({
+      stage: "team-lookup",
+      reason: "missing-team-identity",
+    });
+    return null;
+  }
   for (const team of new Set(teams)) {
-    const data = await readJson(sportScoreUrl("team", team), signal);
+    const { data, failure, stopDiscovery } = await readJson(
+      sportScoreUrl("team", team),
+      signal,
+      "team-lookup",
+      diagnostics,
+    );
+    if (stopDiscovery) return null;
+    if (failure) continue;
     if (
       !record(data) ||
       data.sport !== "football" ||
       !Array.isArray(data.matches)
-    )
+    ) {
+      diagnostics?.push({ stage: "team-lookup", reason: "invalid-payload" });
       continue;
+    }
     const matches = data.matches.filter((row) =>
       isSportScoreFixture(row, fixture),
     );
-    if (matches.length > 1) return null;
+    if (matches.length > 1) {
+      diagnostics?.push({ stage: "team-lookup", reason: "ambiguous-match" });
+      return null;
+    }
     const row = matches[0];
-    if (!record(row) || typeof row.url !== "string") continue;
+    if (!record(row)) {
+      diagnostics?.push({ stage: "team-lookup", reason: "match-not-found" });
+      continue;
+    }
     // Only extract the ID. Never fetch a URL supplied by a remote feed.
-    const id = /^\/football\/match\/[a-z0-9-]+\/([a-z0-9]+)\/$/.exec(
-      row.url,
-    )?.[1];
-    if (!id) continue;
+    const id =
+      typeof row.url === "string"
+        ? /^\/football\/match\/[a-z0-9-]+\/([a-z0-9]+)\/$/.exec(row.url)?.[1]
+        : undefined;
+    if (!id) {
+      diagnostics?.push({ stage: "team-lookup", reason: "invalid-payload" });
+      continue;
+    }
     matchIds.set(fixture, id);
     return id;
   }
@@ -313,32 +426,53 @@ async function discoverMatch(
 export async function readSportScore(
   fixture: ProviderFixture,
   signal: AbortSignal,
+  diagnostics?: ProviderDiagnostic[],
 ): Promise<ScoreObservation | null> {
   const matchId =
-    matchIds.get(fixture) ?? (await discoverMatch(fixture, signal));
+    matchIds.get(fixture) ??
+    (await discoverMatch(fixture, signal, diagnostics));
   if (!matchId) return null;
-  const data = await readJson(sportScoreUrl("match", matchId), signal);
-  if (
-    record(data) &&
-    data.sport === "football" &&
-    isSportScoreFixture(data.match, fixture) &&
-    data.match.id === matchId
-  ) {
-    return sportObservation(data.match, data.updated);
+  const { data, failure } = await readJson(
+    sportScoreUrl("match", matchId),
+    signal,
+    "match",
+    diagnostics,
+  );
+  if (failure) return null;
+  if (!record(data) || data.sport !== "football" || !record(data.match)) {
+    diagnostics?.push({ stage: "match", reason: "invalid-payload" });
+    return null;
   }
-  return null;
+  if (!isSportScoreFixture(data.match, fixture) || data.match.id !== matchId) {
+    diagnostics?.push({ stage: "match", reason: "match-mismatch" });
+    return null;
+  }
+  return sportObservation(data.match, data.updated, diagnostics);
 }
 
 export async function readThaiLeague(
   fixture: ProviderFixture,
   signal: AbortSignal,
+  diagnostics?: ProviderDiagnostic[],
 ): Promise<ScoreObservation | null> {
   const id = fixture.organizerMatchId;
-  if (!id || !/^[1-9]\d*$/.test(id)) return null;
-  const row = await readJson(new URL(id + "/", organizer), signal);
+  if (!id || !/^[1-9]\d*$/.test(id)) {
+    diagnostics?.push({ stage: "match", reason: "missing-match-id" });
+    return null;
+  }
+  const { data: row, failure } = await readJson(
+    new URL(id + "/", organizer),
+    signal,
+    "match",
+    diagnostics,
+  );
+  if (failure) return null;
+  if (!record(row)) {
+    diagnostics?.push({ stage: "match", reason: "invalid-payload" });
+    return null;
+  }
   const kickoff = Date.parse(fixture.kickoffAt ?? "");
   if (
-    !record(row) ||
     String(row.id) !== id ||
     row.is_cancel !== false ||
     !sameOrganizerTeam(
@@ -357,11 +491,16 @@ export async function readThaiLeague(
     typeof row.start_date !== "string" ||
     Date.parse(row.start_date + "T" + row.start_time + "+07:00") !== kickoff ||
     kickoff > Date.now()
-  )
+  ) {
+    diagnostics?.push({ stage: "match", reason: "match-mismatch" });
     return null;
+  }
   const home = count(row.home_goal_count);
   const away = count(row.away_goal_count);
-  if (home === undefined || away === undefined) return null;
+  if (home === undefined || away === undefined) {
+    diagnostics?.push({ stage: "match", reason: "invalid-score" });
+    return null;
+  }
   const observedAt = Date.now();
   const homePens = count(row.home_penalty_goal_count);
   const awayPens = count(row.away_penalty_goal_count);
@@ -390,5 +529,6 @@ export async function readThaiLeague(
       observedAt,
     };
   }
+  diagnostics?.push({ stage: "match", reason: "no-playing-phase" });
   return null;
 }

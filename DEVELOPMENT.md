@@ -90,8 +90,18 @@ Open `http://localhost:3006`.
 ### Live-score tests
 
 Run `npm run test:live-scores` when editing the public calendars' source
-adapters, fixture matching or score reconciliation. The tests use local
-provider samples so they can also run between matches.
+adapters, fixture matching, score reconciliation, or diagnostics. The tests use
+local provider samples so they can also run between matches.
+
+In Sentry Logs, filter on `feature:live-scores` and the deployment environment.
+`score-disappeared` records a visible live overlay dropping out after a poll.
+`score-missing` records three or more consecutive misses. Scheduled fixtures
+get five minutes from kickoff before a missing warning. Canceled polls,
+background tabs, and expired match windows are excluded. A browser tab sends
+each warning type once per fixture and kickoff and at most ten warnings in five
+minutes. The log contains the public fixture ID, calendar page, poll timing,
+provider outcomes and available score/phase evidence. Diagnostics omit raw
+errors, provider URLs and response bodies, account information, and cookies.
 
 ### Production runtime locality and performance
 
