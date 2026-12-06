@@ -95,9 +95,6 @@ export function LiveScoreSettingsForm({
         </span>
         <Switch
           aria-label={providerNames[source]}
-          aria-describedby={
-            defaultProviders.includes(source) ? undefined : "source-rights"
-          }
           checked={checked}
           disabled={pending}
           onCheckedChange={(value) => {
@@ -122,20 +119,7 @@ export function LiveScoreSettingsForm({
         save();
       }}
     >
-      {liveProviders
-        .filter((source) => defaultProviders.includes(source))
-        .map(sourceRow)}
-      <section className={styles.additional}>
-        <h2>{t("แหล่งข้อมูลเพิ่มเติม")}</h2>
-        <p id="source-rights" className={admin.hint}>
-          {t(
-            "แหล่งเหล่านี้ปิดไว้โดยค่าเริ่มต้น เปิดใช้ได้เมื่อเว็บไซต์มีสิทธิ์นำข้อมูลมาแสดง",
-          )}
-        </p>
-        {liveProviders
-          .filter((source) => !defaultProviders.includes(source))
-          .map(sourceRow)}
-      </section>
+      <div className={styles.sources}>{liveProviders.map(sourceRow)}</div>
       {needsRights && (
         <label className={styles.confirm}>
           <input

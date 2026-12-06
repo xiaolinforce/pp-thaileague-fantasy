@@ -17,17 +17,11 @@
   border-top: 1px solid var(--line);
 }
 
-.settings .additional {
-  border-block: 1px solid var(--line);
-  padding-top: 20px;
+.sources {
+  border-bottom: 1px solid var(--line);
   margin-bottom: 20px;
 }
 
-.settings .additional h2 {
-  margin-bottom: 4px;
-}
-
-.additional p,
 .settings > p {
   margin: 0 0 12px;
 }
