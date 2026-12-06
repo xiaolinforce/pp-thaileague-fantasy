@@ -6,7 +6,7 @@ type FeedSnapshot = {
   language: InterfaceLanguage;
   feed: NewsFeedPage;
   scrollY: number;
-  articleId: string;
+  focusArticleId: string | null;
 };
 
 // History entries carry only a key so long feeds stay out of history state.

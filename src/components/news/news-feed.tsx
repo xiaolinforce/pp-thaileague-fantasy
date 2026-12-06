@@ -51,6 +51,7 @@ export function NewsFeed({
   const [feed, setFeed] = useState(() => restored?.feed ?? initial);
   const [status, setStatus] = useState<LoadingStatus>("idle");
   const returnLink = useRef<HTMLAnchorElement>(null);
+  const touchArticleId = useRef<string | null>(null);
   const sentinel = useRef<HTMLDivElement>(null);
   const request = useRef<AbortController | null>(null);
   const lastLoadedHref = useRef<string | null>(null);
@@ -189,19 +190,34 @@ export function NewsFeed({
                   <Link
                     href={articleHref}
                     prefetch={false}
-                    ref={restored?.articleId === article.id ? returnLink : null}
-                    onNavigate={() =>
+                    ref={
+                      restored?.focusArticleId === article.id
+                        ? returnLink
+                        : null
+                    }
+                    onPointerUp={(event) => {
+                      // Safari can report a touch-generated click as a mouse click.
+                      touchArticleId.current =
+                        event.pointerType === "touch" ? article.id : null;
+                    }}
+                    onClick={(event) => {
+                      if (event.detail === 0) touchArticleId.current = null;
+                    }}
+                    onNavigate={() => {
+                      const openedByTouch =
+                        touchArticleId.current === article.id;
+                      touchArticleId.current = null;
                       saveNewsFeed(
                         {
                           href,
                           language,
                           feed,
                           scrollY: window.scrollY,
-                          articleId: article.id,
+                          focusArticleId: openedByTouch ? null : article.id,
                         },
                         articleHref,
-                      )
-                    }
+                      );
+                    }}
                   >
                     <span className="line-clamp-2">
                       {th ? article.titleTh : article.titleEn}

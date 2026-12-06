@@ -197,7 +197,9 @@ selection shows its name and marker. Multiple selections show only their
 markers and a count of the ones that do not fit. The first batch is visible
 on arrival, and more articles append while scrolling. Returning from an article
 in the same tab restores the original results, loaded batches, and scroll
-position. Keyboard focus returns to the article's card link.
+position. Keyboard focus returns to the article's card link when the article
+was opened with the keyboard. Touch activation restores the scroll position
+without focusing the card link.
 News images use a muted skeleton while loading, then fade in over 200 ms.
 Images already available when the component mounts display immediately. Reduced
 motion keeps the skeleton still and removes the fade. Card images reserve a 16:9
