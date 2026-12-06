@@ -15,7 +15,8 @@ paused match clock or an unchanged score can span several checks.
   crawlable [attribution](https://sportscore.com/developers/terms/) on each
   calendar.
 - [Thscore](https://th.thscore.today/gf/data/bf_th_nt.js) supplies a shared
-  fallback when SportScore fails or lacks an acceptable update. The primary
+  fallback when SportScore fails, lacks an acceptable update, or its live
+  report will expire by the next 30-second check. The primary
   request has eight seconds within a twelve-second poll budget. Read the
   snapshot as text only. Match the file's league index to competition 700
   (Thai League 1) or 1048 (Thai League 2), both Thai club names and exact UTC

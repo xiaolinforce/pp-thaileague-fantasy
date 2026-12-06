@@ -90,15 +90,27 @@ export function useLiveScores(
           } catch {
             sportScore.push({ stage: "provider", reason: "unexpected-error" });
           }
-          if ((!score || score === previous) && !signal.aborted) {
+          // A cached response may expire before the next scheduled poll.
+          const expiresBeforeNextPoll =
+            score &&
+            score.phase !== "finished" &&
+            score.observedAt + LIVE_SCORE_TTL_MS <= started + POLL_INTERVAL_MS;
+          if (
+            (!score || score === previous || expiresBeforeNextPoll) &&
+            !signal.aborted
+          ) {
             const fallback: ProviderDiagnostic[] = [];
             try {
               const backup = await readThscore(fixture, signal, fallback);
               if (backup) {
                 observations.push(backup);
                 score =
-                  resolveLiveScore(fixture, [backup], Date.now(), previous) ??
-                  score;
+                  resolveLiveScore(
+                    fixture,
+                    [backup],
+                    Date.now(),
+                    score ?? previous,
+                  ) ?? score;
               }
             } catch {
               fallback.push({ stage: "provider", reason: "unexpected-error" });
