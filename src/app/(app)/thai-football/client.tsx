@@ -23,8 +23,8 @@ import { AppShell } from "@/components/fantasy/app-shell";
 import { FootballTeamMarker } from "@/components/fantasy/football-team-marker";
 import { useLanguage, type Language } from "@/components/fantasy/i18n";
 import {
-  LiveScoreAttribution,
   LiveScoreDisplay,
+  LiveScoreSource,
 } from "@/components/fantasy/live-score-display";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -723,8 +723,8 @@ export default function ThaiFootballCalendar({
           pending={pending}
           onChange={changeMonth}
         />
+        <LiveScoreSource language={language} />
         <MonthMatches key={month} matches={matches} pending={pending} />
-        <LiveScoreAttribution />
       </main>
     </AppShell>
   );

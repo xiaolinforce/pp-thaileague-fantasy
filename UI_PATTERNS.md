@@ -100,8 +100,8 @@ score or kickoff position. An orange badge above it shows the current minute
 or match phase. The minute badge blinks once per second and stays steady with
 reduced motion. At full time the score uses the same soft orange pill as a
 published result. Show the shootout tally on its own line. The published
-result controls access to the result dialog. Keep the visible SportScore
-credit below the Thai Football fixture list.
+result controls access to the result dialog. Identify SportScore with a visible
+link in the source note above each fixture list.
 
 On entry, open the Gameweek of a live fixture or the next scheduled kickoff,
 in that order. When neither is available, open the highest Gameweek with a
