@@ -64,7 +64,18 @@ export function LiveScoreDisplay({
   );
 }
 
-export function LiveScoreSource({ language }: { language: AppLanguage }) {
+export function LiveScoreSource({
+  language,
+  scores,
+}: {
+  language: AppLanguage;
+  scores: ReadonlyMap<string, LiveScore>;
+}) {
+  const hasLiveScore = Array.from(scores.values()).some(
+    ({ phase }) => phase !== "finished",
+  );
+  if (!hasLiveScore) return null;
+
   return (
     <p className="fixture-score-source">
       {language === "th" ? "ข้อมูลสกอร์สดจาก " : "Live scores from "}

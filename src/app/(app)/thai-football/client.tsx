@@ -688,6 +688,7 @@ function MonthMatches({
           )}
         </section>
       </div>
+      <LiveScoreSource language={language} scores={scores} />
     </>
   );
 }
@@ -724,7 +725,6 @@ export default function ThaiFootballCalendar({
           onChange={changeMonth}
         />
         <MonthMatches key={month} matches={matches} pending={pending} />
-        <LiveScoreSource language={language} />
       </main>
     </AppShell>
   );

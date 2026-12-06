@@ -202,7 +202,7 @@ export function FixturesBrowser({ data }: { data: FixturesPageData }) {
           )}
         </section>
       </div>
-      <LiveScoreSource language={language} />
+      <LiveScoreSource language={language} scores={scores} />
     </>
   );
 }
