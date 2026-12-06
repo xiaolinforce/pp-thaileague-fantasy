@@ -2082,6 +2082,17 @@ export const fantasyTierReliefs = pgTable(
   ],
 );
 
+export const liveScoreSettings = pgTable(
+  "live_score_settings",
+  {
+    id: smallint("id").primaryKey().default(1),
+    enabled: text("enabled").array().notNull(),
+    revision: integer("revision").notNull(),
+    ...timestamps,
+  },
+  (table) => [check("live_score_settings_singleton", sql`${table.id} = 1`)],
+);
+
 export const fantasyAdminAuditLog = pgTable(
   "fantasy_admin_audit_log",
   {

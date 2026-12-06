@@ -98,5 +98,9 @@
   "0041_news_team_categories": {
     "sha256": "105d302535b0da07ed2a16035250ff27a96a6e281ee63be254f6bc05fec17ba4",
     "compatibility": "compatible"
+  },
+  "0042_live_score_settings": {
+    "sha256": "43e5cdbc90b373676bda25bd6fb752598c469b62f77024abfd8afb73492a9bb8",
+    "compatibility": "compatible"
   }
 }
