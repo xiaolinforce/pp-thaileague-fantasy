@@ -9,7 +9,11 @@ import { useLanguage } from "@/components/fantasy/i18n";
 const facebookUrl = "https://www.facebook.com/ppfo0tball";
 const supportEmail = "support@ppfootball.net";
 
-export default function HelpPage() {
+export default function HelpPage({
+  guestRecoveryHref,
+}: {
+  guestRecoveryHref?: string;
+}) {
   const { language } = useLanguage();
 
   return (
@@ -25,6 +29,28 @@ export default function HelpPage() {
             language === "th" ? "ช่องทางช่วยเหลือ" : "Support options"
           }
         >
+          {guestRecoveryHref && (
+            <section className="product-card help-support-card col-span-full">
+              <h2>
+                {language === "th"
+                  ? "กลับเข้าทีม Guest จากเว็บเดิม"
+                  : "Recover a Guest team from the old site"}
+              </h2>
+              <p className="mb-4">
+                {language === "th"
+                  ? "เปิดลิงก์นี้ในเบราว์เซอร์ที่เคยเล่นบนเว็บเดิม ก่อนเข้าสู่ระบบหรือเริ่มเล่นแบบ Guest บนเว็บใหม่ หากเซสชันเดิมยังใช้งานได้ ระบบจะพาคุณเข้าทีมเดิมโดยอัตโนมัติ"
+                  : "Use the browser you played in on the old site, before signing in or starting as a Guest on the new site. If your old session is still active, this link will sign you in to your existing team."}
+              </p>
+              <a
+                href={guestRecoveryHref}
+                className="secondary-button max-w-fit"
+                rel="nofollow noreferrer"
+              >
+                {language === "th" ? "กลับเข้าทีมเดิม" : "Open my old team"}
+              </a>
+            </section>
+          )}
+
           <section className="product-card help-support-card help-support-card--facebook">
             <h2>
               {language === "th"
