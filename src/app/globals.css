@@ -5937,7 +5937,8 @@ button.vacant-squad-slot {
     align-content: center;
     row-gap: 2px;
 
-    > :is(.fixture-club, .fixture-club-color) {
+    > .fixture-club,
+    .fixture-club-color {
       grid-row: 2;
     }
 
