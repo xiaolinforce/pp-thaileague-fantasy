@@ -15,7 +15,9 @@ import { FootballTeamMarker } from "@/components/fantasy/football-team-marker";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -199,10 +201,27 @@ export function NewsFilters({
   const selectedNames = selected.map(({ name }) => name).join(", ");
   const hasFilters = Boolean(draft.query.trim() || draft.tags.length);
 
+  const renderClearFilters = (input: RefObject<HTMLInputElement | null>) => (
+    <Button
+      type="button"
+      variant="outline"
+      disabled={!hasFilters}
+      className="h-10"
+      onClick={() => {
+        setDraft({ query: "", tags: [] });
+        navigate(newsHref());
+        input.current?.focus({ preventScroll: true });
+      }}
+    >
+      {th ? "ล้างตัวกรอง" : "Clear filters"}
+    </Button>
+  );
+
   const renderFilters = (
     id: string,
     input: RefObject<HTMLInputElement | null>,
     className: string,
+    actions?: ReactNode,
   ) => (
     <div role="search" aria-label={filtersLabel} className={className}>
       <div className={styles.filterField}>
@@ -274,21 +293,7 @@ export function NewsFilters({
           </span>
         )}
       </div>
-      <div className={styles.filterActions}>
-        <Button
-          type="button"
-          variant="outline"
-          disabled={!hasFilters}
-          className="h-10"
-          onClick={() => {
-            setDraft({ query: "", tags: [] });
-            navigate(newsHref());
-            input.current?.focus({ preventScroll: true });
-          }}
-        >
-          {th ? "ล้างตัวกรอง" : "Clear filters"}
-        </Button>
-      </div>
+      {actions}
       <span role="status" className="sr-only">
         {pending ? (th ? "กำลังกรองข่าว" : "Filtering news") : ""}
       </span>
@@ -318,6 +323,16 @@ export function NewsFilters({
           mobileLayout="sheet"
           sheetOnTablet
           closeLabel={th ? "ปิดตัวกรองข่าว" : "Close news filters"}
+          sheetFooter={
+            <DialogFooter className={styles.sheetActions}>
+              {renderClearFilters(sheetInput)}
+              <DialogClose
+                render={<Button type="button" className="ms-auto" />}
+              >
+                {th ? "ค้นหา" : "Search"}
+              </DialogClose>
+            </DialogFooter>
+          }
           finalFocus={() =>
             window.matchMedia(desktopMedia).matches
               ? desktopInput.current
@@ -334,6 +349,9 @@ export function NewsFilters({
         "news",
         desktopInput,
         `product-card ${styles.filter} ${styles.inlineFilter}`,
+        <div className={styles.filterActions}>
+          {renderClearFilters(desktopInput)}
+        </div>,
       )}
     </>
   );

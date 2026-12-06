@@ -75,6 +75,20 @@ header.newsHeader {
   justify-self: end;
 }
 
+.sheetActions {
+  flex: none;
+  flex-flow: row wrap;
+  justify-content: space-between;
+  margin: 0;
+  padding: 12px max(20px, env(safe-area-inset-right)) 12px
+    max(20px, env(safe-area-inset-left));
+  border-radius: 0;
+}
+
+.sheetActions button {
+  min-height: 44px;
+}
+
 .cards {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
