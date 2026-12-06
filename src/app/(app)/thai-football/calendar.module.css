@@ -124,6 +124,10 @@
     margin-bottom: 6px;
   }
 
+  .row :global(.fixture-score-badge) {
+    inset-block-end: calc(100% - 2px);
+  }
+
   [data-slot="dialog-content"].monthDialog {
     width: min(400px, calc(100% - 24px));
   }
