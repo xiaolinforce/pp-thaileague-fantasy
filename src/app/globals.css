@@ -5919,31 +5919,22 @@ button.vacant-squad-slot {
 }
 
 .fixture-score-display {
-  position: relative;
-  display: inline-block;
-}
-
-.fixture-score-value {
-  display: block;
+  display: inline-flex;
+  max-width: 100%;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
 }
 
 .fixture-score-badge {
-  position: absolute;
-  bottom: calc(100% + 2px);
-  left: 50%;
-  transform: translateX(-50%);
+  max-width: 100%;
   padding: 1px 5px;
   border-radius: 999px;
-  background: var(--orange-deep);
+  background: var(--orange);
   color: #fff;
   font-size: 10px;
   line-height: 1.3;
-  white-space: nowrap;
-}
-
-.fixture-score-display .fixture-score-badge--minute {
-  background: var(--orange);
-  font-size: 10px;
+  overflow-wrap: anywhere;
 }
 
 @media (prefers-reduced-motion: no-preference) {

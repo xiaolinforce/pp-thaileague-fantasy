@@ -33,7 +33,7 @@ export function LiveScoreDisplay({
         </span>
       ) : (
         <span className="fixture-score-display">
-          <small
+          <span
             className={
               showMinute
                 ? "fixture-score-badge fixture-score-badge--minute"
@@ -48,8 +48,8 @@ export function LiveScoreDisplay({
             ) : (
               phaseLabels[phase][language]
             )}
-          </small>
-          <span className="fixture-score-value">
+          </span>
+          <span>
             {score.home}–{score.away}
           </span>
         </span>
