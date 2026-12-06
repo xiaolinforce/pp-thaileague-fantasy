@@ -1,4 +1,5 @@
 "use client";
+import type { LiveProvider } from "@/lib/live-scores/sources";
 
 import { CalendarDays } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -55,7 +56,13 @@ function getFixtureState(
   };
 }
 
-export function FixturesBrowser({ data }: { data: FixturesPageData }) {
+export function FixturesBrowser({
+  data,
+  enabled,
+}: {
+  data: FixturesPageData;
+  enabled: LiveProvider[];
+}) {
   const { language } = useLanguage();
   const [week, setWeek] = useState(() =>
     data.currentGameweek !== null &&
@@ -84,7 +91,7 @@ export function FixturesBrowser({ data }: { data: FixturesPageData }) {
       })),
     [weekFixtures, data.organizerTournamentId],
   );
-  const scores = useLiveScores(scoreFixtures, "/fixtures");
+  const scores = useLiveScores(scoreFixtures, "/fixtures", enabled);
   const fixturesByDate = weekFixtures.reduce<Map<string, typeof weekFixtures>>(
     (groups, fixture) => {
       const label = formatMatchDate(fixture.kickoffAt, language);

@@ -6,32 +6,27 @@ import {
   isLiveCandidate,
   LIVE_MATCH_WINDOW_MS,
   LIVE_SCORE_TTL_MS,
-  resolveLiveScore,
   type LiveScore,
-  type ScoreObservation,
 } from "./model";
-import {
-  readSportScore,
-  readThscore,
-  type ProviderDiagnostic,
-  type ProviderFixture,
-} from "./providers";
-
-const POLL_INTERVAL_MS = 30_000;
-const REQUEST_TIMEOUT_MS = 12_000;
+import type { ProviderFixture } from "./providers";
+import { createScorePoll, POLL_INTERVAL_MS } from "./poll";
+import type { LiveProvider } from "./sources";
 const MAX_TIMER_MS = 2_147_483_647;
 const emptyScores: ReadonlyMap<string, LiveScore> = new Map();
 
 export function useLiveScores(
   fixtures: readonly ProviderFixture[],
   page: LiveScorePage,
+  enabled: readonly LiveProvider[],
 ) {
   const [result, setResult] = useState<{
     fixtures: readonly ProviderFixture[];
+    enabled: readonly LiveProvider[];
     scores: ReadonlyMap<string, LiveScore>;
   } | null>(null);
 
   useEffect(() => {
+    if (!enabled.length) return;
     let scores = new Map<string, LiveScore>();
     let lastConfirmed = new Map<string, LiveScore>();
     let timer: ReturnType<typeof setTimeout>;
@@ -45,15 +40,7 @@ export function useLiveScores(
       const started = Date.now();
       const controller = new AbortController();
       active = controller;
-      const signal = AbortSignal.any([
-        controller.signal,
-        AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-      ]);
-      // Reserve four seconds of the round for the shared fallback.
-      const primarySignal = AbortSignal.any([
-        signal,
-        AbortSignal.timeout(8_000),
-      ]);
+      const readScore = createScorePoll(enabled, controller.signal, started);
       const candidates = fixtures.filter((fixture) =>
         isLiveCandidate(fixture, started),
       );
@@ -67,60 +54,8 @@ export function useLiveScores(
             history.set(fixture.id, previous);
             return null;
           }
-          const sportScore: ProviderDiagnostic[] = [];
-          const providers: {
-            sportscore: ProviderDiagnostic[];
-            thscore?: ProviderDiagnostic[];
-          } = { sportscore: sportScore };
-          const observations: ScoreObservation[] = [];
-          let score: LiveScore | null = null;
-          try {
-            const primary = await readSportScore(
-              fixture,
-              primarySignal,
-              sportScore,
-            );
-            if (primary) observations.push(primary);
-            score = resolveLiveScore(
-              fixture,
-              observations,
-              Date.now(),
-              previous,
-            );
-          } catch {
-            sportScore.push({ stage: "provider", reason: "unexpected-error" });
-          }
-          // A cached response may expire before the next scheduled poll.
-          const expiresBeforeNextPoll =
-            score &&
-            score.phase !== "finished" &&
-            score.observedAt + LIVE_SCORE_TTL_MS <= started + POLL_INTERVAL_MS;
-          if (
-            (!score || score === previous || expiresBeforeNextPoll) &&
-            !signal.aborted
-          ) {
-            const fallback: ProviderDiagnostic[] = [];
-            try {
-              const backup = await readThscore(fixture, signal, fallback);
-              if (backup) {
-                observations.push(backup);
-                score =
-                  resolveLiveScore(
-                    fixture,
-                    [backup],
-                    Date.now(),
-                    score ?? previous,
-                  ) ?? score;
-              }
-            } catch {
-              fallback.push({ stage: "provider", reason: "unexpected-error" });
-            }
-            if (
-              fallback.length ||
-              observations.some((o) => o.source === "thscore")
-            )
-              providers.thscore = fallback;
-          }
+          const attempt = await readScore(fixture, previous);
+          const { score } = attempt;
           if (score) {
             next.set(fixture.id, score);
             history.set(fixture.id, score);
@@ -131,7 +66,7 @@ export function useLiveScores(
             // After a failed round, compare the next report with the last accepted score.
             history.set(fixture.id, previous);
           }
-          return { fixture, observations, providers };
+          return attempt;
         }),
       );
       if (disposed || controller.signal.aborted) return;
@@ -150,7 +85,8 @@ export function useLiveScores(
           });
         }
       }
-      if (next.size || scores.size) setResult({ fixtures, scores: next });
+      if (next.size || scores.size)
+        setResult({ fixtures, enabled, scores: next });
       scores = next;
       lastConfirmed = history;
       displayCleared = false;
@@ -203,7 +139,9 @@ export function useLiveScores(
       window.removeEventListener("online", restart);
       window.removeEventListener("offline", restart);
     };
-  }, [fixtures, page]);
+  }, [fixtures, page, enabled]);
 
-  return result?.fixtures === fixtures ? result.scores : emptyScores;
+  return result?.fixtures === fixtures && result.enabled === enabled
+    ? result.scores
+    : emptyScores;
 }

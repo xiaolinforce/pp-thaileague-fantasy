@@ -1,3 +1,9 @@
+import {
+  liveProviders,
+  providerNames,
+  providerSites,
+} from "@/lib/live-scores/sources";
+import { Fragment } from "react";
 import type { AppLanguage, LocalizedText } from "@/lib/competition-types";
 import type { LiveScore } from "@/lib/live-scores/model";
 
@@ -82,19 +88,16 @@ export function LiveScoreSource({
   return (
     <p className="fixture-score-source">
       {language === "th" ? "ข้อมูลสกอร์สดจาก " : "Live scores from "}
-      {sources.has("sportscore") && (
-        <a
-          href="https://sportscore.com/"
-          rel="dofollow"
-          title="Sports data by SportScore"
-        >
-          SportScore
-        </a>
-      )}
-      {sources.has("sportscore") && sources.has("thscore") && " · "}
-      {sources.has("thscore") && (
-        <a href="https://www.thscore99.com/">Thscore</a>
-      )}
+      {liveProviders
+        .filter((key) => sources.has(key))
+        .map((key, index) => (
+          <Fragment key={key}>
+            {index > 0 && " · "}
+            <a href={providerSites[key]} rel="dofollow">
+              {providerNames[key]}
+            </a>
+          </Fragment>
+        ))}
     </p>
   );
 }

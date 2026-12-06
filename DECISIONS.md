@@ -1,5 +1,13 @@
 # Decision log
 
+## 2026-12-06 — Control browser score providers from the admin workspace
+
+Both calendars use a single ordered allowlist saved by an authenticated
+administrator. The default pair is SportScore and Thscore. Four optional
+readers are disabled until the admin confirms rights for the newly selected
+sources. Load the enabled list with the schedule so polling stays entirely
+in the browser. An explicitly empty list disables all external score reads.
+
 ## 2026-12-06 — Use Thscore as a fallback for live league matches
 
 SportScore is the first source for both calendars. During seven live league

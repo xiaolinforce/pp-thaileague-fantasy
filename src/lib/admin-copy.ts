@@ -82,6 +82,24 @@ export const statusLabels: Record<string, string> = {
 };
 
 export const adminTranslations: Record<string, string> = {
+  แหล่งสกอร์สด: "Live score sources",
+  "หน้าโปรแกรมไทยลีกและโปรแกรมบอลไทยจะลองใช้แหล่งที่เปิดไว้จากบนลงล่าง การตั้งค่ามีผลเมื่อโหลดหน้าโปรแกรมใหม่":
+    "Both fixture calendars try enabled sources from top to bottom. Changes take effect when the calendars reload.",
+  แหล่งข้อมูลเพิ่มเติม: "Additional sources",
+  "แหล่งเหล่านี้ปิดไว้โดยค่าเริ่มต้น เปิดใช้ได้เมื่อเว็บไซต์มีสิทธิ์นำข้อมูลมาแสดง":
+    "These sources are off by default. Enable them only if this site has permission to display their data.",
+  ยืนยันว่าเว็บไซต์มีสิทธิ์แสดงข้อมูลจากทุกแหล่งที่เปิดเพิ่ม:
+    "I confirm this site has permission to display data from all newly enabled sources.",
+  "เมื่อปิดทุกแหล่ง หน้าโปรแกรมจะแสดงเฉพาะเวลาแข่งและผลที่เผยแพร่แล้ว":
+    "With all sources off, the calendars show only kickoffs and published results.",
+  "มีผู้แก้ไขการตั้งค่านี้แล้ว โหลดหน้าใหม่เพื่อตรวจสอบค่าล่าสุดก่อนบันทึก":
+    "Someone else changed these settings. Reload the page to review the latest values before saving.",
+  "ตรวจสอบแหล่งที่เลือกและการยืนยันสิทธิ์ แล้วลองบันทึกอีกครั้ง":
+    "Check the selected sources and permissions, then try saving again.",
+  "บันทึกแหล่งสกอร์สดไม่สำเร็จ กรุณาลองอีกครั้ง":
+    "Could not save live score sources. Please try again.",
+  บันทึกแหล่งสกอร์สดแล้ว: "Live score sources saved.",
+  "กำลังบันทึกแหล่งสกอร์สด…": "Saving live score sources…",
   จัดการโปรแกรมบอลไทย: "Manage Thai football fixtures",
   "เพิ่มแมตช์ แก้ไขกำหนดการ และบันทึกผลการแข่งขัน":
     "Add matches, edit fixtures, and record results.",

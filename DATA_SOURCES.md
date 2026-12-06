@@ -5,7 +5,7 @@
 The browser overlays provisional scores on scheduled fixtures in the selected
 Gameweek or month. Kickoff opens the lookup window. A provider must identify
 the exact match and supply evidence of play before a live score appears. The
-page checks SportScore every 30 seconds while visible. A
+page checks the enabled sources every 30 seconds while visible. A
 paused match clock or an unchanged score can span several checks.
 
 - [SportScore](https://sportscore.com/developers/) publishes a credential-free
@@ -16,13 +16,26 @@ paused match clock or an unchanged score can span several checks.
   calendar.
 - [Thscore](https://th.thscore.today/gf/data/bf_th_nt.js) supplies a shared
   fallback when SportScore fails, lacks an acceptable update, or its live
-  report will expire by the next 30-second check. The primary
-  request has eight seconds within a twelve-second poll budget. Read the
+  report will expire by the next 30-second check. With the default pair,
+  SportScore has eight seconds within a twelve-second poll budget. Read the
   snapshot as text only. Match the file's league index to competition 700
   (Thai League 1) or 1048 (Thai League 2), both Thai club names and exact UTC
   kickoff. The file timestamp uses UTC+8. Estimate running minutes from the
   period start in UTC. Unknown phases and ambiguous matches are discarded.
   Review [Thscore's terms](https://www.thscore99.com/policy) before commercial use.
+
+Admins manage the six sources in the order listed here at
+`/admin/fantasy/live-scores`. The first two start enabled. The remaining four
+require rights confirmation when added. Changes apply on the next calendar
+load. An empty selection disables polling. Each additional source shares the
+same twelve-second deadline. The browser reads only text and JSON. These
+optional readers use retrieval time because publication time is unavailable.
+Verify the current format and coverage with licensed access before rollout.
+
+1. [365Scores](https://www.365scores.com/pages/terms) lists T1 games under competition 475.
+2. [Flashscore Mobile](https://www.flashscore.com/terms-of-use/) lists T1 and T2. Check the individual match kickoff in Europe/Prague time.
+3. [FotMob](https://www.fotmob.com/leagues/8984/overview/thai-league) embeds T1 scores in the league page.
+4. [SoccerVista](https://www.soccervista.com/terms/) links T1 matches through structured event data. The match header and kickoff must agree.
 
 The sources can disagree during a goal review. Track match progress and
 the source of corrections, and render shootout goals separately. If usable
@@ -35,7 +48,8 @@ disagreement can retain the last confirmed display if its evidence is less
 than two minutes old.
 A confirmed full-time overlay stays available through the remaining window.
 On reload a single verified final published after kickoff can be older than
-two minutes when there is no newer evidence. The browser uses credential-free requests and stops contacting that
+two minutes when there is no newer evidence. The browser uses credential-free
+requests and stops contacting that
 match once it accepts full time.
 
 ## News

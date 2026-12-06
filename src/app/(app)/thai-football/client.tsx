@@ -1,4 +1,5 @@
 "use client";
+import type { LiveProvider } from "@/lib/live-scores/sources";
 
 import {
   CalendarDays,
@@ -556,9 +557,11 @@ function MatchRow({
 function MonthMatches({
   matches,
   pending,
+  enabled,
 }: {
   matches: ThaiFootballMatch[];
   pending: boolean;
+  enabled: LiveProvider[];
 }) {
   const { language } = useLanguage();
   const listId = useId();
@@ -599,7 +602,7 @@ function MonthMatches({
           })),
     [visibleMatches, pending],
   );
-  const scores = useLiveScores(scoreFixtures, "/thai-football");
+  const scores = useLiveScores(scoreFixtures, "/thai-football", enabled);
   const matchesByDate = new Map<string, ThaiFootballMatch[]>();
   for (const match of visibleMatches) {
     const day = matchesByDate.get(match.matchDate);
@@ -699,10 +702,12 @@ export default function ThaiFootballCalendar({
   month,
   matches,
   years,
+  enabled,
 }: {
   month: string;
   matches: ThaiFootballMatch[];
   years: number[];
+  enabled: LiveProvider[];
 }) {
   const { language } = useLanguage();
   const router = useRouter();
@@ -726,7 +731,12 @@ export default function ThaiFootballCalendar({
           pending={pending}
           onChange={changeMonth}
         />
-        <MonthMatches key={month} matches={matches} pending={pending} />
+        <MonthMatches
+          key={month}
+          matches={matches}
+          pending={pending}
+          enabled={enabled}
+        />
       </main>
     </AppShell>
   );

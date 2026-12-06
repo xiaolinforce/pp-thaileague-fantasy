@@ -36,6 +36,7 @@ export type ProviderDiagnostic = ProviderFailure & {
 
 type ProviderRead = {
   data?: unknown;
+  text?: string;
   snapshot?: ReturnType<typeof parseThscore>;
   failure?: ProviderFailure;
   stopDiscovery?: boolean;
@@ -82,7 +83,7 @@ const tournamentNames: Record<string, string> = {
   "231": "thai-league-cup",
 };
 
-function record(value: unknown): value is Record<string, unknown> {
+export function record(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
@@ -97,13 +98,13 @@ function slug(value: unknown) {
     : "";
 }
 
-function teamSlug(value: unknown) {
+export function teamSlug(value: unknown) {
   if (typeof value !== "string" || /[\u0e00-\u0e7f]/.test(value)) return "";
   const name = slug(value);
   return teamAliases.get(name) ?? name;
 }
 
-function count(value: unknown) {
+export function count(value: unknown) {
   const n =
     typeof value === "string" && /^\d+$/.test(value) ? Number(value) : value;
   return typeof n === "number" && Number.isSafeInteger(n) && n >= 0
@@ -170,6 +171,8 @@ async function fetchData(url: URL, signal: AbortSignal): Promise<ProviderRead> {
   try {
     if (url.href === thscore)
       return { snapshot: parseThscore(await response.text()) };
+    if (url.origin !== "https://sportscore.com")
+      return { text: await response.text() };
     return { data: await response.json() };
   } catch {
     return requestFailure(signal, "invalid-json");
@@ -195,6 +198,15 @@ async function readData(
   return result;
 }
 
+export async function readText(
+  url: URL,
+  signal: AbortSignal,
+  diagnostics?: ProviderDiagnostic[],
+) {
+  const result = await readData(url, signal, "match", diagnostics);
+  return result.text ?? null;
+}
+
 function sportScoreUrl(resource: "team" | "match", key: string) {
   const url = new URL(resource + "/", sportScore);
   url.searchParams.set("sport", "football");
@@ -216,7 +228,7 @@ const competitionAliases: Record<string, string> = {
   "asean-club-championship": "asean-club-championship-shopee-cup",
 };
 
-function competitionSlug(fixture: ProviderFixture) {
+export function competitionSlug(fixture: ProviderFixture) {
   const name = slug(fixture.competition)
     .replace(/(?:^20\d{2}(?:-\d{2,4})?-|-20\d{2}(?:-\d{2,4})?$)/g, "")
     .replace(/^\d+(?:st|nd|rd|th)-(?=king-s-cup$)/, "");

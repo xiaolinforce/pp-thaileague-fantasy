@@ -110,24 +110,25 @@ not create a campaign or require the bulk-send gate.
 
 ## Route model
 
-| Route                      | Rendering and data                                                                                  |
-| -------------------------- | --------------------------------------------------------------------------------------------------- |
-| `/`                        | Dynamic Email OTP, Google, and Guest onboarding; validated internal return targets survive sign-in. |
-| `/upgrade`                 | Authenticated Guest upgrade through Email OTP or Google, preserving a validated return target.      |
-| `/team`                    | Server-loads data, then hands lineup and transfer management to Client Components.                  |
-| `/points`                  | Server-renders the selected Gameweek score and its breakdown.                                       |
-| `/leagues`                 | Server-loads summaries, opens Overall standings, and links each Private League to its detail route. |
-| `/leagues/[id]`            | Authorizes membership, then renders paginated standings, invite details, and role controls.         |
-| `/fixtures`                | Server-loads a fixture-only read model, then delegates interactive browsing to a Client Component.  |
-| `/standings`               | Loads the published catalog and selected tables, defaulting to the featured season.                 |
-| `/profile`                 | Authenticated account/team identity, member naming, and Guest upgrade.                              |
-| `/settings`                | Authenticated language preference; member value persists on the manager row.                        |
-| `/rules`                   | Public long-form rules built from shared executable rule and scoring constants.                     |
-| `/help`                    | Public support destinations and legal links; no account data is required.                           |
-| `/admin/fantasy`           | Role-protected controls for stats, classification, locking, and finalization.                       |
-| `/admin/fantasy/reminders` | Role-protected masked preview, recipient snapshot, and manual guarded batches.                      |
-| `/admin/fantasy/standings` | Role-protected competition catalog, season publication, and manual table updates.                   |
-| `/email/unsubscribe`       | Public signed-link confirmation for opting out of reminder emails.                                  |
+| Route                        | Rendering and data                                                                                  |
+| ---------------------------- | --------------------------------------------------------------------------------------------------- |
+| `/`                          | Dynamic Email OTP, Google, and Guest onboarding; validated internal return targets survive sign-in. |
+| `/upgrade`                   | Authenticated Guest upgrade through Email OTP or Google, preserving a validated return target.      |
+| `/team`                      | Server-loads data, then hands lineup and transfer management to Client Components.                  |
+| `/points`                    | Server-renders the selected Gameweek score and its breakdown.                                       |
+| `/leagues`                   | Server-loads summaries, opens Overall standings, and links each Private League to its detail route. |
+| `/leagues/[id]`              | Authorizes membership, then renders paginated standings, invite details, and role controls.         |
+| `/fixtures`                  | Server-loads a fixture-only read model, then delegates interactive browsing to a Client Component.  |
+| `/standings`                 | Loads the published catalog and selected tables, defaulting to the featured season.                 |
+| `/profile`                   | Authenticated account/team identity, member naming, and Guest upgrade.                              |
+| `/settings`                  | Authenticated language preference; member value persists on the manager row.                        |
+| `/rules`                     | Public long-form rules built from shared executable rule and scoring constants.                     |
+| `/help`                      | Public support destinations and legal links; no account data is required.                           |
+| `/admin/fantasy`             | Role-protected controls for stats, classification, locking, and finalization.                       |
+| `/admin/fantasy/live-scores` | Role-protected shared source settings with revision checks and an audit trail.                      |
+| `/admin/fantasy/reminders`   | Role-protected masked preview, recipient snapshot, and manual guarded batches.                      |
+| `/admin/fantasy/standings`   | Role-protected competition catalog, season publication, and manual table updates.                   |
+| `/email/unsubscribe`         | Public signed-link confirmation for opting out of reminder emails.                                  |
 
 The `(app)` root layout resolves identity, language and navigation for game and
 document routes, and provides Mitr, shared tooltips and toast feedback. Team,
@@ -470,8 +471,10 @@ boundaries and recovery procedures.
 
 - Keep database access and source imports server-only. On `/fixtures` and
   `/thai-football`, the browser can also read public match scores directly
-  from SportScore, with one shared Thscore snapshot per poll when a Thai
-  League 1 or 2 match lacks a usable update. The visible calendar starts a shared poll
+  from enabled providers in the order documented in DATA_SOURCES.md. Each
+  calendar reads the shared live_score_settings row during page load. The
+  browser tries providers sequentially per match and shares identical URLs
+  across matches. The visible calendar starts a shared poll
   when a fixture reaches kickoff and pauses when the tab is hidden. These
   temporary results exist in client memory. The browser sends bounded live-score
   failure diagnostics to Sentry Logs. The database owns published results,

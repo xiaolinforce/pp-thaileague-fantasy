@@ -12,6 +12,7 @@ import {
   LogOut,
   Menu,
   Newspaper,
+  Radio,
   Settings,
   Shirt,
   Trophy,
@@ -170,6 +171,11 @@ const adminNavigation = [
     label: "จัดการโปรแกรมบอลไทย",
     href: "/admin/fantasy/thai-football",
     icon: CalendarRange,
+  },
+  {
+    label: "แหล่งสกอร์สด",
+    href: "/admin/fantasy/live-scores",
+    icon: Radio,
   },
   {
     label: "จัดการตารางคะแนน",

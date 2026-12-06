@@ -7,11 +7,13 @@ import {
   type ScoreObservation,
 } from "./model";
 import type { ProviderDiagnostic, ProviderFixture } from "./providers";
+import {
+  liveProviders as providers,
+  type LiveProvider as Provider,
+} from "./sources";
 
 export type LiveScorePage = "/fixtures" | "/thai-football";
 
-const providers = ["sportscore", "thscore"] as const;
-type Provider = (typeof providers)[number];
 type ProviderResults = Partial<Record<Provider, ProviderDiagnostic[]>>;
 type Poll = {
   fixture: ProviderFixture;

@@ -78,6 +78,7 @@ and import match statistics and Fantasy points.
 | `/privacy`                     | Public bilingual privacy policy and data-rights contact.                                    |
 | `/terms`                       | Public bilingual service and fair-play terms.                                               |
 | `/admin/fantasy`               | Admin overview with season-team counts and pending operations.                              |
+| `/admin/fantasy/live-scores`   | Enable live score providers for both calendars in fallback order.                           |
 | `/admin/fantasy/participants`  | Team directory, read-only details at `/[id]`, and Gameweek player points at `/[id]/points`. |
 | `/admin/fantasy/gameweeks`     | Gameweek status, locking, and finalization.                                                 |
 | `/admin/fantasy/reminders`     | Admin-only recipient preview, frozen campaign, and guarded manual batches.                  |

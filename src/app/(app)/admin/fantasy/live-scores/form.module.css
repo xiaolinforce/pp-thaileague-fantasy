@@ -1,0 +1,50 @@
+.settings {
+  max-width: 760px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 16px;
+  min-height: 56px;
+  padding: 8px 4px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.row + .row {
+  border-top: 1px solid var(--line);
+}
+
+.settings .additional {
+  border-block: 1px solid var(--line);
+  padding-top: 20px;
+  margin-bottom: 20px;
+}
+
+.settings .additional h2 {
+  margin-bottom: 4px;
+}
+
+.additional p,
+.settings > p {
+  margin: 0 0 12px;
+}
+
+.confirm {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  min-height: 44px;
+  margin-bottom: 12px;
+  cursor: pointer;
+}
+
+.confirm input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 3px;
+  accent-color: var(--orange-deep);
+}
