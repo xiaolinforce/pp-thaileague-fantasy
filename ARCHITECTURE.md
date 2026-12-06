@@ -475,8 +475,10 @@ boundaries and recovery procedures.
   calendar reads the shared live_score_settings row during page load. The
   browser tries providers sequentially per match and shares identical URLs
   across matches. The visible calendar starts a shared poll
-  when a fixture reaches kickoff and pauses when the tab is hidden. These
-  temporary results exist in client memory. The browser sends bounded live-score
+  when a fixture reaches kickoff and pauses when the tab is hidden. Running
+  scores exist in client memory. Accepted full-time scores can also be
+  restored from bounded browser storage while a published result is pending.
+  The browser sends bounded live-score
   failure diagnostics to Sentry Logs. The database owns published results,
   match details and every Fantasy calculation.
 - Use the shared Drizzle client; do not create route-local clients.

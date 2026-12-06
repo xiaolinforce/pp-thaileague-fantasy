@@ -3,11 +3,11 @@
 import { useEffect, useState } from "react";
 import { createLiveScoreDiagnostics, type LiveScorePage } from "./diagnostics";
 import {
-  isLiveCandidate,
-  LIVE_MATCH_WINDOW_MS,
-  LIVE_SCORE_TTL_MS,
-  type LiveScore,
-} from "./model";
+  FINAL_SCORE_RETENTION_MS,
+  rememberFinalScores,
+  restoreFinalScores,
+} from "./final-scores";
+import { isLiveCandidate, LIVE_SCORE_TTL_MS, type LiveScore } from "./model";
 import type { ProviderFixture } from "./providers";
 import { createScorePoll, POLL_INTERVAL_MS } from "./poll";
 import type { LiveProvider } from "./sources";
@@ -28,12 +28,25 @@ export function useLiveScores(
   useEffect(() => {
     if (!enabled.length) return;
     let scores = new Map<string, LiveScore>();
-    let lastConfirmed = new Map<string, LiveScore>();
+    let lastConfirmed = restoreFinalScores(fixtures, enabled, Date.now());
     let timer: ReturnType<typeof setTimeout>;
     let active: AbortController | undefined;
     let disposed = false;
     let displayCleared = false;
     const diagnostics = createLiveScoreDiagnostics(page);
+
+    function retainedFinals(now: number) {
+      const finals = new Map<string, LiveScore>();
+      for (const fixture of fixtures) {
+        const score = lastConfirmed.get(fixture.id);
+        if (
+          score?.phase === "finished" &&
+          isLiveCandidate(fixture, now, FINAL_SCORE_RETENTION_MS)
+        )
+          finals.set(fixture.id, score);
+      }
+      return finals;
+    }
 
     async function poll() {
       if (disposed || document.hidden || !navigator.onLine) return;
@@ -41,24 +54,21 @@ export function useLiveScores(
       const controller = new AbortController();
       active = controller;
       const readScore = createScorePoll(enabled, controller.signal, started);
-      const candidates = fixtures.filter((fixture) =>
-        isLiveCandidate(fixture, started),
+      const next = retainedFinals(started);
+      const candidates = fixtures.filter(
+        (fixture) => !next.has(fixture.id) && isLiveCandidate(fixture, started),
       );
-      const next = new Map<string, LiveScore>();
-      const history = new Map<string, LiveScore>();
+      const history = new Map(next);
+      const newFinals: LiveScore[] = [];
       const attempts = await Promise.all(
         candidates.map(async (fixture) => {
           const previous = lastConfirmed.get(fixture.id);
-          if (previous?.phase === "finished") {
-            next.set(fixture.id, previous);
-            history.set(fixture.id, previous);
-            return null;
-          }
           const attempt = await readScore(fixture, previous);
           const { score } = attempt;
           if (score) {
             next.set(fixture.id, score);
             history.set(fixture.id, score);
+            if (score.phase === "finished") newFinals.push(score);
           } else if (
             previous &&
             Date.now() - previous.observedAt < LIVE_SCORE_TTL_MS
@@ -70,10 +80,10 @@ export function useLiveScores(
         }),
       );
       if (disposed || controller.signal.aborted) return;
+      rememberFinalScores(newFinals, Date.now());
       if (!document.hidden && navigator.onLine) {
         const finishedAt = Date.now();
         for (const attempt of attempts) {
-          if (!attempt) continue;
           diagnostics.record({
             ...attempt,
             score: next.get(attempt.fixture.id),
@@ -96,14 +106,15 @@ export function useLiveScores(
       for (const fixture of fixtures) {
         if (!fixture.kickoffAt) continue;
         const kickoff = Date.parse(fixture.kickoffAt);
-        if (kickoff > now && isLiveCandidate(fixture, kickoff)) {
+        if (scores.get(fixture.id)?.phase === "finished") {
+          nextCheck = Math.min(
+            nextCheck,
+            kickoff + FINAL_SCORE_RETENTION_MS + 1,
+          );
+        } else if (kickoff > now && isLiveCandidate(fixture, kickoff)) {
           nextCheck = Math.min(nextCheck, kickoff);
         } else if (isLiveCandidate(fixture, now)) {
-          const wake =
-            scores.get(fixture.id)?.phase === "finished"
-              ? kickoff + LIVE_MATCH_WINDOW_MS + 1
-              : started + POLL_INTERVAL_MS;
-          nextCheck = Math.min(nextCheck, wake);
+          nextCheck = Math.min(nextCheck, started + POLL_INTERVAL_MS);
         } else if (next.has(fixture.id)) {
           nextCheck = now;
         }
@@ -119,15 +130,15 @@ export function useLiveScores(
     function restart() {
       clearTimeout(timer);
       active?.abort();
-      // Hide potentially expired scores until the foreground tab checks again.
-      if (scores.size) {
-        displayCleared = true;
-        setResult(null);
-      }
+      // Clear running scores while the tab rechecks. Keep accepted full times.
+      const finals = retainedFinals(Date.now());
+      if (scores.size || finals.size)
+        setResult({ fixtures, enabled, scores: finals });
+      displayCleared = true;
       diagnostics.resetMisses();
       void poll();
     }
-    void poll();
+    restart();
     document.addEventListener("visibilitychange", restart);
     window.addEventListener("online", restart);
     window.addEventListener("offline", restart);

@@ -46,11 +46,14 @@ reviewed workflows.
 The polling window ends four hours after kickoff. On each check, an unresolved
 disagreement can retain the last confirmed display if its evidence is less
 than two minutes old.
-A confirmed full-time overlay stays available through the remaining window.
-On reload a single verified final published after kickoff can be older than
-two minutes when there is no newer evidence. The browser uses credential-free
-requests and stops contacting that
-match once it accepts full time.
+The browser uses credential-free requests and stops contacting a match once
+it accepts full time. It keeps that verified final in local storage for
+display on the same browser and site for up to 48 hours after kickoff while
+the fixture is awaiting a published result. Rescheduling the match or
+disabling the source also prevents reuse. Running scores are never stored.
+For browsers that have not seen a final, the four-hour lookup window still
+applies. A single verified final published after kickoff can be older than
+two minutes when there is no newer evidence.
 
 ## News
 

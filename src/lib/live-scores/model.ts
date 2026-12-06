@@ -41,12 +41,16 @@ export function fixtureKey(fixture: LiveFixture) {
   return JSON.stringify([fixture.id, fixture.kickoffAt]);
 }
 
-export function isLiveCandidate(fixture: LiveFixture, now: number) {
+export function isLiveCandidate(
+  fixture: LiveFixture,
+  now: number,
+  windowMs = LIVE_MATCH_WINDOW_MS,
+) {
   if (!fixture.kickoffAt || !["scheduled", "live"].includes(fixture.status)) {
     return false;
   }
   const elapsed = now - Date.parse(fixture.kickoffAt);
-  return elapsed >= 0 && elapsed <= LIVE_MATCH_WINDOW_MS;
+  return elapsed >= 0 && elapsed <= windowMs;
 }
 
 const phaseOrder: Record<LivePhase, number> = {
