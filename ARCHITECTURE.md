@@ -51,11 +51,29 @@ create synthetic manager identities.
 
 ## Main boundaries
 
-`src/proxy.ts` matches only Home (`/`). Home has no native multipart forms;
+`src/proxy.ts` matches Home, retired paths and page requests on the two
+redirect hosts. Home has no native multipart forms and
 its JavaScript Server Action calls carry `Next-Action`. Multipart POSTs without
 that header return a non-cacheable 400 before Next decodes unsupported action
 references. Other routes and fetch actions retain normal framework handling.
 This is a request-shape guard, not authentication or an action-ID allowlist.
+
+In Production with `NEXT_PUBLIC_SITE_URL=https://ppthaileague.com`, GET and
+HEAD requests to `fantasy.ppfootball.net` and `www.ppthaileague.com` redirect
+permanently to the apex with the original query and current path. APIs,
+framework assets and mutations stay on the requested host, including old
+one-click unsubscribe POSTs. All three hosts must reach the same deployment.
+
+On legacy HTML navigation a session cookie triggers a private, uncached
+handoff via `/api/guest-migration/start`. Home also offers this link to
+visitors who arrive directly. Only a live anonymous member session can be
+transferred to an empty destination session. Two short-lived host-only
+cookies bind the challenge to the browser. The old host checks the signed
+state against its session before recording a two-minute, single-use grant
+in `auth_verifications`. The new host consumes it by atomic deletion,
+rechecks the anonymous role and expiry and signs the same session token.
+No team rows are copied. Members sign in again and analytics consent remains
+local to each origin.
 
 | Area                  | Location                             | Responsibility                                                                                   |
 | --------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------ |

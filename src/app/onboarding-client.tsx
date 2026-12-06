@@ -25,6 +25,7 @@ const onboardingCopy = {
   th: {
     hero: "จัดทีมของคุณ",
     guest: "ทดลองเล่นแบบไม่สมัครสมาชิก",
+    recoverGuest: "ย้ายทีม Guest จากเว็บเก่าโดยใช้เบราว์เซอร์เดิม",
     google: "ดำเนินการต่อด้วย Google",
     email: "ดำเนินการต่อด้วยอีเมล",
     emailHeading: "เข้าสู่ระบบด้วยอีเมล",
@@ -35,6 +36,7 @@ const onboardingCopy = {
   en: {
     hero: "Build your squad",
     guest: "Play as Guest",
+    recoverGuest: "Transfer your Guest team using your original browser",
     google: "Continue with Google",
     email: "Continue with email",
     emailHeading: "Sign in with email",
@@ -113,6 +115,7 @@ function errorMessage(error: unknown) {
 export default function OnboardingClient({
   emailEnabled,
   emailAvailable = true,
+  guestRecoveryHref,
   googleEnabled,
   turnstileSiteKey,
   mode = "onboarding",
@@ -120,6 +123,7 @@ export default function OnboardingClient({
 }: {
   emailEnabled: boolean;
   emailAvailable?: boolean;
+  guestRecoveryHref?: string;
   googleEnabled: boolean;
   turnstileSiteKey: string | null;
   mode?: "onboarding" | "embedded" | "upgrade";
@@ -590,6 +594,17 @@ export default function OnboardingClient({
           >
             {authView === "choices" ? (
               <div className="auth-choice-stack">
+                {guestRecoveryHref && (
+                  <a
+                    className="flex min-h-11 items-center justify-center text-center text-sm text-balance underline"
+                    href={busy ? undefined : guestRecoveryHref}
+                    aria-disabled={busy}
+                    rel="nofollow noreferrer"
+                    data-localize="off"
+                  >
+                    {copy.recoverGuest}
+                  </a>
+                )}
                 <button
                   type="button"
                   className="auth-button guest-button"

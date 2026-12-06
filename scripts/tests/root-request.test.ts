@@ -1,7 +1,117 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 import { NextRequest } from "next/server";
-import { proxy } from "../../src/proxy";
+import { config, proxy } from "../../src/proxy";
+
+const old = "https://fantasy.ppfootball.net";
+const current = "https://ppthaileague.com";
+const www = "https://www.ppthaileague.com";
+const session = {
+  accept: "text/html,application/xhtml+xml",
+  cookie: "__Secure-pp-thaileague-fantasy.session_token=example",
+};
+
+test("Proxy scopes extra traffic to the two migrating hosts, excluding APIs and Next assets", () => {
+  const matches = (url: string) =>
+    unstable_doesMiddlewareMatch({ config, url });
+  for (const host of [old, www]) {
+    assert.ok(matches(host + "/news/article"));
+    assert.ok(matches(host + "/sitemap.xml"));
+    assert.ok(!matches(host + "/api/guest-migration/start"));
+    assert.ok(!matches(host + "/_next/static/chunk.js"));
+  }
+  assert.ok(!matches(current + "/team"));
+  assert.ok(!matches(old + ".example.org/team"));
+  assert.ok(matches(current + "/"));
+  assert.ok(matches(current + "/match-operations/report"));
+});
+
+test("production domain migration", (t) => {
+  const env = {
+    ...process.env,
+    VERCEL_ENV: "production",
+    NEXT_PUBLIC_SITE_URL: current,
+  };
+  t.mock.property(process, "env", env);
+  for (const host of [old, www]) {
+    for (const [source, target] of [
+      ["/", "/"],
+      ["/how-to-play", "/rules"],
+      ["/thai-league/2026-27/fixtures", "/fixtures"],
+      ["/match-operations/report", "/admin/fantasy/match-operations/report"],
+      [
+        "/news/example?tag=a&tag=b&q=x%20y",
+        "/news/example?tag=a&tag=b&q=x%20y",
+      ],
+      ["//example.org/page", "//example.org/page"],
+    ]) {
+      for (const method of ["GET", "HEAD"]) {
+        const response = proxy(new NextRequest(host + source, { method }));
+        assert.equal(response.status, 301);
+        assert.equal(response.headers.get("location"), current + target);
+        assert.match(response.headers.get("cache-control")!, /no-store/);
+      }
+    }
+  }
+  for (const [method, path] of [
+    ["POST", "/api/email/deadline-unsubscribe?token=example"],
+    ["POST", "/api/webhooks/resend-reminders"],
+    ["GET", "/api/auth/callback/google"],
+    ["GET", "/api/cron/auth-maintenance"],
+    ["GET", "/_next/image"],
+    ["POST", "/team"],
+    ["OPTIONS", "/rules"],
+  ]) {
+    const response = proxy(
+      new NextRequest(old + path, { method, headers: session }),
+    );
+    assert.equal(response.headers.get("x-middleware-next"), "1");
+  }
+  for (const host of [
+    current,
+    "https://preview.vercel.app",
+    old + ".example.org",
+  ]) {
+    const request = new NextRequest(host + "/team", {
+      headers: { "x-forwarded-host": "fantasy.ppfootball.net" },
+    });
+    assert.equal(proxy(request).headers.get("x-middleware-next"), "1");
+  }
+  const path = "/leagues?code=a%2Bb&source=invite";
+  const handoff = proxy(new NextRequest(old + path, { headers: session }));
+  const start = new URL(handoff.headers.get("location")!);
+  assert.equal(handoff.status, 302);
+  assert.equal(
+    start.origin + start.pathname,
+    old + "/api/guest-migration/start",
+  );
+  assert.equal(start.searchParams.get("returnTo"), path);
+  assert.equal(handoff.headers.get("cache-control"), "private, no-store");
+  assert.equal(handoff.headers.get("referrer-policy"), "no-referrer");
+  for (const url of [
+    www + "/team",
+    old + "/email/unsubscribe?token=example",
+    old + "/auth/complete",
+    old + "/logo.png",
+  ]) {
+    assert.equal(proxy(new NextRequest(url, { headers: session })).status, 301);
+  }
+  for (const [environment, url] of [
+    ["preview", current],
+    ["production", old],
+  ]) {
+    env.VERCEL_ENV = environment;
+    env.NEXT_PUBLIC_SITE_URL = url;
+    assert.equal(
+      proxy(new NextRequest(old + "/team")).headers.get("x-middleware-next"),
+      "1",
+    );
+    const retired = proxy(new NextRequest(old + "/how-to-play?q=1"));
+    assert.equal(retired.status, 308);
+    assert.equal(retired.headers.get("location"), old + "/rules?q=1");
+  }
+});
 
 test("rejects unsupported native multipart forms on Home without reading the body", async () => {
   const form = new FormData();
