@@ -75,8 +75,7 @@ function valid(score: ScoreObservation, kickoff: number, now: number) {
         count(score.homePens) &&
         count(score.awayPens))) &&
     score.observedAt >= kickoff &&
-    score.observedAt <= now &&
-    now - score.observedAt < LIVE_SCORE_TTL_MS
+    score.observedAt <= now
   );
 }
 
@@ -234,6 +233,13 @@ export function resolveLiveScore(
   const bySource = new Map<string, ScoreObservation>();
   for (const report of observations) {
     if (!valid(report, kickoff, now)) continue;
+    // A finished match can keep the same publication time after a reload.
+    const cachedFinal =
+      report.phase === "finished" &&
+      !report.scoreOnly &&
+      observations.length === 1 &&
+      (!last || report.observedAt >= last.observedAt);
+    if (!cachedFinal && now - report.observedAt >= LIVE_SCORE_TTL_MS) continue;
     const old = bySource.get(report.source);
     if (!old || report.observedAt > old.observedAt)
       bySource.set(report.source, report);

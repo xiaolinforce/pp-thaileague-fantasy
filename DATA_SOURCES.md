@@ -33,8 +33,9 @@ reviewed workflows.
 The polling window ends four hours after kickoff. On each check, an unresolved
 disagreement can retain the last confirmed display if its evidence is less
 than two minutes old.
-A confirmed full-time overlay stays on the open view through the remaining
-window. The browser uses credential-free requests and stops contacting that
+A confirmed full-time overlay stays available through the remaining window.
+On reload a single verified final published after kickoff can be older than
+two minutes when there is no newer evidence. The browser uses credential-free requests and stops contacting that
 match once it accepts full time.
 
 ## News

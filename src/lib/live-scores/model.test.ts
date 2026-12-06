@@ -261,6 +261,31 @@ test("rescheduling invalidates the old fixture's held score", () => {
   assert.equal(resolveLiveScore(moved, [score("b")], now, previous)?.home, 1);
 });
 
+test("reopening a calendar accepts a cached final only within its match window and without newer evidence", () => {
+  const final = score("a", {
+    phase: "finished",
+    observedAt: kickoff + 110 * 60_000,
+  });
+  const reopened = kickoff + 140 * 60_000;
+  const fresh = score("b", { home: 2, observedAt: reopened });
+  const previous = resolveLiveScore(fixture, [fresh], reopened);
+  assert.equal(resolveLiveScore(fixture, [final], reopened)?.phase, "finished");
+  assert.equal(resolveLiveScore(fixture, [final, fresh], reopened)?.home, 2);
+  assert.equal(resolveLiveScore(fixture, [final], reopened, previous), null);
+  assert.equal(
+    resolveLiveScore(fixture, [final], kickoff + LIVE_MATCH_WINDOW_MS + 1),
+    null,
+  );
+  assert.equal(
+    resolveLiveScore(
+      fixture,
+      [{ ...final, observedAt: kickoff - 1 }],
+      reopened,
+    ),
+    null,
+  );
+});
+
 test("an expired provider report cannot outvote a fresh report from another source", () => {
   const outdated = score("a", { home: 2 });
   const previous = resolveLiveScore(fixture, [outdated], now)!;
