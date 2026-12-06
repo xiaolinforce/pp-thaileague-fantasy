@@ -1,10 +1,27 @@
+header.newsHeader {
+  align-items: center;
+}
+
 .filter {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-items: end;
   gap: 12px;
+}
+
+.inlineFilter {
+  display: none;
   margin-block-end: 24px;
   padding: 16px;
+}
+
+.filterSheet {
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px 16px max(16px, env(safe-area-inset-bottom));
+  border-start-start-radius: var(--radius);
+  border-start-end-radius: var(--radius);
 }
 
 .filterField {
@@ -325,13 +342,11 @@ a.tag:hover {
 }
 
 @media (min-width: 80rem) {
+  .inlineFilter {
+    display: grid;
+  }
+
   .cards {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 47.999rem) {
-  .filter {
-    margin-block-end: 16px;
   }
 }

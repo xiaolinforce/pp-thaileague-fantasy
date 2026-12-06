@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchIcon, XIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
   useCallback,
@@ -8,6 +9,7 @@ import {
   useState,
   useTransition,
   type ReactNode,
+  type RefObject,
 } from "react";
 import { FootballTeamMarker } from "@/components/fantasy/football-team-marker";
 import { Button } from "@/components/ui/button";
@@ -19,12 +21,21 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 import type { getNewsTeamFilterOptions } from "@/data/news";
 import type { InterfaceLanguage } from "@/lib/auth/preferences";
 import { newsHref, type NewsSearch } from "@/components/news/news-urls";
 import styles from "@/components/news/news.module.css";
 
 const searchDelay = 300;
+const desktopMedia = "(min-width: 80rem)";
 
 function SelectedTeamMarkers({
   teams,
@@ -105,7 +116,9 @@ export function NewsFilters({
   tags: Awaited<ReturnType<typeof getNewsTeamFilterOptions>>;
 }) {
   const router = useRouter();
-  const input = useRef<HTMLInputElement>(null);
+  const desktopInput = useRef<HTMLInputElement>(null);
+  const sheetInput = useRef<HTMLInputElement>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const [composing, setComposing] = useState(false);
   const [draft, setDraft] = useState({
@@ -115,6 +128,17 @@ export function NewsFilters({
   const appliedHref = newsHref(search);
   const [seenHref, setSeenHref] = useState(appliedHref);
   const [requestedHref, setRequestedHref] = useState(newsHref(draft));
+
+  useEffect(() => {
+    if (!sheetOpen) return;
+    const desktop = window.matchMedia(desktopMedia);
+    const closeOnDesktop = () => {
+      if (desktop.matches) setSheetOpen(false);
+    };
+    desktop.addEventListener("change", closeOnDesktop);
+    closeOnDesktop();
+    return () => desktop.removeEventListener("change", closeOnDesktop);
+  }, [sheetOpen]);
 
   if (seenHref !== appliedHref) {
     setSeenHref(appliedHref);
@@ -143,6 +167,8 @@ export function NewsFilters({
   }, [composing, draftHref, navigate, requestedHref]);
 
   const th = language === "th";
+  const searchLabel = th ? "ค้นหาข่าว" : "Search news";
+  const filtersLabel = th ? "ค้นหาและกรองข่าว" : "Search and filter news";
   const options = tags.map(
     ({ key, nameTh, nameEn, color, secondaryColor, flagCode }) => {
       const name = th ? nameTh : nameEn;
@@ -174,16 +200,16 @@ export function NewsFilters({
   const selectedNames = selected.map(({ name }) => name).join(", ");
   const hasFilters = Boolean(draft.query.trim() || draft.tags.length);
 
-  return (
-    <div
-      role="search"
-      aria-label={th ? "ค้นหาและกรองข่าว" : "Search and filter news"}
-      className={`product-card ${styles.filter}`}
-    >
+  const renderFilters = (
+    id: string,
+    input: RefObject<HTMLInputElement | null>,
+    className: string,
+  ) => (
+    <div role="search" aria-label={filtersLabel} className={className}>
       <div className={styles.filterField}>
-        <label htmlFor="news-query">{th ? "ค้นหาข่าว" : "Search news"}</label>
+        <label htmlFor={`${id}-query`}>{searchLabel}</label>
         <Input
-          id="news-query"
+          id={`${id}-query`}
           type="search"
           ref={input}
           value={draft.query}
@@ -202,7 +228,7 @@ export function NewsFilters({
         />
       </div>
       <div className={styles.filterField}>
-        <label id="news-team-label" htmlFor="news-team">
+        <label id={`${id}-team-label`} htmlFor={`${id}-team`}>
           {th ? "ทีมที่เกี่ยวข้อง" : "Related team"}
         </label>
         <Select
@@ -215,10 +241,10 @@ export function NewsFilters({
           }}
         >
           <SelectTrigger
-            id="news-team"
-            aria-labelledby="news-team-label"
+            id={`${id}-team`}
+            aria-labelledby={`${id}-team-label`}
             aria-describedby={
-              selected.length ? "news-team-selection" : undefined
+              selected.length ? `${id}-team-selection` : undefined
             }
             className="w-full min-w-0 data-[size=default]:h-10"
           >
@@ -244,7 +270,7 @@ export function NewsFilters({
           </SelectContent>
         </Select>
         {selected.length > 0 && (
-          <span id="news-team-selection" className="sr-only">
+          <span id={`${id}-team-selection`} className="sr-only">
             {selectedNames}
           </span>
         )}
@@ -268,5 +294,58 @@ export function NewsFilters({
         {pending ? (th ? "กำลังกรองข่าว" : "Filtering news") : ""}
       </span>
     </div>
+  );
+
+  return (
+    <>
+      <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
+        <header className={`reading-page-header ${styles.newsHeader}`}>
+          <h1>{th ? "ข่าวสาร" : "News"}</h1>
+          <SheetTrigger
+            render={
+              <Button
+                variant="outline"
+                size="icon-lg"
+                className="ms-auto size-11 desktop:hidden"
+              />
+            }
+            aria-label={searchLabel}
+          >
+            <SearchIcon className="size-5" aria-hidden="true" />
+          </SheetTrigger>
+        </header>
+        <SheetContent
+          side="bottom"
+          className={`${styles.filterSheet} motion-reduce:transition-none`}
+          showCloseButton={false}
+          initialFocus={(type) =>
+            type === "touch" ? null : sheetInput.current
+          }
+          finalFocus={() =>
+            window.matchMedia(desktopMedia).matches
+              ? desktopInput.current
+              : true
+          }
+        >
+          <SheetHeader className="flex-row items-center justify-between gap-3 p-0">
+            <SheetTitle>{filtersLabel}</SheetTitle>
+            <SheetClose
+              render={
+                <Button variant="ghost" size="icon-lg" className="size-11" />
+              }
+              aria-label={th ? "ปิดตัวกรองข่าว" : "Close news filters"}
+            >
+              <XIcon className="size-5" aria-hidden="true" />
+            </SheetClose>
+          </SheetHeader>
+          {renderFilters("news-sheet", sheetInput, styles.filter)}
+        </SheetContent>
+      </Sheet>
+      {renderFilters(
+        "news",
+        desktopInput,
+        `product-card ${styles.filter} ${styles.inlineFilter}`,
+      )}
+    </>
   );
 }

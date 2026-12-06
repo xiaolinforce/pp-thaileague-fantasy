@@ -72,9 +72,6 @@ export default async function NewsPage({ searchParams }: Props) {
   return (
     <AppShell localizeContent={false}>
       <main id="main-content" className="content product-content">
-        <header className="reading-page-header">
-          <h1>{th ? "ข่าวสาร" : "News"}</h1>
-        </header>
         <NewsFilters language={language} search={search} tags={tags} />
         <Suspense
           fallback={

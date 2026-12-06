@@ -183,8 +183,11 @@ public links beside the authentication choices. Fit the normal landing state
 within one viewport where space permits, while preserving natural scrolling for
 short screens, enlarged text, keyboard display and taller authentication states.
 
-News lists pair visible search and team filters with a responsive article grid.
-Search updates after a short typing pause. Team selection supports multiple
+News lists pair a responsive article grid with inline search and team filters
+on Desktop. On Mobile and Tablet, the search icon at the end of the heading
+row opens the same controls in a bottom sheet. Closing and reopening the sheet
+keeps the current search and team selection. Search updates after a short
+typing pause. Team selection supports multiple
 teams and updates immediately. The outlined Clear filters action stays
 visible and is disabled when the search and selection are empty. Team options
 include circular club colors or the Thailand flag beside the name. A single
