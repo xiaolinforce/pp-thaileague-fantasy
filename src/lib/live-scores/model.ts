@@ -21,6 +21,7 @@ export type ScoreObservation = {
   homePens?: number;
   awayPens?: number;
   minute?: number;
+  stoppageMinute?: string;
   observedAt: number;
   corrected?: boolean;
   scoreOnly?: boolean;

@@ -85,6 +85,29 @@ test("discovers a T2 fixture using both club identities, then polls its exact ma
   assert.equal(new URL(calls[1]).searchParams.get("id"), "123abc");
 });
 
+test("retains stoppage clocks without guessing how many minutes have passed", async (t) => {
+  let clock = "90+";
+  t.mock.method(globalThis, "fetch", () =>
+    Response.json({
+      sport: "football",
+      updated: published,
+      matches: [row],
+      match: { ...row, id: "123abc", live_minute: clock },
+    }),
+  );
+  for (clock of ["45+", "90+", "90+5", "105+", "120+2", "invalid"]) {
+    const score = await readSportScore(
+      { ...fixture },
+      new AbortController().signal,
+    );
+    assert.equal(score?.minute, undefined);
+    assert.equal(
+      score?.stoppageMinute,
+      clock === "invalid" ? undefined : clock,
+    );
+  }
+});
+
 test("fails closed on ambiguous identities, wrong competition, kickoff, sides, status or scores", async (t) => {
   let matches: unknown[] = [];
   t.mock.method(globalThis, "fetch", () =>

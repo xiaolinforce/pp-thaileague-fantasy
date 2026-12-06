@@ -16,11 +16,18 @@ export function LiveScoreDisplay({
 }: {
   score: Pick<
     LiveScore,
-    "phase" | "home" | "away" | "minute" | "homePens" | "awayPens"
+    | "phase"
+    | "home"
+    | "away"
+    | "minute"
+    | "stoppageMinute"
+    | "homePens"
+    | "awayPens"
   >;
   language: AppLanguage;
 }) {
-  const { phase, minute } = score;
+  const { phase } = score;
+  const minute = score.stoppageMinute ?? score.minute;
   const isFinal = phase === "finished";
   const clockRunning =
     phase === "live" || phase === "second-half" || phase === "extra-time";

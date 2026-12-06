@@ -351,13 +351,18 @@ function sportObservation(
       return null;
     }
   }
+  const clock = row.live_minute;
+  // SportScore can mark stoppage time without specifying the added minutes.
+  const added =
+    typeof clock === "string" && /^(45|90|105|120)\+\d{0,2}$/.test(clock);
   return {
     source: "sportscore",
     phase,
     home,
     away,
     observedAt,
-    minute: count(row.live_minute),
+    minute: count(clock),
+    ...(added && { stoppageMinute: clock }),
   };
 }
 
