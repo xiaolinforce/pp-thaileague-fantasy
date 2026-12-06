@@ -9,10 +9,7 @@ import {
 } from "@/components/fantasy/fixture-match-dialog";
 import { GameweekSelector } from "@/components/fantasy/gameweek-selector";
 import { useLanguage } from "@/components/fantasy/i18n";
-import {
-  LiveScoreDisplay,
-  LiveScoreSource,
-} from "@/components/fantasy/live-score-display";
+import { LiveScoreDisplay } from "@/components/fantasy/live-score-display";
 import type { FixturesDataset } from "@/data/fixtures";
 import { localize, type CompetitionFixtureView } from "@/lib/competition-types";
 import { useLiveScores } from "@/lib/live-scores/use-live-scores";
@@ -105,7 +102,6 @@ export function FixturesBrowser({ data }: { data: FixturesPageData }) {
         max={data.matchweeks.at(-1) ?? 30}
         onChange={setWeek}
       />
-      <LiveScoreSource language={language} />
       <div className="fixtures-layout">
         <section className="product-card fixture-list-card" aria-live="polite">
           {[...fixturesByDate.entries()].map(([date, fixtures]) => (

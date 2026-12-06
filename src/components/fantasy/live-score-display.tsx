@@ -63,18 +63,3 @@ export function LiveScoreDisplay({
     </>
   );
 }
-
-export function LiveScoreSource({ language }: { language: AppLanguage }) {
-  return (
-    <p className="fixture-score-source">
-      {language === "th" ? "ข้อมูลสกอร์สดจาก " : "Live scores from "}
-      <a
-        href="https://sportscore.com/"
-        rel="dofollow"
-        title="Sports data by SportScore"
-      >
-        SportScore
-      </a>
-    </p>
-  );
-}
