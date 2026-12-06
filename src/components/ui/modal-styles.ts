@@ -7,7 +7,7 @@ export const modalContentClassName =
 export const modalHeaderClassName = "flex flex-col gap-2";
 
 export const modalFooterClassName =
-  "-mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-xl border-t bg-muted/50 p-4 tablet:flex-row tablet:justify-end";
+  "-mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-xl bg-muted/50 p-4 tablet:flex-row tablet:justify-end";
 
 export const modalTitleClassName = "text-base leading-none font-medium";
 
