@@ -470,7 +470,8 @@ boundaries and recovery procedures.
 
 - Keep database access and source imports server-only. On `/fixtures` and
   `/thai-football`, the browser can also read public match scores directly
-  from SportScore and Thai League. The visible calendar starts a shared poll
+  from SportScore, with one shared Thscore snapshot per poll when a Thai
+  League 1 or 2 match lacks a usable update. The visible calendar starts a shared poll
   when a fixture reaches kickoff and pauses when the tab is hidden. These
   temporary results exist in client memory. The browser sends bounded live-score
   failure diagnostics to Sentry Logs. The database owns published results,

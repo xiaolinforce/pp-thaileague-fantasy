@@ -589,6 +589,8 @@ function MonthMatches({
             id: match.id,
             kickoffAt: match.kickoffAt,
             status: match.status,
+            homeThai: match.home.name,
+            awayThai: match.away.name,
             homeName: match.home.nameEn || match.home.name || "",
             awayName: match.away.nameEn || match.away.name || "",
             competition: match.competitionEn || match.competition,

@@ -1,6 +1,14 @@
 # Decision log
 
-## 2026-12-05 — Fetch provisional match scores in the browser
+## 2026-12-06 — Use Thscore as a fallback for live league matches
+
+SportScore is the first source for both calendars. During seven live league
+matches the browser could use a single Thscore snapshot for both divisions.
+The organizer's endpoint still showed pre-match zeros during all three T1
+games. Remove it from live polling and request the snapshot only when needed.
+Keep the organizer's schedule and result import workflows separate.
+
+## 2026-12-05 — Fetch provisional match scores in the browser (superseded above)
 
 The two public fixture calendars may contact the public SportScore and Thai
 League feeds during the match. This narrows the 2026-08-17 import rule for

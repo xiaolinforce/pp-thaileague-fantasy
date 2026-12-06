@@ -5,7 +5,7 @@
 The browser overlays provisional scores on scheduled fixtures in the selected
 Gameweek or month. Kickoff opens the lookup window. A provider must identify
 the exact match and supply evidence of play before a live score appears. The
-page checks available sources together every 30 seconds while visible. A
+page checks SportScore every 30 seconds while visible. A
 paused match clock or an unchanged score can span several checks.
 
 - [SportScore](https://sportscore.com/developers/) publishes a credential-free
@@ -14,14 +14,14 @@ paused match clock or an unchanged score can span several checks.
   The provider documents a 60-second edge cache and requires visible,
   crawlable [attribution](https://sportscore.com/developers/terms/) on each
   calendar.
-- Thai League's public match endpoint under
-  `https://competition.tl.prod.c0d1um.io/thaileague/api/match-day-match-public/`
-  accepts the organizer's match ID. It publishes separate match and shootout
-  totals. Upcoming records can already contain zeroes. Calendar rows may
-  carry an organizer link or a namespaced import key that identifies the
-  corresponding match. Status 2 confirms full time. A nonzero score in a
-  status-1 response needs independent evidence of play. The organizer can
-  corroborate the score, but does not supply a verified minute for this feed.
+- [Thscore](https://th.thscore.today/gf/data/bf_th_nt.js) supplies a shared
+  fallback when SportScore fails or lacks an acceptable update. The primary
+  request has eight seconds within a twelve-second poll budget. Read the
+  snapshot as text only. Match the file's league index to competition 700
+  (Thai League 1) or 1048 (Thai League 2), both Thai club names and exact UTC
+  kickoff. The file timestamp uses UTC+8. Estimate running minutes from the
+  period start in UTC. Unknown phases and ambiguous matches are discarded.
+  Review [Thscore's terms](https://www.thscore99.com/policy) before commercial use.
 
 The sources can disagree during a goal review. Track match progress and
 the source of corrections, and render shootout goals separately. If usable

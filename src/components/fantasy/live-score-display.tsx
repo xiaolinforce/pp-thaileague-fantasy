@@ -65,21 +65,29 @@ export function LiveScoreSource({
   language: AppLanguage;
   scores: ReadonlyMap<string, LiveScore>;
 }) {
-  const hasLiveScore = Array.from(scores.values()).some(
-    ({ phase }) => phase !== "finished",
+  const sources = new Set(
+    Array.from(scores.values())
+      .filter((score) => score.phase !== "finished")
+      .flatMap((score) => score.sources),
   );
-  if (!hasLiveScore) return null;
+  if (!sources.size) return null;
 
   return (
     <p className="fixture-score-source">
       {language === "th" ? "ข้อมูลสกอร์สดจาก " : "Live scores from "}
-      <a
-        href="https://sportscore.com/"
-        rel="dofollow"
-        title="Sports data by SportScore"
-      >
-        SportScore
-      </a>
+      {sources.has("sportscore") && (
+        <a
+          href="https://sportscore.com/"
+          rel="dofollow"
+          title="Sports data by SportScore"
+        >
+          SportScore
+        </a>
+      )}
+      {sources.has("sportscore") && sources.has("thscore") && " · "}
+      {sources.has("thscore") && (
+        <a href="https://www.thscore99.com/">Thscore</a>
+      )}
     </p>
   );
 }

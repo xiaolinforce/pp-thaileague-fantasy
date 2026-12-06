@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   readSportScore,
-  readThaiLeague,
+  readThscore,
   type ProviderDiagnostic,
   type ProviderFixture,
 } from "./providers.ts";
@@ -30,20 +30,20 @@ const row = {
   away_score: "0",
   live_minute: "30",
 };
-const official = {
-  id: 37775,
-  tournament_id: 226,
-  start_date: "2020-12-05",
-  start_time: "18:30",
-  home_team_name_en: fixture.homeName,
-  away_team_name_en: fixture.awayName,
-  is_cancel: false,
-  match_status: 2,
-  home_goal_count: 1,
-  away_goal_count: 0,
-  home_penalty_goal_count: 0,
-  away_penalty_goal_count: 0,
+const thaiFixture = {
+  ...fixture,
+  homeThai: "เมืองทอง ยูไนเต็ด",
+  awayThai: "ขอนแก่น ยูไนเต็ด",
 };
+const league = "B[7]=[1048,'THA L2','Thai League 2'];";
+const game =
+  "A[1]=[123,7,12,34,'เมืองทอง ยูไนเต็ด','ขอนแก่น ยูไนเต็ด','2020-12-05 11:30:00','2020-12-05 12:30:00',3,2,1,0,0];";
+const snapshot = (rows: string) =>
+  new Response(
+    ['var lastCreateTime_bfIndex="2020-12-05 20:35:00";', rows, league].join(
+      "\r\n",
+    ),
+  );
 
 test("discovers a T2 fixture using both club identities, then polls its exact match ID", async (t) => {
   const calls: string[] = [];
@@ -177,43 +177,64 @@ test("shootouts use separate cumulative incident scores and reject an ambiguous 
   assert.equal(await read(), null);
 });
 
-test("requires exact organizer identity and kickoff; distinguishes score confirmation from a verified finished result", async (t) => {
-  let fields: Record<string, unknown> = {};
-  t.mock.method(globalThis, "fetch", (url: URL) => {
-    assert.equal(url.pathname, "/thaileague/api/match-day-match-public/37775/");
-    return Response.json({ ...official, ...fields });
+test("shares one text snapshot across games and resolves league indices, aliases and half clocks", async (t) => {
+  let calls = 0;
+  t.mock.method(globalThis, "fetch", (url: URL, init: RequestInit) => {
+    calls++;
+    assert.equal(url.href, "https://th.thscore.today/gf/data/bf_th_nt.js");
+    assert.equal(init.credentials, "omit");
+    assert.equal(init.redirect, "error");
+    return snapshot(
+      game +
+        "\n" +
+        game
+          .replace("เมืองทอง ยูไนเต็ด", "หนองบัวลําภู")
+          .replace("ขอนแก่น ยูไนเต็ด", "นครราชสีมา เอฟซี")
+          .replace(",3,2,1,", ",2,0,0,"),
+    );
   });
-  const read = () => readThaiLeague(fixture, new AbortController().signal);
-  assert.equal((await read())?.phase, "finished");
-  assert.equal((await read())?.homePens, undefined);
-  fields = {
-    home_goal_count: 1,
-    away_goal_count: 1,
-    home_penalty_goal_count: 4,
-    away_penalty_goal_count: 5,
-  };
-  assert.equal((await read())?.awayPens, 5);
-  fields = { match_status: 1 };
-  assert.equal((await read())?.scoreOnly, true);
-  for (fields of [
-    { match_status: 1, home_goal_count: 0 },
-    { match_status: 0 },
-    { match_status: 9 },
-    { is_cancel: true },
-    { start_time: "12:00" },
-    { id: 1 },
-    { tournament_id: 224 },
-    { home_team_name_en: fixture.awayName },
-    { home_goal_count: null },
-  ])
-    assert.equal(await read(), null);
-  assert.equal(
-    await readThaiLeague(
-      { ...fixture, organizerMatchId: "../37775" },
-      new AbortController().signal,
+  const signal = new AbortController().signal;
+  const [first, second] = await Promise.all([
+    readThscore(thaiFixture, signal),
+    readThscore(
+      {
+        ...thaiFixture,
+        homeThai: "หนองบัว พิชญ เอฟซี",
+        awayThai: "นครราชสีมา มาสด้า เอฟซี",
+      },
+      signal,
     ),
-    null,
-  );
+  ]);
+  assert.equal(calls, 1);
+  assert.deepEqual(first, {
+    source: "thscore",
+    phase: "second-half",
+    home: 2,
+    away: 1,
+    minute: 51,
+    observedAt: Date.parse("2020-12-05T12:35:00Z"),
+  });
+  assert.equal(second?.phase, "halftime");
+  assert.equal(second?.minute, undefined);
+});
+
+test("rejects ambiguous, mismatched, malformed and pre-kickoff fallback rows", async (t) => {
+  let rows = game;
+  t.mock.method(globalThis, "fetch", () => snapshot(rows));
+  const read = () => readThscore(thaiFixture, new AbortController().signal);
+  for (rows of [
+    game + "\n" + game,
+    game.replace(",7,", ",8,"),
+    game.replace("11:30", "11:31"),
+    game.replace("เมืองทอง", "เชียงใหม่"),
+    game.replace(",3,2,1,", ",0,0,0,"),
+    game.replace(",3,2,1,", ",3,null,1,"),
+    "throw Error()",
+  ]) {
+    assert.equal(await read(), null);
+  }
+  rows = game.replace(",3,2,1,", ",-1,2,1,");
+  assert.equal((await read())?.phase, "finished");
 });
 
 test("reports safe request failures to every reader of a shared request", async (t) => {
@@ -236,8 +257,8 @@ test("reports safe request failures to every reader of a shared request", async 
   const signal = new AbortController().signal;
   assert.deepEqual(
     await Promise.all([
-      readThaiLeague(fixture, signal, a),
-      readThaiLeague(fixture, signal, b),
+      readThscore(thaiFixture, signal, a),
+      readThscore(thaiFixture, signal, b),
     ]),
     [null, null],
   );
@@ -248,15 +269,15 @@ test("reports safe request failures to every reader of a shared request", async 
   issue = "json";
   const invalid: ProviderDiagnostic[] = [];
   assert.equal(
-    await readThaiLeague(fixture, new AbortController().signal, invalid),
+    await readThscore(thaiFixture, new AbortController().signal, invalid),
     null,
   );
-  assert.deepEqual(invalid, [{ stage: "match", reason: "invalid-json" }]);
+  assert.deepEqual(invalid, [{ stage: "match", reason: "invalid-payload" }]);
 
   issue = "timeout";
   const timedOut: ProviderDiagnostic[] = [];
   const controller = new AbortController();
-  const pending = readThaiLeague(fixture, controller.signal, timedOut);
+  const pending = readThscore(thaiFixture, controller.signal, timedOut);
   controller.abort(new DOMException("Private abort details", "TimeoutError"));
   assert.equal(await pending, null);
   assert.deepEqual(timedOut, [{ stage: "match", reason: "timeout" }]);

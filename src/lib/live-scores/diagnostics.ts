@@ -10,8 +10,9 @@ import type { ProviderDiagnostic, ProviderFixture } from "./providers";
 
 export type LiveScorePage = "/fixtures" | "/thai-football";
 
-type Provider = "sportscore" | "thai-league";
-type ProviderResults = Record<Provider, ProviderDiagnostic[]>;
+const providers = ["sportscore", "thscore"] as const;
+type Provider = (typeof providers)[number];
+type ProviderResults = Partial<Record<Provider, ProviderDiagnostic[]>>;
 type Poll = {
   fixture: ProviderFixture;
   score: LiveScore | undefined;
@@ -22,7 +23,6 @@ type Poll = {
   finishedAt: number;
 };
 
-const providers = ["sportscore", "thai-league"] as const;
 const kickoffGraceMs = 5 * 60_000;
 const minimumMisses = 3;
 const reportWindowMs = 5 * 60_000;
@@ -44,18 +44,17 @@ type LogAttributes = Record<string, string | number | boolean>;
 type FixtureProgress = {
   misses: number;
   sawScore: boolean;
-  last: Partial<ProviderResults>;
+  last: ProviderResults;
 };
 
 function providerAttributes(
-  provider: Provider,
+  name: Provider,
   current: readonly ProviderDiagnostic[],
   last: readonly ProviderDiagnostic[] | undefined,
   observations: readonly ScoreObservation[],
   now: number,
 ): LogAttributes {
-  const name = provider.replace("-", "_");
-  const observation = observations.find(({ source }) => source === provider);
+  const observation = observations.find(({ source }) => source === name);
   const attributes: LogAttributes = {
     [`${name}_result`]: observation
       ? "observation"
@@ -117,7 +116,7 @@ export function createLiveScoreDiagnostics(
       const last = { ...state.last };
       for (const provider of providers) {
         const current = poll.providers[provider];
-        if (current.some(({ reason }) => reason !== "discovery-backoff"))
+        if (current?.some(({ reason }) => reason !== "discovery-backoff"))
           state.last[provider] = current;
       }
       const elapsed = finishedAt - Date.parse(fixture.kickoffAt ?? "");
@@ -156,11 +155,13 @@ export function createLiveScoreDiagnostics(
           finishedAt - displayedScore.observedAt;
       }
       for (const provider of providers) {
+        const current = poll.providers[provider];
+        if (!current) continue;
         Object.assign(
           attributes,
           providerAttributes(
             provider,
-            poll.providers[provider],
+            current,
             last[provider],
             observations,
             finishedAt,

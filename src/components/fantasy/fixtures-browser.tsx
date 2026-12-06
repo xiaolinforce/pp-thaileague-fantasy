@@ -74,6 +74,8 @@ export function FixturesBrowser({ data }: { data: FixturesPageData }) {
         id: fixture.id,
         kickoffAt: fixture.kickoffAt,
         status: fixture.status,
+        homeThai: fixture.home.name.th,
+        awayThai: fixture.away.name.th,
         homeName: fixture.home.name.en,
         awayName: fixture.away.name.en,
         competition: "Thai League 1",

@@ -37,7 +37,6 @@ function poll(
     observations: [],
     providers: {
       sportscore: [{ stage: "match", reason: "timeout" }],
-      "thai-league": [{ stage: "match", reason: "no-playing-phase" }],
     },
     ...changes,
   };
@@ -60,7 +59,7 @@ test("reports consecutive misses after kickoff grace and keeps the preceding loo
         sportscore: [
           { stage: "team-lookup", reason: "http-error", httpStatus: 503 },
         ],
-        "thai-league": [{ stage: "match", reason: "match-mismatch" }],
+        thscore: [{ stage: "match", reason: "match-mismatch" }],
       },
     }),
   );
@@ -70,7 +69,7 @@ test("reports consecutive misses after kickoff grace and keeps the preceding loo
     poll(fixture, firstKickoff + 5 * minute, {
       providers: {
         sportscore: [{ stage: "team-lookup", reason: "discovery-backoff" }],
-        "thai-league": [{ stage: "match", reason: "match-mismatch" }],
+        thscore: [{ stage: "match", reason: "match-mismatch" }],
       },
     }),
   );
@@ -92,8 +91,8 @@ test("reports consecutive misses after kickoff grace and keeps the preceding loo
       sportscore_details: "team-lookup:discovery-backoff",
       sportscore_previous_details: "team-lookup:http-error",
       sportscore_http_status: 503,
-      thai_league_result: "match-mismatch",
-      thai_league_details: "match:match-mismatch",
+      thscore_result: "match-mismatch",
+      thscore_details: "match:match-mismatch",
     },
   ]);
 
@@ -129,12 +128,15 @@ test("reports the loss of an accepted live score and describes unresolved observ
   tracker.record(
     poll(fixture, finishedAt, {
       displayedScore: score,
+      providers: {
+        sportscore: [{ stage: "match", reason: "timeout" }],
+        thscore: [],
+      },
       observations: [
         {
           ...score,
-          source: "thai-league",
+          source: "thscore",
           observedAt: finishedAt - 1_000,
-          scoreOnly: true,
         },
       ],
     }),
@@ -145,8 +147,30 @@ test("reports the loss of an accepted live score and describes unresolved observ
   assert.equal(events[0].last_displayed_phase, "second-half");
   assert.equal(events[0].last_displayed_age_ms, 2 * minute);
   assert.equal(events[0].resolution, "observations-unresolved");
-  assert.equal(events[0].thai_league_score_only, true);
-  assert.equal(events[0].thai_league_observation_age_ms, 1_000);
+  assert.equal(events[0].thscore_result, "observation");
+  assert.equal(events[0].thscore_observation_age_ms, 1_000);
+});
+
+test("omits a skipped fallback even if it failed on a previous poll", () => {
+  const events: Record<string, unknown>[] = [];
+  const kickoff = firstKickoff + day;
+  const fixture = match("skipped-fallback", kickoff);
+  const tracker = createLiveScoreDiagnostics("/fixtures", (_message, attrs) =>
+    events.push(attrs),
+  );
+  tracker.record(
+    poll(fixture, kickoff + 3 * minute, {
+      providers: {
+        sportscore: [{ stage: "match", reason: "timeout" }],
+        thscore: [{ stage: "match", reason: "http-error", httpStatus: 503 }],
+      },
+    }),
+  );
+  tracker.record(poll(fixture, kickoff + 4 * minute));
+  tracker.record(poll(fixture, kickoff + 5 * minute));
+  assert.equal(events.length, 1);
+  assert.equal(events[0].sportscore_result, "timeout");
+  assert.ok(!Object.keys(events[0]).some((key) => key.startsWith("thscore_")));
 });
 
 test("ignores cancelled and expired fixtures and restarts the miss streak after visibility changes", () => {

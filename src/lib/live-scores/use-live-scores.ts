@@ -12,7 +12,7 @@ import {
 } from "./model";
 import {
   readSportScore,
-  readThaiLeague,
+  readThscore,
   type ProviderDiagnostic,
   type ProviderFixture,
 } from "./providers";
@@ -49,6 +49,11 @@ export function useLiveScores(
         controller.signal,
         AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       ]);
+      // Reserve four seconds of the round for the shared fallback.
+      const primarySignal = AbortSignal.any([
+        signal,
+        AbortSignal.timeout(8_000),
+      ]);
       const candidates = fixtures.filter((fixture) =>
         isLiveCandidate(fixture, started),
       );
@@ -63,33 +68,47 @@ export function useLiveScores(
             return null;
           }
           const sportScore: ProviderDiagnostic[] = [];
-          const thaiLeague: ProviderDiagnostic[] = [];
-          const providers = {
-            sportscore: sportScore,
-            "thai-league": thaiLeague,
-          };
+          const providers: {
+            sportscore: ProviderDiagnostic[];
+            thscore?: ProviderDiagnostic[];
+          } = { sportscore: sportScore };
           const observations: ScoreObservation[] = [];
-          const responses = await Promise.allSettled([
-            readSportScore(fixture, signal, sportScore),
-            readThaiLeague(fixture, signal, thaiLeague),
-          ]);
-          const diagnosticLists = [sportScore, thaiLeague];
-          for (const [index, response] of responses.entries()) {
-            if (response.status === "fulfilled" && response.value) {
-              observations.push(response.value);
-            } else if (response.status === "rejected") {
-              diagnosticLists[index].push({
-                stage: "provider",
-                reason: "unexpected-error",
-              });
-            }
+          let score: LiveScore | null = null;
+          try {
+            const primary = await readSportScore(
+              fixture,
+              primarySignal,
+              sportScore,
+            );
+            if (primary) observations.push(primary);
+            score = resolveLiveScore(
+              fixture,
+              observations,
+              Date.now(),
+              previous,
+            );
+          } catch {
+            sportScore.push({ stage: "provider", reason: "unexpected-error" });
           }
-          const score = resolveLiveScore(
-            fixture,
-            observations,
-            Date.now(),
-            previous,
-          );
+          if ((!score || score === previous) && !signal.aborted) {
+            const fallback: ProviderDiagnostic[] = [];
+            try {
+              const backup = await readThscore(fixture, signal, fallback);
+              if (backup) {
+                observations.push(backup);
+                score =
+                  resolveLiveScore(fixture, [backup], Date.now(), previous) ??
+                  score;
+              }
+            } catch {
+              fallback.push({ stage: "provider", reason: "unexpected-error" });
+            }
+            if (
+              fallback.length ||
+              observations.some((o) => o.source === "thscore")
+            )
+              providers.thscore = fallback;
+          }
           if (score) {
             next.set(fixture.id, score);
             history.set(fixture.id, score);

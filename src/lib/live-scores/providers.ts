@@ -2,6 +2,8 @@ import type { LiveFixture, LivePhase, ScoreObservation } from "./model";
 
 export type ProviderFixture = LiveFixture & {
   homeName: string;
+  homeThai?: string | null;
+  awayThai?: string | null;
   awayName: string;
   competition: string;
   organizerMatchId?: string | null;
@@ -19,7 +21,6 @@ type ProviderFailure = {
     | "invalid-score"
     | "match-mismatch"
     | "match-not-found"
-    | "missing-match-id"
     | "missing-team-identity"
     | "network-error"
     | "no-playing-phase"
@@ -33,17 +34,17 @@ export type ProviderDiagnostic = ProviderFailure & {
   stage: "team-lookup" | "match" | "provider";
 };
 
-type JsonRead = {
-  data: unknown;
+type ProviderRead = {
+  data?: unknown;
+  snapshot?: ReturnType<typeof parseThscore>;
   failure?: ProviderFailure;
   stopDiscovery?: boolean;
 };
 
 const sportScore = "https://sportscore.com/api/widget/";
-const organizer =
-  "https://competition.tl.prod.c0d1um.io/thaileague/api/match-day-match-public/";
+const thscore = "https://th.thscore.today/gf/data/bf_th_nt.js";
 const retryAfter = new Map<string, number>();
-const requests = new WeakMap<AbortSignal, Map<string, Promise<JsonRead>>>();
+const requests = new WeakMap<AbortSignal, Map<string, Promise<ProviderRead>>>();
 const matchIds = new WeakMap<ProviderFixture, string>();
 const nextDiscovery = new WeakMap<ProviderFixture, number>();
 
@@ -102,15 +103,6 @@ function teamSlug(value: unknown) {
   return teamAliases.get(name) ?? name;
 }
 
-function sameOrganizerTeam(name: string, english: unknown, thai: unknown) {
-  return (
-    (typeof thai === "string" &&
-      name.trim() !== "" &&
-      name.trim() === thai.trim()) ||
-    (!!teamSlug(name) && teamSlug(name) === teamSlug(english))
-  );
-}
-
 function count(value: unknown) {
   const n =
     typeof value === "string" && /^\d+$/.test(value) ? Number(value) : value;
@@ -122,7 +114,7 @@ function count(value: unknown) {
 function requestFailure(
   signal: AbortSignal,
   reason: "network-error" | "invalid-json",
-): JsonRead {
+): ProviderRead {
   if (signal.aborted) {
     return {
       data: null,
@@ -135,7 +127,7 @@ function requestFailure(
   return { data: null, failure: { reason }, stopDiscovery: true };
 }
 
-async function fetchJson(url: URL, signal: AbortSignal): Promise<JsonRead> {
+async function fetchData(url: URL, signal: AbortSignal): Promise<ProviderRead> {
   if (signal.aborted) return requestFailure(signal, "network-error");
   if ((retryAfter.get(url.origin) ?? 0) > Date.now())
     return {
@@ -176,23 +168,26 @@ async function fetchJson(url: URL, signal: AbortSignal): Promise<JsonRead> {
       failure: { reason: "http-error", httpStatus: response.status },
     };
   try {
+    if (url.href === thscore)
+      return { snapshot: parseThscore(await response.text()) };
     return { data: await response.json() };
   } catch {
     return requestFailure(signal, "invalid-json");
   }
 }
 
-async function readJson(
+async function readData(
   url: URL,
   signal: AbortSignal,
   stage: ProviderDiagnostic["stage"],
   diagnostics?: ProviderDiagnostic[],
 ) {
-  const batch = requests.get(signal) ?? new Map<string, Promise<JsonRead>>();
+  const batch =
+    requests.get(signal) ?? new Map<string, Promise<ProviderRead>>();
   requests.set(signal, batch);
   let pending = batch.get(url.href);
   if (!pending) {
-    pending = fetchJson(url, signal);
+    pending = fetchData(url, signal);
     batch.set(url.href, pending);
   }
   const result = await pending;
@@ -221,17 +216,22 @@ const competitionAliases: Record<string, string> = {
   "asean-club-championship": "asean-club-championship-shopee-cup",
 };
 
+function competitionSlug(fixture: ProviderFixture) {
+  const name = slug(fixture.competition)
+    .replace(/(?:^20\d{2}(?:-\d{2,4})?-|-20\d{2}(?:-\d{2,4})?$)/g, "")
+    .replace(/^\d+(?:st|nd|rd|th)-(?=king-s-cup$)/, "");
+  return (
+    tournamentNames[fixture.organizerTournamentId ?? ""] ??
+    competitionAliases[name] ??
+    name
+  );
+}
+
 function isSportScoreFixture(
   row: unknown,
   fixture: ProviderFixture,
 ): row is Record<string, unknown> {
-  const name = slug(fixture.competition)
-    .replace(/(?:^20\d{2}(?:-\d{2,4})?-|-20\d{2}(?:-\d{2,4})?$)/g, "")
-    .replace(/^\d+(?:st|nd|rd|th)-(?=king-s-cup$)/, "");
-  const competition =
-    tournamentNames[fixture.organizerTournamentId ?? ""] ??
-    competitionAliases[name] ??
-    name;
+  const competition = competitionSlug(fixture);
   return (
     record(row) &&
     !!competition &&
@@ -379,7 +379,7 @@ async function discoverMatch(
     return null;
   }
   for (const team of new Set(teams)) {
-    const { data, failure, stopDiscovery } = await readJson(
+    const { data, failure, stopDiscovery } = await readData(
       sportScoreUrl("team", team),
       signal,
       "team-lookup",
@@ -432,7 +432,7 @@ export async function readSportScore(
     matchIds.get(fixture) ??
     (await discoverMatch(fixture, signal, diagnostics));
   if (!matchId) return null;
-  const { data, failure } = await readJson(
+  const { data, failure } = await readData(
     sportScoreUrl("match", matchId),
     signal,
     "match",
@@ -450,85 +450,134 @@ export async function readSportScore(
   return sportObservation(data.match, data.updated, diagnostics);
 }
 
-export async function readThaiLeague(
+// The feed is JavaScript. Parse only the expected literal fields as text.
+// B indices change with each snapshot, whereas the competition IDs are stable.
+const thscoreLeagues = new Map([
+  ["thai-league-1", "700"],
+  ["thai-league-2", "1048"],
+]);
+
+const thscorePhases = new Map<string, LivePhase>([
+  ["1", "live"],
+  ["2", "halftime"],
+  ["3", "second-half"],
+  ["-1", "finished"],
+]);
+
+const thaiAliases = new Map([
+  ["ราชบุรีมิตรผล", "ราชบุรี"],
+  ["อุทัยธานีฟอเรสท์", "อุทัยธานี"],
+  ["พีทีสตูล", "สตูลยูไนเต็ด"],
+  ["พัทยาดิสคอฟเวอรี่ยูไนเต็ด", "พัทยายูไนเต็ด"],
+  ["หนองบัวลําภู", "หนองบัวพิชญ"],
+  ["นครราชสีมามาสด้า", "นครราชสีมา"],
+]);
+
+function thaiClub(name: string | null | undefined) {
+  const key =
+    name
+      ?.normalize("NFKD")
+      .replace(/\s+/g, "")
+      .replace(/เอฟซี$/, "") ?? "";
+  return thaiAliases.get(key) ?? key;
+}
+
+function parseThscore(text: string) {
+  const created = /^var lastCreateTime_bfIndex="([\d-]+) ([\d:]+)";/m.exec(
+    text,
+  );
+  if (!created) return null;
+  // The publisher timestamps the file in UTC+8 and the two match clocks in UTC.
+  const observedAt = Date.parse(created[1] + "T" + created[2] + "+08:00");
+  if (!Number.isFinite(observedAt)) return null;
+  const leagues = new Map<string, string>();
+  for (const [, index, id] of text.matchAll(/^B\[(\d+)\]=\[(700|1048),/gm))
+    leagues.set(index, id);
+  const games = [];
+  const pattern =
+    /^A\[\d+\]=\[\d+,(\d+),\d+,\d+,'([^'\r\n]+)','([^'\r\n]+)','([\d-]+ [\d:]+)','([\d: -]*)',(-?\d+),(\d+),(\d+),/gm;
+  for (const [
+    ,
+    index,
+    home,
+    away,
+    start,
+    period,
+    status,
+    homeGoals,
+    awayGoals,
+  ] of text.matchAll(pattern)) {
+    const league = leagues.get(index);
+    if (!league) continue;
+    games.push({
+      league,
+      home: thaiClub(home),
+      away: thaiClub(away),
+      kickoff: Date.parse(start.replace(" ", "T") + "Z"),
+      period: Date.parse(period.replace(" ", "T") + "Z"),
+      status,
+      homeScore: count(homeGoals),
+      awayScore: count(awayGoals),
+    });
+  }
+  return { observedAt, games };
+}
+
+export async function readThscore(
   fixture: ProviderFixture,
   signal: AbortSignal,
   diagnostics?: ProviderDiagnostic[],
 ): Promise<ScoreObservation | null> {
-  const id = fixture.organizerMatchId;
-  if (!id || !/^[1-9]\d*$/.test(id)) {
-    diagnostics?.push({ stage: "match", reason: "missing-match-id" });
-    return null;
-  }
-  const { data: row, failure } = await readJson(
-    new URL(id + "/", organizer),
+  const league = thscoreLeagues.get(competitionSlug(fixture));
+  const home = thaiClub(fixture.homeThai);
+  const away = thaiClub(fixture.awayThai);
+  if (!league || !home || !away) return null;
+  const { snapshot, failure } = await readData(
+    new URL(thscore),
     signal,
     "match",
     diagnostics,
   );
   if (failure) return null;
-  if (!record(row)) {
+  if (!snapshot) {
     diagnostics?.push({ stage: "match", reason: "invalid-payload" });
     return null;
   }
+  const { observedAt, games } = snapshot;
   const kickoff = Date.parse(fixture.kickoffAt ?? "");
-  if (
-    String(row.id) !== id ||
-    row.is_cancel !== false ||
-    !sameOrganizerTeam(
-      fixture.homeName,
-      row.home_team_name_en,
-      row.home_team_name,
-    ) ||
-    !sameOrganizerTeam(
-      fixture.awayName,
-      row.away_team_name_en,
-      row.away_team_name,
-    ) ||
-    (fixture.organizerTournamentId &&
-      String(row.tournament_id) !== fixture.organizerTournamentId) ||
-    typeof row.start_time !== "string" ||
-    typeof row.start_date !== "string" ||
-    Date.parse(row.start_date + "T" + row.start_time + "+07:00") !== kickoff ||
-    kickoff > Date.now()
-  ) {
-    diagnostics?.push({ stage: "match", reason: "match-mismatch" });
+  const matching = games.filter(
+    (game) =>
+      game.league === league &&
+      game.kickoff === kickoff &&
+      game.home === home &&
+      game.away === away,
+  );
+  if (matching.length !== 1) {
+    diagnostics?.push({
+      stage: "match",
+      reason: matching.length ? "ambiguous-match" : "match-not-found",
+    });
     return null;
   }
-  const home = count(row.home_goal_count);
-  const away = count(row.away_goal_count);
-  if (home === undefined || away === undefined) {
-    diagnostics?.push({ stage: "match", reason: "invalid-score" });
+  const game = matching[0];
+  const phase = thscorePhases.get(game.status);
+  if (!phase || game.homeScore === undefined || game.awayScore === undefined) {
+    diagnostics?.push({ stage: "match", reason: "no-playing-phase" });
     return null;
   }
-  const observedAt = Date.now();
-  const homePens = count(row.home_penalty_goal_count);
-  const awayPens = count(row.away_penalty_goal_count);
-  const shootout =
-    homePens !== undefined && awayPens !== undefined && homePens + awayPens > 0;
-  if (row.match_status === 2) {
-    return {
-      source: "thai-league",
-      phase: "finished",
-      home,
-      away,
-      observedAt,
-      ...(shootout && { homePens, awayPens }),
-    };
-  }
-  // Prematch records carry 0–0. An unclassified score can corroborate goals,
-  // but only a separate provider with an explicit playing phase can establish LIVE.
-  if (row.match_status === 1 && (home + away > 0 || shootout)) {
-    return {
-      source: "thai-league",
-      phase: shootout ? "penalties" : "live",
-      scoreOnly: true,
-      ...(shootout && { homePens, awayPens }),
-      home,
-      away,
-      observedAt,
-    };
-  }
-  diagnostics?.push({ stage: "match", reason: "no-playing-phase" });
-  return null;
+  const elapsed = Math.floor((observedAt - game.period) / 60000);
+  const minute =
+    (phase === "live" || phase === "second-half") &&
+    elapsed >= 0 &&
+    elapsed < 70
+      ? elapsed + (phase === "second-half" ? 46 : 1)
+      : undefined;
+  return {
+    source: "thscore",
+    phase,
+    home: game.homeScore,
+    away: game.awayScore,
+    observedAt,
+    minute,
+  };
 }

@@ -108,9 +108,8 @@ names. An orange badge floats above the score without changing the row height.
 It shows the current minute or match phase and blinks once per second. With
 reduced motion, it stays steady. At full time the score uses the same soft
 orange pill as a published result. Show the shootout tally beneath the score.
-The published result controls access to the result dialog. Center the SportScore
-source link below a fixture list while it shows a live score from the browser
-feed for a match still in progress.
+The published result controls access to the result dialog. Center links to the
+sources currently supplying in-progress scores below the fixture list.
 
 On entry, open the Gameweek of a live fixture or the next scheduled kickoff,
 in that order. When neither is available, open the highest Gameweek with a

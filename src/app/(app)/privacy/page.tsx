@@ -124,8 +124,8 @@ const sections: LegalSection[] = [
         en: "We use service providers necessary to operate the product: Vercel for hosting, Neon for the database, Google for OAuth and support-email delivery, Cloudflare Turnstile for bot protection, Resend for sending email, and ImprovMX for forwarding support email. These providers may process data outside Thailand under their own safeguards.",
       },
       {
-        th: "เมื่อคุณเปิดหน้าโปรแกรมที่มีคู่กำลังแข่งขัน เบราว์เซอร์อาจขอสกอร์จาก SportScore และ Thai League โดยตรง ผู้ให้บริการจึงเห็นที่อยู่ IP และคำขอข้อมูลการแข่งขันของคุณ",
-        en: "When you view fixtures during a match, your browser may request scores directly from SportScore and Thai League. These providers receive your IP address and the request for match data.",
+        th: "เมื่อคุณเปิดหน้าโปรแกรมที่มีคู่กำลังแข่งขัน เบราว์เซอร์อาจขอสกอร์จาก SportScore และ Thscore โดยตรง ผู้ให้บริการจึงเห็นที่อยู่ IP และคำขอข้อมูลการแข่งขันของคุณ",
+        en: "When you view fixtures during a match, your browser may request scores directly from SportScore and Thscore. These providers receive your IP address and the request for match data.",
       },
       {
         th: "เราไม่ขายข้อมูลส่วนบุคคล และจะเปิดเผยข้อมูลเมื่อจำเป็นต่อการให้บริการ ป้องกันความเสียหาย ปฏิบัติตามกฎหมาย หรือเมื่อคุณอนุญาตเท่านั้น",
