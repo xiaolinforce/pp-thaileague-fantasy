@@ -33,10 +33,10 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 function getSiteOrigin() {
   try {
     return new URL(
-      process.env.NEXT_PUBLIC_SITE_URL ?? "https://fantasy.ppfootball.net",
+      process.env.NEXT_PUBLIC_SITE_URL ?? "https://ppthaileague.com",
     ).origin;
   } catch {
-    return "https://fantasy.ppfootball.net";
+    return "https://ppthaileague.com";
   }
 }
 

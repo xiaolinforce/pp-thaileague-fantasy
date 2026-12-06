@@ -22,7 +22,7 @@ test("renders aligned Thai-first and English reminder content", async () => {
   );
   assert.match(rendered.html, /THAI LEAGUE/);
   assert.match(rendered.html, /FANTASY/);
-  assert.match(rendered.html, /https:\/\/fantasy\.ppfootball\.net\/logo\.png/);
+  assert.match(rendered.html, /https:\/\/ppthaileague\.com\/logo\.png/);
   assert.match(rendered.html, /alt="PP"/);
   assert.match(rendered.html, /ศุกร์ที่ 11 ก\.ย\. 16:30 น\./);
   assert.match(rendered.html, /Fri 11 Sep 2026, 16:30 \(Bangkok time\)/);
@@ -33,10 +33,10 @@ test("renders aligned Thai-first and English reminder content", async () => {
     rendered.html.indexOf("ศุกร์ที่ 11 ก.ย. 16:30 น.") <
       rendered.html.indexOf("Fri 11 Sep 2026, 16:30"),
   );
-  assert.match(rendered.html, /https:\/\/fantasy\.ppfootball\.net\/team/);
+  assert.match(rendered.html, /https:\/\/ppthaileague\.com\/team/);
   assert.match(
     rendered.html,
-    /https:\/\/fantasy\.ppfootball\.net\/email\/unsubscribe\?token=preview/,
+    /https:\/\/ppthaileague\.com\/email\/unsubscribe\?token=preview/,
   );
   assert.match(rendered.text, /อย่าลืมจัดทีมแฟนตาซีของคุณ/);
   assert.match(rendered.text, /Don't forget to set your Fantasy lineup/i);
@@ -44,11 +44,11 @@ test("renders aligned Thai-first and English reminder content", async () => {
   assert.match(rendered.text, /Fri 11 Sep 2026, 16:30 \(Bangkok time\)/);
   assert.match(
     rendered.text,
-    /ไปจัดทีม \/ Manage team https:\/\/fantasy\.ppfootball\.net\/team/,
+    /ไปจัดทีม \/ Manage team https:\/\/ppthaileague\.com\/team/,
   );
   assert.match(
     rendered.text,
-    /Unsubscribe https:\/\/fantasy\.ppfootball\.net\/email\/unsubscribe\?token=preview/,
+    /Unsubscribe https:\/\/ppthaileague\.com\/email\/unsubscribe\?token=preview/,
   );
 });
 

@@ -10,7 +10,7 @@ export function reminderSiteOrigin() {
     throw new Error("Production reminder site URL is not configured.");
   }
   const origin = new URL(
-    process.env.NEXT_PUBLIC_SITE_URL ?? "https://fantasy.ppfootball.net",
+    process.env.NEXT_PUBLIC_SITE_URL ?? "https://ppthaileague.com",
   ).origin;
   if (
     process.env.VERCEL_ENV === "production" &&

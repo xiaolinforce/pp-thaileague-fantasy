@@ -3,7 +3,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { assertDeployment, releaseHealthPaths, ReleaseError } from "./core.ts";
 import type { Deployment } from "./core.ts";
 
-const productionOrigin = "https://fantasy.ppfootball.net";
+const productionOrigin = "https://ppthaileague.com";
 const required = (name: string) => {
   const value = process.env[name];
   if (!value) throw new ReleaseError(`Missing ${name}.`);

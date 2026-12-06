@@ -47,10 +47,9 @@ export const deadlineReminderPreviewProps: DeadlineReminderEmailProps = {
   gameweekNumber: 2,
   deadlineTh: "ศุกร์ที่ 11 ก.ย. 16:30 น.",
   deadlineEn: "Fri 11 Sep 2026, 16:30 (Bangkok time)",
-  brandLogoUrl: "https://fantasy.ppfootball.net/logo.png",
-  teamUrl: "https://fantasy.ppfootball.net/team",
-  unsubscribeUrl:
-    "https://fantasy.ppfootball.net/email/unsubscribe?token=preview",
+  brandLogoUrl: "https://ppthaileague.com/logo.png",
+  teamUrl: "https://ppthaileague.com/team",
+  unsubscribeUrl: "https://ppthaileague.com/email/unsubscribe?token=preview",
 };
 
 export default function DeadlineReminderEmail({

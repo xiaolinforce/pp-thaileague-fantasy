@@ -4,7 +4,7 @@
 
 | Concern             | Production configuration                                 |
 | ------------------- | -------------------------------------------------------- |
-| Public site         | `https://fantasy.ppfootball.net` on Vercel               |
+| Public site         | `https://ppthaileague.com` on Vercel                     |
 | Source branch       | GitHub `main`                                            |
 | Database            | Neon `production` root in the `PP Prod` project          |
 | Member sign-in      | Google OAuth and passwordless Email OTP                  |
@@ -15,6 +15,24 @@
 
 Development uses a separate project in `PP Dev`. Never copy member, session,
 team, selection, score, league, or audit rows between environments.
+
+### Domain cutover and recovery
+
+Keep `ppthaileague.com`, `www.ppthaileague.com` and `fantasy.ppfootball.net`
+as direct Production aliases. A Vercel wildcard redirect would bypass the
+Guest handoff and legacy unsubscribe endpoint. Set both `BETTER_AUTH_URL`
+and `NEXT_PUBLIC_SITE_URL` to `https://ppthaileague.com` without a trailing
+slash. Keep the same Neon branch, auth secret and Google web client. Allow
+both origins and their `/api/auth/callback/google` URLs in Google and both
+hostnames in Turnstile during the transition. Keep the existing mail sender.
+
+Check the new site's health and both sign-in methods. Verify old and www
+links preserve the path and query, and check the old Guest session in its
+original browser before starting a new Guest. See [SEO](SEO.md) for indexing.
+If sign-in or handoff fails, promote the last known healthy deployment with
+its original environment, check the old host directly, and restore both
+Production URL variables before rebuilding. Never redirect the new host back
+while the old one still forwards. Keep DNS verification and both API hosts.
 
 ### Public media storage
 
@@ -416,7 +434,7 @@ below are complete. Committing or deploying code does not send any reminder.
    `REMINDER_REPLY_TO`, a strong separate `REMINDER_UNSUBSCRIBE_SECRET`, and
    `RESEND_REMINDER_WEBHOOK_SECRET` in
    Production only. Register a Resend webhook for
-   `https://fantasy.ppfootball.net/api/webhooks/resend-reminders` covering
+   `https://ppthaileague.com/api/webhooks/resend-reminders` covering
    `email.delivered`, `email.bounced`, `email.complained`, `email.suppressed`,
    and `email.failed`. Check the signed endpoint, unsubscribe page, and
    one-click POST from a controlled test address. The Admin page can send one
@@ -709,7 +727,7 @@ do not independently deploy/promote around the Actions migration/readiness gate.
    Production deployment to become Ready.
 6. Check `/`, `/api/health`, `/privacy`, `/terms`, authenticated `/team`, Google
    sign-in, Email OTP, Vercel runtime logs, and Sentry for release/source-map
-   errors. Confirm `fantasy.ppfootball.net` points to the new Current deployment.
+   errors. Confirm `ppthaileague.com` points to the new Current deployment.
 7. If a release fails, check schema compatibility before promoting a previous
    Vercel deployment. For a migration that breaks older writers, coordinate a
    write pause and the application/schema transition; an application rollback
@@ -787,7 +805,7 @@ multipart `$ACTION_ID_missing` submission, 200 for Home GET, and Next's normal
 404 with `x-nextjs-action-not-found: 1` for an unknown fetch-action ID. Request
 guard tests, Fantasy/observability tests, types, lint, formatting and build passed.
 
-Sentry monitors `https://fantasy.ppfootball.net/api/health` for application
+Sentry monitors `https://ppthaileague.com/api/health` for application
 availability, groups uncaught errors by release, and emails the account owner
 for high-priority new issues, regressions, failed/missed Cron runs, and outages.
 Production events are isolated with the `production` environment tag. Session
