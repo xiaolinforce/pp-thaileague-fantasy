@@ -71,6 +71,11 @@ const navigation = [
     icon: Trophy,
   },
   {
+    label: "กติกาเกม",
+    href: "/rules",
+    icon: BookOpenText,
+  },
+  {
     label: commonMessages.thaiLeagueFixturesNav,
     href: "/fixtures",
     icon: CalendarDays,
@@ -124,11 +129,6 @@ const accountNavigation = [
     label: "ตั้งค่า",
     href: "/settings",
     icon: Settings,
-  },
-  {
-    label: "กติกาเกม",
-    href: "/rules",
-    icon: BookOpenText,
   },
   {
     label: "ช่วยเหลือ",
@@ -512,7 +512,6 @@ export function AppShell({
   const [menuOpen, setMenuOpen] = useState(false);
   const hasSidebar =
     Boolean(identity || adminAccess) ||
-    pathname === "/rules" ||
     pathname === "/help" ||
     navigation.some(
       ({ href }) => pathname === href || pathname.startsWith(`${href}/`),

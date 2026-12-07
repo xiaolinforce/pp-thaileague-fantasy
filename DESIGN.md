@@ -124,18 +124,18 @@ their own account controls.
 
 Reuse `AppShell` and `PageHeader` for product routes.
 
-- Visitors without a session see player navigation on the seven primary routes,
-  Rules, and Help. The sidebar and drawer omit the manager menu until a Guest
+- Visitors without a session see player navigation on the primary routes and
+  Help. The sidebar and drawer omit the manager menu until a Guest
   or member session exists. Team, Points, and Leagues show the shared account
   choices within the selected route. Both fixture browsers, Standings, and News open directly.
 - Desktop uses a fixed 238px navy sidebar and a flexible main canvas.
 - Mobile and Tablet use a navy Top bar with a hamburger that opens the same full
   navigation in a left drawer.
-- The primary destinations are Team, Points, Leagues, Thai League fixtures,
-  Thai football fixtures, Standings, and News.
-  Profile, Settings, Game Rules, Help, Guest upgrade, and sign-out live in the
-  manager menu at the bottom of the Desktop sidebar and inside the compact
-  drawer. Compact modes must not remove information that Desktop users can reach.
+- The primary destinations are Team, Points, Leagues, Game Rules, Thai League
+  fixtures, Thai football fixtures, Standings, and News. Profile, Settings, Help,
+  Guest upgrade, and sign-out live in the manager menu at the bottom of the
+  Desktop sidebar and inside the compact drawer. Compact modes must not remove
+  information that Desktop users can reach.
 - The active route is identified structurally and in text treatment, not by
   color alone.
 - Points remains directly below Team. While Gameweek 1 is `open`, the Points
