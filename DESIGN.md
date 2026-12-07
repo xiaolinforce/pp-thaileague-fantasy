@@ -222,7 +222,7 @@ The public `/home` route is a summary surface, not a dashboard of equal cards.
 A navy hero leads with the open Gameweek deadline when one is ahead, a single
 Fantasy action (Start playing or Manage my team) and the next scheduled match.
 Below it, every fixture in the current Thai League Gameweek (grouped by day)
-and the top five of the featured table sit side by side on Desktop and
+and the top eight of the featured table sit side by side on Desktop and
 stack on Mobile and Tablet. The three latest articles follow as a compact
 thumbnail list on Mobile and a three-card row from Tablet. Each preview links to
 its full page with a "View all" link and explains its own empty or failed state

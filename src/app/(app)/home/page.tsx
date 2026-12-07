@@ -511,7 +511,7 @@ function StandingsPreview({
       ) : (
         <table className={styles.table}>
           <caption className="sr-only">
-            {[pick(language, "5 อันดับแรก", "Top five"), meta]
+            {[pick(language, "8 อันดับแรก", "Top eight"), meta]
               .filter(Boolean)
               .join(" · ")}
           </caption>

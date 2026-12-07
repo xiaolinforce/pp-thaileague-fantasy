@@ -17,7 +17,7 @@ import { getFixturesDataset, type FixturesDataset } from "./fixtures";
 import { listPublishedNews } from "./news";
 import { getLeagueTable, type LeagueTableData } from "./standings";
 
-const HOME_STANDINGS_LIMIT = 5;
+const HOME_STANDINGS_LIMIT = 8;
 const HOME_NEWS_LIMIT = 3;
 
 type HomeFixture = FixturesDataset["fixtures"][number];
