@@ -765,16 +765,15 @@ Do not promote a route to Reviewed or Reference without stating the exclusions.
   below the standings card. Home remains In progress.
 - **Browser evidence:** local Chrome showed the image aligned with the table
   at 360px and 1440px. At 1280px and 360px, the gallery rotated between
-  different Blob images. The measured desktop interval was about two seconds
-  with a 320ms fade.
+  different Blob images. The desktop follow-up measured about one second
+  between portraits with a 320ms fade and no playback buttons.
 - **Gallery sizing follow-up:** the gallery and Thai League fixtures card
   had the same bottom edge at 1280px, 1440px, and 1920px. The gallery measured
   400px tall at 360px, 768px, and 1279px after the height was set for smaller
   screens. The bottom edges still matched at 1280px and 1440px.
-- **Accessibility and language:** the Thai pause button worked with the
-  keyboard. Reduced-motion emulation kept the current image still and hid the
-  pause control. Local HTTP checks verified Thai and English accessible labels
-  and different first images across requests.
+- **Accessibility and language:** reduced-motion emulation kept the current
+  image still. Local HTTP checks verified different first images across
+  requests.
 - **Known exclusions:** browser review used development. Missing-image
   recovery was inspected in the component.
 

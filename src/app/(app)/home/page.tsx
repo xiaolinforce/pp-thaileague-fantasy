@@ -119,16 +119,6 @@ export default async function HomePage() {
             <PlayerGallery
               key={language}
               initialPortraits={getShuffledPlayerPortraits(language)}
-              pauseLabel={pick(
-                language,
-                "หยุดการหมุนภาพ",
-                "Pause player portraits",
-              )}
-              playLabel={pick(
-                language,
-                "เริ่มหมุนภาพ",
-                "Play player portraits",
-              )}
             />
           </div>
           <ThaiFootballPreview
