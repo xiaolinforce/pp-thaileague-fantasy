@@ -3357,8 +3357,8 @@ textarea:focus-visible {
 }
 
 .team-squad-guidance--guest {
-  color: var(--navy);
-  background: var(--orange);
+  color: var(--orange-deep);
+  background: #fff5d9;
 }
 
 .compact-market-toolbar {
