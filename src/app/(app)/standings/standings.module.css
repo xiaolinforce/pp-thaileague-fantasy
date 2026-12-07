@@ -66,13 +66,22 @@
 }
 
 .selectorLabels {
-  display: grid;
+  display: flex;
+  align-items: baseline;
   min-width: 0;
-  gap: 2px;
+  gap: 8px;
+}
+
+.selectorLabels > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .selectorSeason {
-  font-size: 12px;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .selectorDialog [data-slot="dialog-header"] {
@@ -114,16 +123,6 @@
 }
 
 @media (width >= 48rem) {
-  .selectorLabels {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-  }
-
-  .selectorSeason {
-    font-size: inherit;
-  }
-
   [data-slot="dialog-content"].selectorDialog {
     width: min(400px, calc(100% - 32px));
   }
