@@ -73,6 +73,7 @@ export default function StandingsClient({ data }: { data: LeagueTableData }) {
       >
         <header className={styles.hero}>
           <div className={styles.heroContent}>
+            <h1>{text("ตารางคะแนน", "League table")}</h1>
             {data.catalog.length > 0 && (
               <StandingsSelector
                 catalog={data.catalog}
@@ -83,7 +84,6 @@ export default function StandingsClient({ data }: { data: LeagueTableData }) {
                 onSelect={selectTable}
               />
             )}
-            <h1>{text("ตารางคะแนน", "League table")}</h1>
           </div>
         </header>
 
