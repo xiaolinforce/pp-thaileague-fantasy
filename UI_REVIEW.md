@@ -740,7 +740,7 @@ Do not promote a route to Reviewed or Reference without stating the exclusions.
 - **Status:** new route, In progress.
 - **Data/auth/Gameweek state:** signed-out visitor on the local development
   database; no open Gameweek with a future deadline, so the hero used the
-  general headline. Thai League Gameweek 11 had eight fixtures (six shown) and
+  general headline. Thai League Gameweek 11 showed all eight fixtures, and
   the featured Thai League 1 table and sample news were populated.
 - **Language and viewport evidence:** Thai at 375px and 1440px, English at
   768px. Mobile switches section previews to short club names, stacks the

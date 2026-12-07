@@ -314,14 +314,6 @@
   }
 }
 
-.page .sectionFootnote {
-  margin: 0;
-  padding: 12px 18px 14px;
-  color: var(--muted);
-  font-size: 0.875rem;
-  text-align: center;
-}
-
 /* Fixtures. */
 .fixtureBody {
   display: grid;

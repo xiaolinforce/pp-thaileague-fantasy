@@ -406,7 +406,6 @@ function FixturesPreview({
     const day = formatDay(fixture.kickoffAt, language);
     groups.set(day, [...(groups.get(day) ?? []), fixture]);
   }
-  const remaining = data ? data.total - data.fixtures.length : 0;
 
   return (
     <section
@@ -457,15 +456,6 @@ function FixturesPreview({
               </ul>
             </div>
           ))}
-          {remaining > 0 && (
-            <p className={styles.sectionFootnote}>
-              {pick(
-                language,
-                `และอีก ${remaining} นัดใน Gameweek นี้`,
-                `${remaining} more ${remaining === 1 ? "match" : "matches"} this Gameweek`,
-              )}
-            </p>
-          )}
         </div>
       )}
     </section>

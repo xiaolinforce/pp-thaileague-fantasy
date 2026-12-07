@@ -17,7 +17,6 @@ import { getFixturesDataset, type FixturesDataset } from "./fixtures";
 import { listPublishedNews } from "./news";
 import { getLeagueTable, type LeagueTableData } from "./standings";
 
-const HOME_FIXTURE_LIMIT = 6;
 const HOME_STANDINGS_LIMIT = 5;
 const HOME_NEWS_LIMIT = 3;
 
@@ -31,7 +30,6 @@ export type HomeFantasyGameweek = {
 export type HomeFixtures = {
   gameweek: number | null;
   fixtures: HomeFixture[];
-  total: number;
   next: HomeFixture | null;
 };
 
@@ -101,8 +99,7 @@ async function getHomeFixtures(now: number): Promise<HomeFixtures> {
 
   return {
     gameweek,
-    fixtures: fixtures.slice(0, HOME_FIXTURE_LIMIT),
-    total: fixtures.length,
+    fixtures,
     next,
   };
 }
