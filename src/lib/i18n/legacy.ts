@@ -34,6 +34,8 @@ const translations: Record<string, string> = {
   ตารางคะแนน: "Standings",
   กำลังโหลดตารางคะแนน: "Loading standings",
   โหลดตารางคะแนนไม่สำเร็จ: "Could not load standings",
+  กำลังโหลดหน้าแรก: "Loading home",
+  โหลดหน้าแรกไม่สำเร็จ: "Could not load home",
   กรุณาตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง:
     "Check your connection and try again.",
   โปรไฟล์และกติกา: "Profile & Rules",

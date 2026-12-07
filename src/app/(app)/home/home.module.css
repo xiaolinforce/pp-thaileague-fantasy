@@ -1,0 +1,667 @@
+.page {
+  min-width: 0;
+  display: grid;
+  gap: clamp(18px, 2.4vw, 26px);
+}
+
+/* Hero: the navy match-night surface used by Standings, with pitch markings. */
+.hero {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: 22px clamp(24px, 4vw, 56px);
+  padding: clamp(22px, 3.4vw, 38px) clamp(20px, 3.4vw, 40px);
+  border-radius: var(--radius);
+  overflow: hidden;
+  color: #fff;
+  background:
+    radial-gradient(
+      90% 140% at 100% 0%,
+      color-mix(in srgb, var(--orange) 30%, transparent) 0%,
+      transparent 58%
+    ),
+    radial-gradient(
+      70% 120% at 0% 100%,
+      color-mix(in srgb, var(--orange) 10%, transparent) 0%,
+      transparent 60%
+    ),
+    var(--navy);
+}
+
+.hero::before,
+.hero::after {
+  position: absolute;
+  z-index: -1;
+  content: "";
+  pointer-events: none;
+}
+
+/* Centre circle, plus a halfway line once the spotlight sits beside the copy. */
+.hero::before {
+  inset-block: -40%;
+  inset-inline-end: clamp(-180px, -10vw, -90px);
+  aspect-ratio: 1;
+  border: 2px solid rgb(255 255 255 / 7%);
+  border-radius: 50%;
+}
+
+.hero::after {
+  display: none;
+  inset-block: 0;
+  inset-inline-end: clamp(110px, 14vw, 190px);
+  width: 2px;
+  background: rgb(255 255 255 / 5%);
+}
+
+.heroMain {
+  min-width: 0;
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+
+.page .heroEyebrow {
+  margin: 0;
+  color: #ffb98f;
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+.page .heroTitle {
+  margin: 0;
+  color: #fff;
+  font-size: clamp(1.625rem, 3.2vw, 2.375rem);
+  font-weight: 600;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.heroDeadline {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 0 0;
+  padding: 8px 14px;
+  border: 1px solid rgb(255 255 255 / 14%);
+  border-radius: 999px;
+  color: rgb(255 255 255 / 82%);
+  background: rgb(255 255 255 / 7%);
+  line-height: 1.4;
+}
+
+.heroDeadline svg {
+  flex: none;
+  color: #ffb98f;
+}
+
+.page .heroDeadline strong {
+  color: #fff;
+  font-weight: 500;
+}
+
+.heroDescription {
+  max-width: 56ch;
+  margin: 4px 0 0;
+  color: rgb(255 255 255 / 74%);
+  line-height: 1.65;
+}
+
+.heroActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  margin-top: 8px;
+}
+
+.heroCta {
+  min-height: 46px;
+  padding-inline: 18px;
+  border-radius: 12px;
+  font-size: 1rem;
+}
+
+.heroCta:focus-visible,
+.heroLink:focus-visible {
+  outline: 2px solid #ffb98f;
+  outline-offset: 3px;
+}
+
+.heroLink {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  color: #ffcfb5;
+  text-decoration: underline;
+  text-decoration-color: rgb(255 207 181 / 45%);
+  text-underline-offset: 4px;
+}
+
+.heroLink:hover {
+  color: #fff;
+  text-decoration-color: currentColor;
+}
+
+/* Next match spotlight. */
+.spotlight {
+  min-width: 0;
+  container-type: inline-size;
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid rgb(255 255 255 / 12%);
+  border-radius: 16px;
+  background: rgb(255 255 255 / 6%);
+  backdrop-filter: blur(2px);
+}
+
+.page .spotlightLabel {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin: 0;
+  color: rgb(255 255 255 / 68%);
+  font-size: 0.875rem;
+}
+
+.spotlightLabel span:first-child {
+  color: #ffb98f;
+  font-weight: 500;
+}
+
+.spotlightMatch {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+}
+
+.spotlightClub {
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  text-align: center;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.spotlightClub > :first-child {
+  width: 34px;
+  height: 34px;
+  box-shadow: 0 0 0 3px rgb(255 255 255 / 10%);
+}
+
+.spotlightKickoff {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding-top: 2px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.page .spotlightKickoff strong {
+  color: #fff;
+  font-size: 1.375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.spotlightKickoff span {
+  color: rgb(255 255 255 / 66%);
+  font-size: 0.875rem;
+}
+
+/* Preview sections. */
+.columns {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: inherit;
+}
+
+.section {
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.sectionHead {
+  min-height: 72px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 14px 14px 18px;
+}
+
+.section .sectionHead {
+  border-bottom: 1px solid var(--line);
+}
+
+.newsSection .sectionHead {
+  padding-inline: 0;
+}
+
+.sectionIcon {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  color: var(--orange-deep);
+  background: var(--orange-soft);
+}
+
+.sectionHeading {
+  min-width: 0;
+  flex: 1;
+  display: grid;
+}
+
+.page .sectionHeading h2 {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.page .sectionHeading p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.sectionLink {
+  flex: none;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-inline: 10px;
+  border-radius: 10px;
+  color: var(--orange-deep);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.sectionLink:hover {
+  background: var(--orange-soft);
+}
+
+.sectionLink:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 1px;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .sectionLink svg {
+    transition: translate 160ms ease;
+  }
+
+  .sectionLink:hover svg {
+    translate: 2px 0;
+  }
+}
+
+.page .sectionFootnote {
+  margin: 0;
+  padding: 12px 18px 14px;
+  color: var(--muted);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+/* Fixtures. */
+.fixtureBody {
+  display: grid;
+}
+
+.fixtureDay + .fixtureDay {
+  border-top: 1px solid var(--line);
+}
+
+.page .fixtureDate {
+  margin: 0;
+  padding: 10px 18px 4px;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+.fixtureList {
+  margin: 0;
+  padding: 0 0 6px;
+  list-style: none;
+}
+
+.fixtureRow {
+  min-height: 52px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 4.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 4px 18px;
+}
+
+.fixtureClub {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  line-height: 1.35;
+}
+
+.fixtureClubHome {
+  flex-direction: row-reverse;
+  text-align: end;
+}
+
+.fixtureClub > :first-child {
+  flex: none;
+}
+
+.clubName {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.clubShortName {
+  display: none;
+  min-width: 0;
+}
+
+.page .fixtureState {
+  min-height: 32px;
+  display: grid;
+  place-items: center;
+  padding-inline: 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--ink);
+  background: var(--warm);
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.page .fixtureStateScore {
+  border-color: color-mix(in srgb, var(--orange) 35%, transparent);
+  color: var(--orange-deep);
+  background: var(--orange-soft);
+}
+
+.page .fixtureStateMuted {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+/* Narrow cards use short club names so both sides stay on one line. */
+@container (width < 30rem) {
+  .fixtureRow {
+    grid-template-columns: minmax(0, 1fr) 4rem minmax(0, 1fr);
+    gap: 8px;
+    padding-inline: 14px;
+  }
+
+  .fixtureRow .clubName,
+  .table .clubName {
+    display: none;
+  }
+
+  .fixtureRow .clubShortName,
+  .table .clubShortName {
+    display: inline;
+  }
+}
+
+/* Standings. */
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.table th,
+.table td {
+  padding: 10px 8px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.table thead th {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+  background: #faf9f7;
+}
+
+.table abbr {
+  text-decoration: none;
+}
+
+.table tbody tr + tr {
+  border-top: 1px solid #f0eeeb;
+}
+
+.table .positionCell {
+  position: relative;
+  width: 3rem;
+  padding-inline-start: 18px;
+}
+
+.table tbody tr[data-standings-zone-color] .positionCell::before {
+  position: absolute;
+  inset-block: 8px;
+  inset-inline-start: 0;
+  width: 4px;
+  border-radius: 0 4px 4px 0;
+  background: var(--standings-zone-color);
+  content: "";
+}
+
+.table .tableClubCell {
+  width: 100%;
+  text-align: start;
+}
+
+.page .table tbody .tableClubCell {
+  font-weight: 400;
+}
+
+.tableClub {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: normal;
+}
+
+.table .pointsCell {
+  padding-inline-end: 18px;
+}
+
+.page .table .pointsCell strong {
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.table .positive {
+  color: var(--green);
+}
+
+.table .negative {
+  color: var(--red);
+}
+
+/* News. */
+.newsSection {
+  min-width: 0;
+  display: grid;
+}
+
+.newsList {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.newsList > li {
+  min-width: 0;
+  display: grid;
+}
+
+.newsCard {
+  position: relative;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  box-shadow: 0 8px 22px rgb(40 35 30 / 3.5%);
+}
+
+.newsThumb {
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--warm);
+}
+
+.newsImage {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+.newsBody {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.page .newsTitle {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.newsLink {
+  text-decoration: none;
+}
+
+.newsLink::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  content: "";
+}
+
+.newsLink:focus-visible {
+  outline: none;
+  color: var(--orange-deep);
+}
+
+.newsCard:has(.newsLink:focus-visible) {
+  outline: 3px solid var(--orange);
+  outline-offset: 3px;
+}
+
+@media (hover: hover) {
+  .newsCard:hover {
+    border-color: color-mix(in srgb, var(--orange) 35%, var(--line));
+  }
+
+  .newsCard:hover .newsLink {
+    color: var(--orange-deep);
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .newsCard {
+    transition:
+      transform 160ms ease,
+      border-color 160ms ease;
+  }
+
+  .newsCard:hover {
+    transform: translateY(-2px);
+  }
+}
+
+@container (width < 20rem) {
+  .spotlightClub .clubName {
+    display: none;
+  }
+
+  .spotlightClub .clubShortName {
+    display: inline;
+  }
+}
+
+@media (min-width: 48rem) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr) minmax(15rem, 21rem);
+  }
+
+  .hero::after {
+    display: block;
+  }
+
+  .newsList {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+  }
+
+  .newsCard {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    align-items: start;
+    gap: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .newsThumb {
+    border-radius: 0;
+  }
+
+  .newsBody {
+    gap: 8px;
+    padding: 16px 18px 18px;
+  }
+
+  .page .newsTitle {
+    min-block-size: 2lh;
+    font-size: 1.0625rem;
+  }
+}
+
+@media (min-width: 80rem) {
+  .columns {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  }
+}

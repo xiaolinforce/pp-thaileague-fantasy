@@ -13,8 +13,8 @@ provisional/final Gameweek scores, and presents Classic league standings.
 - One manager identity per account, with one automatically provisioned empty team draft per season.
 - Landing, team selection, transfers, points, leagues, fixtures, standings, profile,
   settings, public rules/help, and internal Fantasy administration screens.
-- Visitors can browse Thai League fixtures, match details, and the league table
-  before signing in. Start playing opens the shared sign-in choices. Team,
+- Visitors can browse the home summary, Thai League fixtures, match details, and
+  the league table before signing in. Start playing opens the shared sign-in choices. Team,
   Points, and Leagues appear in the navigation once a Guest or member session
   starts. Direct links to those pages also offer the sign-in choices.
 - Thai source interface with an English display preference persisted per member
@@ -63,6 +63,7 @@ and import match statistics and Fantasy points.
 | ------------------------------ | ------------------------------------------------------------------------------------------- |
 | `/`                            | Account/Guest onboarding and sign-in.                                                       |
 | `/upgrade`                     | Upgrade the current Guest while preserving its team when possible.                          |
+| `/home`                        | Public home: Fantasy deadline, next match, current fixtures, top five, and latest news.     |
 | `/team`                        | Lineup, captaincy, chips, player discovery, and squad revisions.                            |
 | `/points`                      | Gameweek score and category breakdown.                                                      |
 | `/leagues`                     | Overall standings plus Private League creation and joining.                                 |

@@ -27,6 +27,7 @@ import {
   Database,
   MailCheck,
   FileInput,
+  House,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -58,6 +59,7 @@ import { commonMessages } from "@/lib/i18n/common";
 import styles from "./app-shell.module.css";
 
 const navigation = [
+  { label: commonMessages.homeNav, href: "/home", icon: House },
   {
     label: commonMessages.thaiLeagueFixturesNav,
     href: "/fixtures",

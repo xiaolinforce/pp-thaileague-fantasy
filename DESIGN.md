@@ -127,12 +127,12 @@ Reuse `AppShell` and `PageHeader` for product routes.
 - Visitors without a session see Start playing and Game Rules in the Fantasy
   group. Start playing opens the shared account choices on `/team`. Direct
   links to Team, Points, and Leagues still show those choices and keep the
-  requested destination. Both fixture browsers, Standings, and News open
+  requested destination. Home, both fixture browsers, Standings, and News open
   directly.
 - Desktop uses a fixed 238px navy sidebar and a flexible main canvas.
 - Mobile and Tablet use a navy Top bar with a hamburger that opens the same full
   navigation in a left drawer.
-- The main navigation shows Thai League fixtures, Thai football fixtures,
+- The main navigation shows Home, Thai League fixtures, Thai football fixtures,
   Standings, and News above the divider. Below it, a small orange Fantasy label
   introduces the Fantasy group. Guest and member sessions see Team, Points,
   Leagues, and Game Rules there. Profile, Settings, Help, Guest upgrade, and
@@ -170,6 +170,7 @@ grid:
 | Account identity      | `/profile`                    | Clear ownership, editable/read-only fields, save or upgrade feedback. |
 | Settings              | `/settings`                   | One preference task, persistence scope, pending and result feedback.  |
 | Long-form reading     | `/rules`, `/help`             | Contents, readable sections, recovery and real support destinations.  |
+| Public summary        | `/home`                       | Lead status and one action, then one linked preview per source.       |
 | Operational tool      | `/admin/fantasy`              | Safe task grouping, affected records, consequences, audit context.    |
 
 Only Team and Points currently have reference status. The other archetypes are
@@ -216,6 +217,16 @@ News articles use a single reading column with a clear heading, publication
 date, linked team tags, and named source links. Article images reserve a 16:9
 slot until the browser knows the original aspect ratio. When the external image
 is absent or fails, the article reads continuously.
+
+The public `/home` route is a summary surface, not a dashboard of equal cards.
+A navy hero leads with the open Gameweek deadline when one is ahead, a single
+Fantasy action (Start playing or Manage my team) and the next scheduled match.
+Below it, the current Thai League Gameweek fixtures (up to six, grouped by
+day) and the top five of the featured table sit side by side on Desktop and
+stack on Mobile and Tablet. The three latest articles follow as a compact
+thumbnail list on Mobile and a three-card row from Tablet. Each preview links to
+its full page with a "View all" link and explains its own empty or failed state
+without hiding the other previews. Narrow cards switch to short club names.
 
 Use short translated labels in document contents and dense table headers. Keep
 full section headings and preserve scoring conditions in visible notes beside

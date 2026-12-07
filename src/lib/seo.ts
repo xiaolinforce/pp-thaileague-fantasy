@@ -4,6 +4,7 @@ export const SITE_URL = "https://ppthaileague.com";
 export const SITE_NAME = "PP Thai League Fantasy";
 export const PUBLIC_PATHS = [
   "/",
+  "/home",
   "/rules",
   "/fixtures",
   "/standings",
@@ -26,6 +27,16 @@ const copy: Record<PublicPath, { th: [string, string]; en: [string, string] }> =
       en: [
         "Thai League Fantasy 2026/27",
         "Build a 15-player Thai League fantasy squad, choose your captain and compete with friends using points from real matches. Try playing as a guest.",
+      ],
+    },
+    "/home": {
+      th: [
+        "หน้าแรกไทยลีก: โปรแกรม ตารางคะแนน และข่าวล่าสุด",
+        "สรุปไทยลีกในหน้าเดียว ดูโปรแกรมแข่งสัปดาห์นี้ หัวตารางคะแนน ข่าวล่าสุด และเวลาปิดรับจัดทีมแฟนตาซี",
+      ],
+      en: [
+        "Thai League home: fixtures, table and latest news",
+        "Thai League at a glance: this week's fixtures, the top of the table, the latest news and the Fantasy deadline.",
       ],
     },
     "/rules": {

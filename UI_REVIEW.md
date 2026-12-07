@@ -142,6 +142,7 @@ full authentication-flow audit; the route maturity labels below remain valid.
 | `/points`                     | Summary and detail    | Reference   | Refined baseline for primary result, comparison, detail, and empty state.                                                                                                                                               |
 | `/`                           | Authentication flow   | Unreviewed  | Audit Guest, provider availability, Email OTP stages, errors, and compact flow.                                                                                                                                         |
 | `/upgrade`                    | Authentication flow   | Unreviewed  | Audit preservation messaging, provider states, cancellation, and recovery.                                                                                                                                              |
+| `/home`                       | Public summary        | In progress | Hero, fixtures, top-five table, and news previews rendered in Thai/English on Mobile, Tablet, and Desktop; signed-in CTA, open-deadline hero, and failed-section states remain.                                         |
 | `/fixtures`                   | Data browser          | In progress | Focused Gameweek browsing implemented; empty, bilingual, and responsive states remain the next review focus.                                                                                                            |
 | `/thai-football`              | Data browser          | In progress | Month selection, competition labels, club colors and flags, and full-time details.                                                                                                                                      |
 | `/standings`                  | Ranking/community     | In progress | The featured season opens by default. Published links can open multiple named tables, and fixture-linked tables show form.                                                                                              |
@@ -730,6 +731,31 @@ Verification commands:
 Do not promote a route to Reviewed or Reference without stating the exclusions.
 
 ## Current documentation and implementation debt
+
+### 2026-12-07 — Public home summary
+
+- **Route and task:** `/home`; add Home as the first main navigation item and
+  summarize the Fantasy deadline, next match, current Thai League Gameweek
+  fixtures, the top five of the featured table, and the three latest articles.
+- **Status:** new route, In progress.
+- **Data/auth/Gameweek state:** signed-out visitor on the local development
+  database; no open Gameweek with a future deadline, so the hero used the
+  general headline. Thai League Gameweek 11 had eight fixtures (six shown) and
+  the featured Thai League 1 table and sample news were populated.
+- **Language and viewport evidence:** Thai at 375px and 1440px, English at
+  768px. Mobile switches section previews to short club names, stacks the
+  spotlight under the hero copy and lists news as thumbnails; Tablet places the
+  spotlight beside the copy and shows three news cards; Desktop puts fixtures
+  and the table side by side. The drawer lists Home first and marks it active.
+  No console errors.
+- **Accessibility evidence:** visually hidden page heading, labelled sections,
+  a captioned table with written headers, "View all" links that include the
+  section name, written score/kickoff labels, and stretched news links with a
+  visible card focus ring.
+- **Known exclusions:** the signed-in "Manage my team" action, the open
+  Gameweek deadline, empty sources, and a failed section were verified by
+  source inspection only. Previews show stored scores; in-progress live scores
+  remain on the fixture calendars.
 
 ### 2026-09-09 — Immediate transfer cancellation feedback
 

@@ -8,7 +8,7 @@ the existing language preference. English is a display mode on the same URL,
 not a separate locale route. Do not publish `/en` hreflang until real English
 routes and their canonical policy exist.
 
-Indexable routes include `/`, `/rules`, `/help`, `/privacy`, `/terms`,
+Indexable routes include `/`, `/home`, `/rules`, `/help`, `/privacy`, `/terms`,
 `/fixtures`, `/thai-football`, `/standings` when populated, `/news`, and
 published news articles. Each has its own title, description,
 canonical, Open Graph and Twitter metadata. The home page includes a WebSite
