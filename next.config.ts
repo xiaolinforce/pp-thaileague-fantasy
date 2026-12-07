@@ -26,7 +26,7 @@ const nextConfig: NextConfig = {
   },
   distDir:
     isDevelopment && process.env.PP_FANTASY_E2E === "1"
-      ? ".next/e2e"
+      ? ".next-e2e"
       : undefined,
   async headers() {
     return [

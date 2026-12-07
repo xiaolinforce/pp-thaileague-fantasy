@@ -444,8 +444,9 @@ Playwright verifies the disposable branch ID and database name, applies pending
 workspace migrations to that branch, and loads `gw1-before` through the guarded
 scenario runner. The test Gameweek uses the current tier rules so that squad
 auto-fill and save validation agree. Playwright starts its own Next.js server
-on port 3016 with build output under `.next/e2e`, so the regular development
-server can stay open.
+on port 3016 with build output under `.next-e2e`. The regular development
+server can stay open, and `next build` can clean `.next` without deleting
+the running test server's webpack cache.
 The mobile Chromium suite covers captain persistence after reload, rejection
 of a stale Team edit after the server deadline, and historical Gameweek Points
 with a persisted English language preference. The Points case uses `gw2-final`
