@@ -473,19 +473,13 @@ function SidebarContent({
                 )}
                 {linkFor({
                   href,
-                  className: isStartPlaying
-                    ? styles.startPlaying
-                    : active
-                      ? "active"
-                      : undefined,
+                  className: active ? "active" : undefined,
                   ariaCurrent: active ? "page" : undefined,
                   children: (
                     <>
                       <Icon size={20} strokeWidth={1.8} aria-hidden="true" />
                       <span>{localizedLabel}</span>
-                      {active && !isStartPlaying && (
-                        <span className="nav-pip" />
-                      )}
+                      {active && <span className="nav-pip" />}
                     </>
                   ),
                 })}
