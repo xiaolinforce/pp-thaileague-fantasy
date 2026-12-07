@@ -43,6 +43,19 @@
   }
 }
 
+@media (min-width: 80rem) {
+  .gallery {
+    flex: 1;
+    min-block-size: 10rem;
+    aspect-ratio: auto;
+  }
+
+  .image,
+  .incoming {
+    object-position: center top;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .incoming {
     animation: none;

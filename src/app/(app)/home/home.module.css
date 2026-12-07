@@ -516,5 +516,11 @@
 @media (min-width: 80rem) {
   .columns {
     grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    align-items: stretch;
+  }
+
+  .standingsColumn {
+    display: flex;
+    flex-direction: column;
   }
 }

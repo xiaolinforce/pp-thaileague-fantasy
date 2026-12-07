@@ -237,8 +237,10 @@ of its heading row, shown as an arrow icon alone on Mobile, and explains its own
 hiding the other previews. The narrow standings preview switches to short club
 names.
 
-A 16:9 player portrait sits immediately below the standings card at every
-width. The gallery shuffles once on entry and crossfades to the next portrait
+A player portrait sits immediately below the standings card. On Desktop it
+fills the rest of the standings column so its lower edge aligns with the Thai
+League fixtures card. It keeps a 16:9 aspect ratio on smaller screens.
+The gallery shuffles once on entry and crossfades to the next portrait
 every two seconds while visible. Its pause button has Thai and English action
 labels. Reduced motion keeps the first portrait still. Images are progressively
 loaded from the shared public Blob collection, with failed images skipped.

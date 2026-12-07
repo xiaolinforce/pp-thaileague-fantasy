@@ -767,6 +767,9 @@ Do not promote a route to Reviewed or Reference without stating the exclusions.
   at 360px and 1440px. At 1280px and 360px, the gallery rotated between
   different Blob images. The measured desktop interval was about two seconds
   with a 320ms fade.
+- **Desktop alignment follow-up:** the gallery and Thai League fixtures card
+  had the same bottom edge at 1280px, 1440px, and 1920px. The gallery kept a
+  16:9 aspect ratio at 360px and 1279px.
 - **Accessibility and language:** the Thai pause button worked with the
   keyboard. Reduced-motion emulation kept the current image still and hid the
   pause control. Local HTTP checks verified Thai and English accessible labels
