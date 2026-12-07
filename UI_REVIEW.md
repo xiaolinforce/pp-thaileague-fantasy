@@ -25,6 +25,14 @@ when new behavior invalidates prior coverage.
 
 ## Current route inventory
 
+2026-12-07 signed-out navigation: local Chrome showed Start playing and Game
+Rules in the Fantasy menu at 390px and 1280px in Thai and English. Start playing
+opened the shared sign-in choices on `/team` and closed the mobile drawer.
+Direct visits to `/points` and `/leagues` also showed the sign-in choices.
+Component rendering with Guest and member identities showed Team, Points, and
+Leagues and confirmed the existing disabled Points state. The check stopped
+at the sign-in choices and created no accounts.
+
 2026-12-05 provisional match scores: local Chrome exercised both calendars
 in Thai at 1366px and in English at 360px. With an intercepted
 pair of feeds and a controlled clock, both pages waited for kickoff, showed a

@@ -381,7 +381,8 @@ The following are product constraints, not yet reference visual patterns:
 - Guest profiles expose upgrade rather than editable identity fields. Member
   profiles expose permitted naming and sign-out controls.
 - Put both fixture browsers, Standings, and News above the main navigation
-  divider. Put Team, Points, Leagues, and Game Rules below it. Put Profile,
+  divider. Below it, show Start playing and Game Rules to visitors and Team,
+  Points, Leagues, and Game Rules to Guest and member sessions. Put Profile,
   Settings, Help, upgrade, and sign-out in one manager menu with an upward
   Desktop popover and an inline expandable section in the compact drawer.
 - Profile owns account/team identity only. Settings owns language persistence,

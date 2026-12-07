@@ -124,19 +124,21 @@ their own account controls.
 
 Reuse `AppShell` and `PageHeader` for product routes.
 
-- Visitors without a session see player navigation on the primary routes and
-  Help. The sidebar and drawer omit the manager menu until a Guest
-  or member session exists. Team, Points, and Leagues show the shared account
-  choices within the selected route. Both fixture browsers, Standings, and News open directly.
+- Visitors without a session see Start playing and Game Rules in the Fantasy
+  group. Start playing opens the shared account choices on `/team`. Direct
+  links to Team, Points, and Leagues still show those choices and keep the
+  requested destination. Both fixture browsers, Standings, and News open
+  directly.
 - Desktop uses a fixed 238px navy sidebar and a flexible main canvas.
 - Mobile and Tablet use a navy Top bar with a hamburger that opens the same full
   navigation in a left drawer.
 - The main navigation shows Thai League fixtures, Thai football fixtures,
   Standings, and News above the divider. Below it, a small orange Fantasy label
-  introduces Team, Points, Leagues, and Game Rules. Profile, Settings, Help,
-  Guest upgrade, and sign-out live in the manager menu at the bottom of the
-  Desktop sidebar and inside the compact drawer. Compact modes must not remove
-  information that Desktop users can reach.
+  introduces the Fantasy group. Guest and member sessions see Team, Points,
+  Leagues, and Game Rules there. Profile, Settings, Help, Guest upgrade, and
+  sign-out live in the manager menu at the bottom of the Desktop sidebar and
+  inside the compact drawer. Compact modes must not remove information that
+  Desktop users can reach.
 - The active route is identified structurally and in text treatment, not by
   color alone.
 - Points remains directly below Team. While Gameweek 1 is `open`, the Points

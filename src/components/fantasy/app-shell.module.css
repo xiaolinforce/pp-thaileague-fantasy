@@ -17,6 +17,15 @@
   line-height: 1.5;
 }
 
+:global(.side-nav) .startPlaying {
+  background: var(--orange-action);
+  color: #fff;
+}
+
+:global(.side-nav) .startPlaying:hover {
+  background: var(--orange-action-hover);
+}
+
 :global(.side-nav) .disabledNavigationItem {
   position: relative;
   width: 100%;

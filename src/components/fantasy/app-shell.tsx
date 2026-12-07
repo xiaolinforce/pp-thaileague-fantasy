@@ -12,6 +12,7 @@ import {
   LogOut,
   Menu,
   Newspaper,
+  Play,
   Radio,
   Settings,
   Shirt,
@@ -372,6 +373,7 @@ function SidebarContent({
   const { requestNavigation } = useNavigationBlocker();
   const { pointsEnabled } = useNavigationAvailability();
   const { language, message, translate } = useLanguage();
+  const showStartPlaying = !identity && !adminAccess;
   const pointsDisabledLabel =
     language === "th"
       ? "คะแนนทีมฉัน — เปิดใช้งานหลัง Gameweek 1 ปิดรับจัดทีม"
@@ -415,7 +417,19 @@ function SidebarContent({
         aria-label={translate("เมนูหลัก")}
       >
         {(adminAccess ? adminNavigation : navigation).map(
-          ({ label, href, icon: Icon }) => {
+          ({ label: itemLabel, href, icon: ItemIcon }) => {
+            if (
+              showStartPlaying &&
+              (href === "/points" || href === "/leagues")
+            ) {
+              return null;
+            }
+
+            const isStartPlaying = showStartPlaying && href === "/team";
+            const label = isStartPlaying
+              ? commonMessages.startPlaying
+              : itemLabel;
+            const Icon = isStartPlaying ? Play : ItemIcon;
             const localizedLabel =
               typeof label === "string" ? translate(label) : label[language];
             const active =
@@ -459,13 +473,19 @@ function SidebarContent({
                 )}
                 {linkFor({
                   href,
-                  className: active ? "active" : undefined,
+                  className: isStartPlaying
+                    ? styles.startPlaying
+                    : active
+                      ? "active"
+                      : undefined,
                   ariaCurrent: active ? "page" : undefined,
                   children: (
                     <>
                       <Icon size={20} strokeWidth={1.8} aria-hidden="true" />
                       <span>{localizedLabel}</span>
-                      {active && <span className="nav-pip" />}
+                      {active && !isStartPlaying && (
+                        <span className="nav-pip" />
+                      )}
                     </>
                   ),
                 })}

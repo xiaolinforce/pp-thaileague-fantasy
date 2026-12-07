@@ -14,8 +14,9 @@ provisional/final Gameweek scores, and presents Classic league standings.
 - Landing, team selection, transfers, points, leagues, fixtures, standings, profile,
   settings, public rules/help, and internal Fantasy administration screens.
 - Visitors can browse Thai League fixtures, match details, and the league table
-  before signing in. Team, Points, and Leagues show shared sign-in choices to
-  visitors and open the Fantasy workspace with a Guest or member session.
+  before signing in. Start playing opens the shared sign-in choices. Team,
+  Points, and Leagues appear in the navigation once a Guest or member session
+  starts. Direct links to those pages also offer the sign-in choices.
 - Thai source interface with an English display preference persisted per member
   account and stored on the current device for Guests.
 - Fifteen-player squads, valid FPL-style formations, two player tiers with at
