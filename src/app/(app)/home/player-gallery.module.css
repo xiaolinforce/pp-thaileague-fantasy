@@ -1,7 +1,7 @@
 .gallery {
   position: relative;
   isolation: isolate;
-  aspect-ratio: 16 / 9;
+  block-size: 400px;
   overflow: hidden;
   border-radius: var(--radius);
   background: var(--navy);
@@ -10,7 +10,7 @@
 .image,
 .incoming {
   object-fit: cover;
-  object-position: center;
+  object-position: center top;
 }
 
 .incoming {
@@ -47,12 +47,7 @@
   .gallery {
     flex: 1;
     min-block-size: 10rem;
-    aspect-ratio: auto;
-  }
-
-  .image,
-  .incoming {
-    object-position: center top;
+    block-size: auto;
   }
 }
 
