@@ -55,30 +55,6 @@
   text-wrap: balance;
 }
 
-.heroDeadline {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin: 2px 0 0;
-  padding: 8px 14px;
-  border: 1px solid rgb(255 255 255 / 14%);
-  border-radius: 999px;
-  color: rgb(255 255 255 / 82%);
-  background: rgb(255 255 255 / 7%);
-  line-height: 1.4;
-}
-
-.heroDeadline svg {
-  flex: none;
-  color: #ffb98f;
-}
-
-.page .heroDeadline strong {
-  color: #fff;
-  font-weight: 500;
-}
-
 .heroDescription {
   max-width: 56ch;
   margin: 4px 0 0;

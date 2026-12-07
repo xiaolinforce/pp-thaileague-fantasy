@@ -1,17 +1,9 @@
 import "server-only";
 
 import * as Sentry from "@sentry/nextjs";
-import { and, asc, eq, gt } from "drizzle-orm";
 import { connection } from "next/server";
 
-import { db } from "@/db";
-import { fantasyGameweeks, fantasySeasons } from "@/db/schema";
 import type { InterfaceLanguage } from "@/lib/auth/preferences";
-import {
-  getDeadlineLabels,
-  type DeadlineLabels,
-} from "@/lib/fantasy/deadline-presentation";
-import { FANTASY_SEASON_SLUG } from "@/lib/fantasy/provisioning";
 import type { NewsFeedCard } from "@/lib/news";
 import { getFixturesDataset, type FixturesDataset } from "./fixtures";
 import { listPublishedNews } from "./news";
@@ -26,11 +18,6 @@ const HOME_NEWS_LIMIT = 3;
 
 type HomeFixture = FixturesDataset["fixtures"][number];
 
-export type HomeFantasyGameweek = {
-  number: number;
-  deadline: DeadlineLabels;
-};
-
 export type HomeFixtures = {
   gameweek: number | null;
   fixtures: HomeFixture[];
@@ -44,7 +31,6 @@ export type HomeStandings = {
 };
 
 export type HomeOverview = {
-  fantasy: PromiseSettledResult<HomeFantasyGameweek | null>;
   fixtures: PromiseSettledResult<HomeFixtures>;
   standings: PromiseSettledResult<HomeStandings>;
   thaiFootball: PromiseSettledResult<ThaiFootballMatchDay | null>;
@@ -53,38 +39,6 @@ export type HomeOverview = {
 
 function kickoffTime(fixture: HomeFixture) {
   return fixture.kickoffAt ? Date.parse(fixture.kickoffAt) : Infinity;
-}
-
-/** The open Gameweek whose stored deadline is still ahead, if any. */
-async function getOpenFantasyGameweek(
-  now: Date,
-): Promise<HomeFantasyGameweek | null> {
-  const [gameweek] = await db
-    .select({
-      number: fantasyGameweeks.number,
-      deadlineAt: fantasyGameweeks.deadlineAt,
-    })
-    .from(fantasyGameweeks)
-    .innerJoin(
-      fantasySeasons,
-      eq(fantasyGameweeks.fantasySeasonId, fantasySeasons.id),
-    )
-    .where(
-      and(
-        eq(fantasySeasons.slug, FANTASY_SEASON_SLUG),
-        eq(fantasyGameweeks.status, "open"),
-        gt(fantasyGameweeks.deadlineAt, now),
-      ),
-    )
-    .orderBy(asc(fantasyGameweeks.number))
-    .limit(1);
-
-  return gameweek
-    ? {
-        number: gameweek.number,
-        deadline: getDeadlineLabels(gameweek.deadlineAt.toISOString()),
-      }
-    : null;
 }
 
 async function getHomeFixtures(): Promise<HomeFixtures> {
@@ -133,15 +87,13 @@ export async function getHomeOverview(
 ): Promise<HomeOverview> {
   await connection();
   const now = new Date();
-  const [fantasy, fixtures, standings, thaiFootball, news] =
-    await Promise.allSettled([
-      getOpenFantasyGameweek(now),
-      getHomeFixtures(),
-      getHomeStandings(),
-      getNextThaiFootballMatchDay(now),
-      getHomeNews(language),
-    ]);
-  const sections = { fantasy, fixtures, standings, thaiFootball, news };
+  const [fixtures, standings, thaiFootball, news] = await Promise.allSettled([
+    getHomeFixtures(),
+    getHomeStandings(),
+    getNextThaiFootballMatchDay(now),
+    getHomeNews(language),
+  ]);
+  const sections = { fixtures, standings, thaiFootball, news };
   for (const [section, result] of Object.entries(sections)) {
     if (result.status === "rejected") {
       Sentry.captureException(result.reason, {

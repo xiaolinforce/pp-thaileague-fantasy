@@ -150,7 +150,7 @@ full authentication-flow audit; the route maturity labels below remain valid.
 | `/points`                     | Summary and detail    | Reference   | Refined baseline for primary result, comparison, detail, and empty state.                                                                                                                                               |
 | `/start-fantasy`              | Authentication flow   | In progress | Existing full-page onboarding. Guest, provider availability, Email OTP stages, errors, and compact flow remain review priorities.                                                                                       |
 | `/upgrade`                    | Authentication flow   | Unreviewed  | Audit preservation messaging, provider states, cancellation, and recovery.                                                                                                                                              |
-| `/`                           | Public summary        | In progress | Hero, fixtures, top-six table, and news previews rendered in Thai/English on Mobile, Tablet, and Desktop; signed-in CTA, open-deadline hero, and failed-section states remain.                                          |
+| `/`                           | Public summary        | In progress | Hero, fixtures, top-six table, and news previews rendered in Thai/English on Mobile, Tablet, and Desktop; signed-in Start playing redirect and failed-section states remain.                                            |
 | `/fixtures`                   | Data browser          | In progress | Focused Gameweek browsing implemented; empty, bilingual, and responsive states remain the next review focus.                                                                                                            |
 | `/thai-football`              | Data browser          | In progress | Month selection, competition labels, club colors and flags, and full-time details.                                                                                                                                      |
 | `/standings`                  | Ranking/community     | In progress | The featured season opens by default. Published links can open multiple named tables, and fixture-linked tables show form.                                                                                              |
@@ -766,6 +766,18 @@ Do not promote a route to Reviewed or Reference without stating the exclusions.
   Gameweek deadline, empty sources, and a failed section were verified by
   source inspection only. Previews show stored scores; in-progress live scores
   remain on the fixture calendars.
+
+### 2026-12-08 — Home hero for every visitor
+
+- **Route and task:** `/`; the hero no longer varies by sign-in or Gameweek
+  state. Every visitor sees "มาจัดทีมแฟนตาซีของคุณกัน" / "Build your Fantasy
+  team", the same description, and one "เริ่มเล่นแฟนตาซี" / "Start playing
+  Fantasy" link to `/start-fantasy`, which redirects a manager with a team to
+  `/team`. The open-Gameweek headline, deadline pill and "Manage my team"
+  variant were removed. Home remains In progress.
+- **Evidence:** source inspection, type check, lint, and the updated
+  `e2e/start-fantasy.spec.ts` assertion; local browser check of the signed-out
+  hero in Thai and English.
 
 ### 2026-12-07 — Home player portraits
 

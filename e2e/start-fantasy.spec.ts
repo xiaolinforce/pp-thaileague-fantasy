@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("Home leads to the full Guest entry and preserves an old sign-in destination", async ({
+test("Home leads every visitor through Start playing and preserves an old sign-in destination", async ({
   page,
 }) => {
   await page.goto("/");
@@ -20,7 +20,6 @@ test("Home leads to the full Guest entry and preserves an old sign-in destinatio
   await expect(page).toHaveURL(/\/leagues$/);
 
   await page.goto("/");
-  await expect(
-    page.getByRole("link", { name: "จัดทีมของฉัน" }),
-  ).toHaveAttribute("href", "/team");
+  await start.click();
+  await expect(page).toHaveURL(/\/team$/);
 });

@@ -2,11 +2,9 @@ import {
   ArrowRight,
   CalendarDays,
   CalendarRange,
-  Clock3,
   ListOrdered,
   Newspaper,
   Play,
-  Shirt,
   type LucideIcon,
 } from "lucide-react";
 import Image from "next/image";
@@ -20,7 +18,6 @@ import { newsHref } from "@/components/news/news-urls";
 import { buttonVariants } from "@/components/ui/button";
 import {
   getHomeOverview,
-  type HomeFantasyGameweek,
   type HomeFixtures,
   type HomeStandings,
 } from "@/data/home";
@@ -29,7 +26,6 @@ import type {
   ThaiFootballMatchDay,
 } from "@/data/thai-football";
 import type { InterfaceLanguage } from "@/lib/auth/preferences";
-import { getCurrentFantasyIdentity } from "@/lib/auth/context";
 import { START_FANTASY_PATH } from "@/lib/auth/return-to";
 import { localize, type CompetitionClubView } from "@/lib/competition-types";
 import { getRequestLanguage } from "@/lib/i18n/server";
@@ -83,11 +79,7 @@ function signed(value: number) {
 
 export default async function HomePage() {
   const language = await getRequestLanguage();
-  const [identity, overview] = await Promise.all([
-    getCurrentFantasyIdentity(),
-    getHomeOverview(language),
-  ]);
-  const hasTeam = Boolean(identity?.manager && identity.team);
+  const overview = await getHomeOverview(language);
   const fixtures =
     overview.fixtures.status === "fulfilled" ? overview.fixtures.value : null;
 
@@ -106,15 +98,7 @@ export default async function HomePage() {
         <h1 className="sr-only">
           {pick(language, "แฟนตาซีไทยลีก", "Thai League Fantasy")}
         </h1>
-        <HomeHero
-          language={language}
-          hasTeam={hasTeam}
-          gameweek={
-            overview.fantasy.status === "fulfilled"
-              ? overview.fantasy.value
-              : null
-          }
-        />
+        <HomeHero language={language} />
         <div className={styles.columns}>
           <FixturesPreview language={language} data={fixtures} />
           <div className={styles.standingsColumn}>
@@ -151,62 +135,34 @@ export default async function HomePage() {
   );
 }
 
-function HomeHero({
-  language,
-  hasTeam,
-  gameweek,
-}: {
-  language: Language;
-  hasTeam: boolean;
-  gameweek: HomeFantasyGameweek | null;
-}) {
-  const title = gameweek
-    ? pick(
-        language,
-        `เกมวีค ${gameweek.number} เปิดให้จัดทีมแล้ว`,
-        `Gameweek ${gameweek.number} is open`,
-      )
-    : pick(language, "มาจัดทีมแฟนตาซีของคุณกัน", "Build your Fantasy team");
-  const CtaIcon = hasTeam ? Shirt : Play;
-
+/** The same invitation for every visitor; Start playing routes managers who
+ * already have a team straight to it. */
+function HomeHero({ language }: { language: Language }) {
   return (
     <section className={styles.hero} aria-labelledby="home-hero-title">
       <div className={styles.heroMain}>
         <h2 id="home-hero-title" className={styles.heroTitle}>
-          {title}
+          {pick(
+            language,
+            "มาจัดทีมแฟนตาซีของคุณกัน",
+            "Build your Fantasy team",
+          )}
         </h2>
-        {gameweek ? (
-          <p className={styles.heroDeadline}>
-            <Clock3 size={18} aria-hidden="true" />
-            <span>
-              {pick(language, "ปิดรับจัดทีม", "Deadline")}{" "}
-              <strong>{gameweek.deadline[language]}</strong>
-            </span>
-          </p>
-        ) : null}
         <p className={styles.heroDescription}>
-          {hasTeam
-            ? pick(
-                language,
-                "เช็กโปรแกรม ตารางคะแนน และข่าวล่าสุด ก่อนปรับทีมให้พร้อมสำหรับสัปดาห์นี้",
-                "Check fixtures, the table and the latest news before you set your squad for this week.",
-              )
-            : pick(
-                language,
-                "เลือกนักเตะไทยลีก 15 คน จัดตัวจริงและกัปตัน แล้วลุ้นคะแนนจากผลงานจริงทุกสัปดาห์",
-                "Pick 15 Thai League players, set your lineup and captain, and score points from real matches every week.",
-              )}
+          {pick(
+            language,
+            "เลือกนักเตะไทยลีก 15 คน จัดตัวจริงและกัปตัน แล้วลุ้นคะแนนจากผลงานจริงทุกสัปดาห์",
+            "Pick 15 Thai League players, set your lineup and captain, and score points from real matches every week.",
+          )}
         </p>
         <div className={styles.heroActions}>
           <Link
-            href={hasTeam ? "/team" : START_FANTASY_PATH}
+            href={START_FANTASY_PATH}
             prefetch={false}
             className={cn(buttonVariants({ size: "lg" }), styles.heroCta)}
           >
-            <CtaIcon data-icon="inline-start" aria-hidden="true" />
-            {hasTeam
-              ? pick(language, "จัดทีมของฉัน", "Manage my team")
-              : pick(language, "เริ่มเล่นแฟนตาซี", "Start playing Fantasy")}
+            <Play data-icon="inline-start" aria-hidden="true" />
+            {pick(language, "เริ่มเล่นแฟนตาซี", "Start playing Fantasy")}
           </Link>
         </div>
       </div>
