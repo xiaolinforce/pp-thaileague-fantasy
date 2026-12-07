@@ -15,30 +15,30 @@ export default function RulesPage() {
   const gettingStarted = th
     ? [
         [
-          "เริ่มเล่น",
-          "ทดลองเล่นแบบผู้เยี่ยมชม (Guest) หรือเข้าสู่ระบบด้วยอีเมลหรือ Google บัญชี Guest ผูกกับอุปกรณ์ปัจจุบัน สมัครสมาชิกเพื่อตั้งชื่อทีมและกลับมาเล่นบนอุปกรณ์อื่นได้",
+          "เปิดหน้า “ทีมของฉัน”",
+          "เลือกเล่นแบบ Guest บนอุปกรณ์นี้ หรือเข้าสู่ระบบด้วยอีเมลหรือ Google หากต้องการตั้งชื่อทีมและเล่นข้ามอุปกรณ์ ให้สมัครสมาชิก",
         ],
         [
-          "จัดตัวผู้เล่น",
-          `เลือกนักเตะ ${rules.squadSize} คน จัดตัวจริง 11 คน กัปตัน รองกัปตัน และลำดับตัวสำรอง โดยทำตามข้อจำกัดที่แสดงในหน้าจัดทีม`,
+          `เลือกนักเตะ ${rules.squadSize} คน`,
+          "เลือกเองหรือกด “จัดตัวอัตโนมัติ” จากนั้นจัดตัวจริง 11 คน เลือกกัปตันและรองกัปตัน แล้วเรียงลำดับตัวสำรอง",
         ],
         [
-          "บันทึกก่อนเส้นตาย แล้วติดตามคะแนน",
-          "ตรวจเวลาปิดรับจัดทีมที่แสดงในเกม แล้วบันทึกทีมให้เรียบร้อยก่อนเส้นตาย การเลือกนักเตะโดยยังไม่บันทึกไม่ได้ยืนยันทีม หลังการแข่งขันดูคะแนนและอันดับ สมาชิกสามารถตั้งลีกส่วนตัวเพื่อแข่งกับเพื่อนได้",
+          "กด “บันทึกทีม” ก่อนปิดรับ",
+          "เช็กเวลาปิดรับ (Deadline) ที่หน้า “ทีมของฉัน” ระบบใช้ทีมล่าสุดที่บันทึกไว้ ถ้าถึงเวลาปิดรับแล้วยังไม่เคยบันทึกทีมครบ รอบนั้นจะได้ 0 คะแนน",
         ],
       ]
     : [
         [
-          "Start playing",
-          "Try playing as a guest or sign in with email or Google. Guest access is tied to the current device; upgrade to a member account to name your team and return on another device.",
+          "Open My Team",
+          "Play as a Guest on this device or sign in with email or Google. Become a member to name your team and play across devices.",
         ],
         [
-          "Pick your lineup",
-          `Select ${rules.squadSize} players, then choose your starting eleven, captain, vice-captain and bench order. Follow the limits shown in the squad builder.`,
+          `Pick ${rules.squadSize} players`,
+          "Choose players yourself or use Auto-fill. Pick 11 starters, name a captain and vice-captain, then put your substitutes in order.",
         ],
         [
-          "Save before the deadline and follow your points",
-          "Check the deadline shown in the game and save your squad before it closes. Picking players without saving does not confirm your team. After matches, follow your points and standings. Members can create private leagues to compete with friends.",
+          "Select Save Team before the deadline",
+          "Check the deadline on My Team. Your last saved squad counts. If you’ve never saved a complete squad by the deadline, you score 0 for that round.",
         ],
       ];
   const sections = useMemo(
@@ -83,8 +83,8 @@ export default function RulesPage() {
               </h2>
               <p>
                 {th
-                  ? "จัดทีมจากนักเตะไทยลีก แล้วสะสมคะแนนจากผลงานจริงในแต่ละรอบแข่งขัน (Gameweek หรือ GW) แต่ละรอบมีเส้นตายปิดรับจัดทีม (Deadline) ของตัวเอง"
-                  : "Build a squad of Thai League players and earn points from their real performances in each scoring round (Gameweek or GW). Each round has its own deadline for team changes."}
+                  ? "เลือกนักเตะไทยลีก 1 มาจัดทีมของคุณ แต่ละรอบแข่งขันเรียกว่า Gameweek (GW) คุณจะได้คะแนนตามผลงานจริงของนักเตะในรอบนั้น"
+                  : "Pick Thai League 1 players for your team. Each round is called a Gameweek (GW). You earn points from your players’ real performances in that round."}
               </p>
               <ol className={styles.quickStart}>
                 {gettingStarted.map(([title, description]) => (
@@ -96,8 +96,13 @@ export default function RulesPage() {
               </ol>
               <p>
                 {th
-                  ? "เกมนี้ดำเนินงานโดย PP Football อย่างอิสระ ไม่ใช่เกมอย่างเป็นทางการของ Thai League ปัจจุบันไม่มีค่าเล่น เงินรางวัล หรือการพนัน"
-                  : "This game is independently operated by PP Football and is not an official Thai League game. It currently has no entry fees, cash prizes or gambling."}
+                  ? "หลังแข่ง ดูคะแนนที่ “คะแนนทีมฉัน” และเช็กอันดับที่ “ลีกของฉัน” สมาชิกสร้างลีกส่วนตัวเพื่อแข่งกับเพื่อนได้"
+                  : "After matches, check My Team Points for your score and My Leagues for your rank. Members can create private leagues to compete with friends."}
+              </p>
+              <p>
+                {th
+                  ? "PP Football จัดทำเกมนี้อย่างอิสระ เกมนี้ไม่ใช่เกมทางการของไทยลีก เล่นฟรี ไม่มีเงินรางวัลหรือการพนัน"
+                  : "PP Football runs this game independently. It is not an official Thai League game. It’s free to play, with no cash prizes or gambling."}
               </p>
             </section>
             {sections.map((section) => (
