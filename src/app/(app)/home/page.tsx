@@ -311,7 +311,7 @@ function SectionHeader({
         {meta ? <p>{meta}</p> : null}
       </div>
       <Link href={href} prefetch={false} className={styles.sectionLink}>
-        <span>{linkLabel}</span>
+        <span className={styles.sectionLinkLabel}>{linkLabel}</span>
         <span className="sr-only"> {title}</span>
         <ArrowRight size={16} aria-hidden="true" />
       </Link>

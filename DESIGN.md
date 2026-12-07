@@ -231,8 +231,8 @@ calendars' `fixture-row` layout, so Mobile shows the time or score on the left
 beside two stacked team rows. The standings preview matches the full table's
 type sizes: 14px rows, 12px headings and 16px points. The three latest
 articles follow as a compact thumbnail list on Mobile and a three-card row from
-Tablet. Each preview links to its full page with a "View all" link, which drops
-below the heading on Mobile, and explains its own empty or failed state without
+Tablet. Each preview links to its full page with a "View all" link at the end
+of its heading row, shown as an arrow icon alone on Mobile, and explains its own empty or failed state without
 hiding the other previews. The narrow standings preview switches to short club
 names.
 

@@ -576,18 +576,27 @@
   }
 }
 
+/* Mobile keeps View all beside the heading as an icon; its text stays the
+   accessible name. */
 @media (width < 48rem) {
-  .sectionHead {
-    flex-wrap: wrap;
-    row-gap: 0;
-  }
-
-  .sectionHeading {
-    flex-basis: calc(100% - 50px);
-  }
-
   .sectionLink {
-    margin-inline-start: 40px;
+    width: 44px;
+    justify-content: center;
+    padding-inline: 0;
+  }
+
+  .sectionLink svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .sectionLinkLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 
