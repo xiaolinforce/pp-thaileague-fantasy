@@ -39,8 +39,15 @@ while the old one still forwards. Keep DNS verification and both API hosts.
 Connect the public `pp-thaileague-media-production` Vercel Blob store in
 Singapore (`sin1`) to the application's Production environment with OIDC.
 Vercel supplies `BLOB_STORE_ID` and the runtime OIDC token to new deployments.
-Use separate stores for any nonproduction uploads. Only the admin news
-workflow writes to the store. Public news pages load saved image URLs directly.
+Use separate stores for nonproduction news uploads. Public news pages load
+saved image URLs directly.
+
+The Home player portraits are curated release assets in this public store
+under `images/home-players-2026-27-v1/`. Development, Preview, and Production
+read the same public WebP URLs from the Home portrait manifest. Publish
+replacements under a new versioned prefix and verify the files before pointing
+the manifest to it. The app's news upload and cleanup paths stay under
+`images/news/`.
 
 News edits remove replaced files from the linked store after saving and
 checking current image and source links on all news articles, including

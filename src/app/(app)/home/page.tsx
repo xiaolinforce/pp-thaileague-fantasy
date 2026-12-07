@@ -40,6 +40,8 @@ import {
 } from "@/lib/thai-football-month";
 import { cn } from "@/lib/utils";
 import styles from "./home.module.css";
+import { PlayerGallery } from "./player-gallery";
+import { getShuffledPlayerPortraits } from "./player-portraits";
 
 export const generateMetadata = () => pageMetadata("/home");
 
@@ -105,14 +107,30 @@ export default async function HomePage() {
         />
         <div className={styles.columns}>
           <FixturesPreview language={language} data={fixtures} />
-          <StandingsPreview
-            language={language}
-            data={
-              overview.standings.status === "fulfilled"
-                ? overview.standings.value
-                : null
-            }
-          />
+          <div className={styles.standingsColumn}>
+            <StandingsPreview
+              language={language}
+              data={
+                overview.standings.status === "fulfilled"
+                  ? overview.standings.value
+                  : null
+              }
+            />
+            <PlayerGallery
+              key={language}
+              initialPortraits={getShuffledPlayerPortraits(language)}
+              pauseLabel={pick(
+                language,
+                "หยุดการหมุนภาพ",
+                "Pause player portraits",
+              )}
+              playLabel={pick(
+                language,
+                "เริ่มหมุนภาพ",
+                "Play player portraits",
+              )}
+            />
+          </div>
           <ThaiFootballPreview
             language={language}
             data={

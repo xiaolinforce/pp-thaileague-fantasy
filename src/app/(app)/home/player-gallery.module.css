@@ -1,0 +1,54 @@
+.gallery {
+  position: relative;
+  isolation: isolate;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--navy);
+}
+
+.image,
+.incoming {
+  object-fit: cover;
+  object-position: center;
+}
+
+.incoming {
+  animation: reveal-player 320ms ease-out;
+}
+
+.gallery .control {
+  position: absolute;
+  inset-inline-end: 10px;
+  inset-block-end: 10px;
+  width: 44px;
+  height: 44px;
+  border-color: rgb(255 255 255 / 35%);
+  color: #fff;
+  background: rgb(20 29 40 / 88%);
+}
+
+.gallery .control:hover {
+  background: var(--navy);
+}
+
+.gallery .control:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+@keyframes reveal-player {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .incoming {
+    animation: none;
+  }
+
+  .gallery .control {
+    display: none;
+  }
+}

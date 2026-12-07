@@ -759,6 +759,21 @@ Do not promote a route to Reviewed or Reference without stating the exclusions.
   source inspection only. Previews show stored scores; in-progress live scores
   remain on the fixture calendars.
 
+### 2026-12-07 — Home player portraits
+
+- **Route and task:** `/home`; the shared 50-image collection appears directly
+  below the standings card. Home remains In progress.
+- **Browser evidence:** local Chrome showed the image aligned with the table
+  at 360px and 1440px. At 1280px and 360px, the gallery rotated between
+  different Blob images. The measured desktop interval was about two seconds
+  with a 320ms fade.
+- **Accessibility and language:** the Thai pause button worked with the
+  keyboard. Reduced-motion emulation kept the current image still and hid the
+  pause control. Local HTTP checks verified Thai and English accessible labels
+  and different first images across requests.
+- **Known exclusions:** browser review used development. Missing-image
+  recovery was inspected in the component.
+
 ### 2026-09-09 — Immediate transfer cancellation feedback
 
 - **Route and task:** `/team`; replace the transfer-cancellation confirmation

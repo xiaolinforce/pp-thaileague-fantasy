@@ -237,6 +237,12 @@ of its heading row, shown as an arrow icon alone on Mobile, and explains its own
 hiding the other previews. The narrow standings preview switches to short club
 names.
 
+A 16:9 player portrait sits immediately below the standings card at every
+width. The gallery shuffles once on entry and crossfades to the next portrait
+every two seconds while visible. Its pause button has Thai and English action
+labels. Reduced motion keeps the first portrait still. Images are progressively
+loaded from the shared public Blob collection, with failed images skipped.
+
 Use short translated labels in document contents and dense table headers. Keep
 full section headings and preserve scoring conditions in visible notes beside
 the table. Let legal contents switch to one column when space is limited.

@@ -115,6 +115,12 @@
   gap: inherit;
 }
 
+.standingsColumn {
+  min-width: 0;
+  display: grid;
+  gap: inherit;
+}
+
 .wide {
   grid-column: 1 / -1;
 }
