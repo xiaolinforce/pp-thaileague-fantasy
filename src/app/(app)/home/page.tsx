@@ -696,7 +696,7 @@ function StandingsPreview({
     : null;
   const meta = competition
     ? data?.season
-      ? `${competition} · ${pick(language, `ฤดูกาล ${data.season}`, data.season)}`
+      ? `${competition} · ${data.season}`
       : competition
     : null;
   const zoneByPosition = new Map(
