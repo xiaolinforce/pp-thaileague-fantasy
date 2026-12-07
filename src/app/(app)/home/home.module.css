@@ -228,11 +228,8 @@
   gap: inherit;
 }
 
-.stack {
-  min-width: 0;
-  display: grid;
-  align-content: start;
-  gap: inherit;
+.wide {
+  grid-column: 1 / -1;
 }
 
 .section {
@@ -321,7 +318,7 @@
   }
 }
 
-/* Fixtures. */
+/* Fixtures: rows reuse the calendars' global `fixture-row` layout. */
 .fixtureBody {
   display: grid;
 }
@@ -332,42 +329,34 @@
 
 .page .fixtureDate {
   margin: 0;
-  padding: 10px 18px 4px;
-  color: var(--muted);
+  padding: 12px 18px 2px;
+  color: var(--orange-deep);
   font-size: 0.875rem;
-  font-weight: 400;
+  font-weight: 500;
 }
 
 .fixtureList {
   margin: 0;
-  padding: 0 0 6px;
+  padding: 0;
   list-style: none;
 }
 
-.fixtureRow {
-  min-height: 52px;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 4.5rem minmax(0, 1fr);
-  align-items: center;
-  gap: 10px;
-  padding: 4px 18px;
+.page .matchRow {
+  min-height: 60px;
 }
 
-.fixtureClub {
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  line-height: 1.35;
+.page .matchRow:last-child {
+  border-bottom: 0;
 }
 
-.fixtureClubHome {
-  flex-direction: row-reverse;
-  text-align: end;
+.page .stateScore {
+  padding-block: 4px;
+  border-radius: 999px;
+  background: var(--orange-soft);
 }
 
-.fixtureClub > :first-child {
-  flex: none;
+.page .stateMuted {
+  color: var(--muted);
 }
 
 .clubName {
@@ -380,47 +369,12 @@
   min-width: 0;
 }
 
-.page .fixtureState {
-  min-height: 32px;
-  display: grid;
-  place-items: center;
-  padding-inline: 6px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  color: var(--ink);
-  background: var(--warm);
-  font-size: 0.9375rem;
-  font-variant-numeric: tabular-nums;
-  font-weight: 500;
-  white-space: nowrap;
-}
-
-.page .fixtureStateScore {
-  border-color: color-mix(in srgb, var(--orange) 35%, transparent);
-  color: var(--orange-deep);
-  background: var(--orange-soft);
-}
-
-.page .fixtureStateMuted {
-  color: var(--muted);
-  font-size: 0.875rem;
-  font-weight: 400;
-}
-
-/* Narrow cards use short club names so both sides stay on one line. */
+/* Narrow tables use short club names so each row stays on one line. */
 @container (width < 30rem) {
-  .fixtureRow {
-    grid-template-columns: minmax(0, 1fr) 4rem minmax(0, 1fr);
-    gap: 8px;
-    padding-inline: 14px;
-  }
-
-  .fixtureRow .clubName,
   .table .clubName {
     display: none;
   }
 
-  .fixtureRow .clubShortName,
   .table .clubShortName {
     display: inline;
   }
@@ -430,6 +384,7 @@
 .table {
   width: 100%;
   border-collapse: collapse;
+  font-size: 14px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -442,8 +397,8 @@
 
 .table thead th {
   color: var(--muted);
-  font-size: 0.875rem;
-  font-weight: 400;
+  font-size: 12px;
+  font-weight: 500;
   background: #faf9f7;
 }
 
@@ -493,7 +448,7 @@
 }
 
 .page .table .pointsCell strong {
-  font-size: 1.0625rem;
+  font-size: 16px;
   font-weight: 600;
 }
 
@@ -618,6 +573,21 @@
 
   .spotlightClub .clubShortName {
     display: inline;
+  }
+}
+
+@media (width < 48rem) {
+  .sectionHead {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+
+  .sectionHeading {
+    flex-basis: calc(100% - 50px);
+  }
+
+  .sectionLink {
+    margin-inline-start: 40px;
   }
 }
 

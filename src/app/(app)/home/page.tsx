@@ -78,17 +78,9 @@ function formatMatchDate(date: string, language: Language) {
     weekday: "long",
     day: "numeric",
     month: "long",
+    year: "numeric",
     timeZone: BANGKOK_TIME_ZONE,
   }).format(new Date(`${date}T12:00:00+07:00`));
-}
-
-function bangkokDate(offsetDays = 0) {
-  return new Intl.DateTimeFormat("sv-SE", {
-    timeZone: BANGKOK_TIME_ZONE,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(Date.now() + offsetDays * 86_400_000);
 }
 
 function signed(value: number) {
@@ -124,24 +116,22 @@ export default async function HomePage() {
         />
         <div className={styles.columns}>
           <FixturesPreview language={language} data={fixtures} />
-          <div className={styles.stack}>
-            <StandingsPreview
-              language={language}
-              data={
-                overview.standings.status === "fulfilled"
-                  ? overview.standings.value
-                  : null
-              }
-            />
-            <ThaiFootballPreview
-              language={language}
-              data={
-                overview.thaiFootball.status === "fulfilled"
-                  ? overview.thaiFootball.value
-                  : undefined
-              }
-            />
-          </div>
+          <StandingsPreview
+            language={language}
+            data={
+              overview.standings.status === "fulfilled"
+                ? overview.standings.value
+                : null
+            }
+          />
+          <ThaiFootballPreview
+            language={language}
+            data={
+              overview.thaiFootball.status === "fulfilled"
+                ? overview.thaiFootball.value
+                : undefined
+            }
+          />
         </div>
         <NewsPreview
           language={language}
@@ -168,7 +158,7 @@ function HomeHero({
   const title = gameweek
     ? pick(
         language,
-        `Gameweek ${gameweek.number} เปิดให้จัดทีมแล้ว`,
+        `เกมวีค ${gameweek.number} เปิดให้จัดทีมแล้ว`,
         `Gameweek ${gameweek.number} is open`,
       )
     : pick(
@@ -276,7 +266,13 @@ function NextFixtureSpotlight({
     >
       <p className={styles.spotlightLabel}>
         <span>{pick(language, "นัดถัดไป", "Next match")}</span>
-        <span>Gameweek {fixture.matchweek}</span>
+        <span>
+          {pick(
+            language,
+            `เกมวีค ${fixture.matchweek}`,
+            `Gameweek ${fixture.matchweek}`,
+          )}
+        </span>
       </p>
       <div className={styles.spotlightMatch}>
         <SpotlightClub club={fixture.home} language={language} />
@@ -367,28 +363,12 @@ type MatchStateView = {
 
 type MatchTeamView = {
   name: string;
-  shortName: string;
   color?: string | null;
   secondaryColor?: string | null;
   flagCode?: string | null;
 };
 
-function MatchState({ state }: { state: MatchStateView }) {
-  return (
-    <b
-      className={cn(
-        styles.fixtureState,
-        state.tone === "score" && styles.fixtureStateScore,
-        state.tone === "muted" && styles.fixtureStateMuted,
-      )}
-      aria-label={state.accessibleLabel}
-    >
-      {state.label}
-    </b>
-  );
-}
-
-function MatchClub({
+function MatchMarker({
   team,
   language,
   side,
@@ -398,32 +378,24 @@ function MatchClub({
   side: "home" | "away";
 }) {
   return (
-    <span
-      className={cn(
-        styles.fixtureClub,
-        side === "home" && styles.fixtureClubHome,
+    <FootballTeamMarker
+      flagCode={team.flagCode}
+      color={team.color}
+      secondaryColor={team.secondaryColor}
+      label={pick(
+        language,
+        `สีประจำทีม ${team.name}`,
+        `${team.name} team colours`,
       )}
-      title={team.name}
-    >
-      <FootballTeamMarker
-        flagCode={team.flagCode}
-        color={team.color}
-        secondaryColor={team.secondaryColor}
-        size="small"
-        label={pick(
-          language,
-          `สีประจำทีม ${team.name}`,
-          `${team.name} team colours`,
-        )}
-      />
-      <span className={styles.clubName}>{team.name}</span>
-      <span className={styles.clubShortName} aria-hidden="true">
-        {team.shortName}
-      </span>
-    </span>
+      className={`fixture-club-color fixture-club-color--${side}`}
+    />
   );
 }
 
+/**
+ * Uses the calendars' shared `fixture-row` markup: time or score between the
+ * teams on wider screens, and beside two stacked team rows on Mobile.
+ */
 function MatchRow({
   home,
   away,
@@ -435,11 +407,32 @@ function MatchRow({
   state: MatchStateView;
   language: Language;
 }) {
+  const stateTone = cn(
+    state.tone === "score" && styles.stateScore,
+    state.tone === "muted" && styles.stateMuted,
+  );
   return (
-    <li className={styles.fixtureRow}>
-      <MatchClub team={home} language={language} side="home" />
-      <MatchState state={state} />
-      <MatchClub team={away} language={language} side="away" />
+    <li className={cn("fixture-row", styles.matchRow)}>
+      <span
+        className={cn("fixture-row-mobile-state", stateTone)}
+        aria-label={state.accessibleLabel}
+      >
+        {state.label}
+      </span>
+      <span className="fixture-club home">
+        <strong>{home.name}</strong>
+      </span>
+      <MatchMarker team={home} language={language} side="home" />
+      <b
+        className={cn("fixture-match-state", stateTone)}
+        aria-label={state.accessibleLabel}
+      >
+        {state.label}
+      </b>
+      <MatchMarker team={away} language={language} side="away" />
+      <span className="fixture-club">
+        <strong>{away.name}</strong>
+      </span>
     </li>
   );
 }
@@ -477,7 +470,6 @@ function clubTeam(
 ): MatchTeamView {
   return {
     name: localize(club.name, language),
-    shortName: localize(club.shortName, language),
     color: club.colors[0],
     secondaryColor: club.colors[1],
   };
@@ -505,7 +497,15 @@ function FixturesPreview({
         id="home-fixtures-title"
         icon={CalendarDays}
         title={pick(language, "โปรแกรมไทยลีก", "Thai League fixtures")}
-        meta={data?.gameweek ? `Gameweek ${data.gameweek}` : null}
+        meta={
+          data?.gameweek
+            ? pick(
+                language,
+                `เกมวีค ${data.gameweek}`,
+                `Gameweek ${data.gameweek}`,
+              )
+            : null
+        }
         href="/fixtures"
         linkLabel={pick(language, "ดูทั้งหมด", "View all")}
       />
@@ -564,8 +564,6 @@ function thaiFootballTeam(
     pick(language, "รอยืนยันทีม", "Team TBC");
   return {
     name,
-    shortName:
-      (language === "th" ? team.shortNameTh : team.shortNameEn) || name,
     color: team.color,
     secondaryColor: team.secondaryColor,
     flagCode: team.flagCode,
@@ -626,18 +624,7 @@ function ThaiFootballPreview({
     );
     groups.set(competition, [...(groups.get(competition) ?? []), match]);
   }
-  const relativeDay = data
-    ? data.date === bangkokDate()
-      ? pick(language, "วันนี้", "Today")
-      : data.date === bangkokDate(1)
-        ? pick(language, "พรุ่งนี้", "Tomorrow")
-        : null
-    : null;
-  const meta = data
-    ? [relativeDay, formatMatchDate(data.date, language)]
-        .filter(Boolean)
-        .join(" · ")
-    : null;
+  const meta = data ? formatMatchDate(data.date, language) : null;
   const month = data?.date.slice(0, 7);
   const href =
     month && month !== currentBangkokMonth()
@@ -646,7 +633,7 @@ function ThaiFootballPreview({
 
   return (
     <section
-      className={`product-card ${styles.section}`}
+      className={`product-card ${styles.section} ${styles.wide}`}
       aria-labelledby="home-thai-football-title"
     >
       <SectionHeader

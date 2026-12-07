@@ -222,13 +222,19 @@ The public `/home` route is a summary surface, not a dashboard of equal cards.
 A navy hero leads with the open Gameweek deadline when one is ahead, a single
 Fantasy action (Start playing or Manage my team) and the next scheduled match.
 Below it, every fixture in the current Thai League Gameweek (grouped by day)
-sits beside a right column holding the top eight of the featured table and
-the next Thai football match day: the first Bangkok date from today that still
-has a scheduled or live match, grouped by competition and labelled Today or
-Tomorrow when it applies. Both columns stack on Mobile and Tablet. The three latest articles follow as a compact
-thumbnail list on Mobile and a three-card row from Tablet. Each preview links to
-its full page with a "View all" link and explains its own empty or failed state
-without hiding the other previews. Narrow cards switch to short club names.
+shares a row with the top eight of the featured table on Desktop. The next Thai
+football match day follows at full width: the first Bangkok date from today
+that still has a scheduled or live match, grouped by competition, with the full
+date and its Buddhist (Thai) or Common Era (English) year. Thai copy calls a
+Gameweek เกมวีค. Day and competition headings are orange. Match rows reuse the
+calendars' `fixture-row` layout, so Mobile shows the time or score on the left
+beside two stacked team rows. The standings preview matches the full table's
+type sizes: 14px rows, 12px headings and 16px points. The three latest
+articles follow as a compact thumbnail list on Mobile and a three-card row from
+Tablet. Each preview links to its full page with a "View all" link, which drops
+below the heading on Mobile, and explains its own empty or failed state without
+hiding the other previews. The narrow standings preview switches to short club
+names.
 
 Use short translated labels in document contents and dense table headers. Keep
 full section headings and preserve scoring conditions in visible notes beside
