@@ -7,7 +7,8 @@ import { getAuthSession } from "@/lib/auth/context";
 import { FantasySignIn } from "@/app/fantasy-sign-in";
 
 export default async function TeamPage() {
-  if (!(await getAuthSession())) return <FantasySignIn returnTo="/team" />;
+  const session = await getAuthSession();
+  if (!session) return <FantasySignIn returnTo="/team" />;
 
   const [data, fantasy] = await Promise.all([
     getCompetitionDataset(),
@@ -17,6 +18,9 @@ export default async function TeamPage() {
     <TeamClient
       data={await getTeamPlayerData(data, fantasy)}
       fantasy={fantasy}
+      showSquadGuidance={
+        Date.now() - session.user.createdAt.getTime() <= 14 * 24 * 60 * 60 * 1000
+      }
       deadlineLabels={getDeadlineLabels(fantasy.gameweek.deadlineAt)}
     />
   );

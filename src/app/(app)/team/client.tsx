@@ -827,10 +827,12 @@ export default function TeamClient({
   data,
   fantasy,
   deadlineLabels,
+  showSquadGuidance,
 }: {
   data: CompetitionDataset;
   fantasy: FantasyState;
   deadlineLabels: Record<Language, string>;
+  showSquadGuidance: boolean;
 }) {
   const { language, message, translate } = useLanguage();
   const { setNavigationBlocked } = useNavigationBlocker();
@@ -1764,11 +1766,13 @@ export default function TeamClient({
             </AccordionItem>
           </Accordion>
         </section>
-        <p className="team-squad-guidance">
-          {translate(
-            "ซื้อนักเตะจากตลาดนักเตะให้ครบ 15 คนแล้วจัด 11 ตัวจริงลงสนามกันเลย",
-          )}
-        </p>
+        {showSquadGuidance ? (
+          <p className="team-squad-guidance">
+            {translate(
+              "ซื้อนักเตะจากตลาดนักเตะให้ครบ 15 คนแล้วจัด 11 ตัวจริงลงสนามกันเลย",
+            )}
+          </p>
+        ) : null}
 
         <Tabs
           className={`team-workspace-tabs-sticky team-workspace-tabs-sticky--${workspaceView}`}
