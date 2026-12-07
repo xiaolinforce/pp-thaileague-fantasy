@@ -680,8 +680,8 @@ change or historical revision mutation is required.
 
 Public discovery routes share the existing dynamic application shell and language
 preference. Rules combines the beginner introduction and rule reference. Home
-links to the competition previews and to `/start-fantasy`, where the existing
-onboarding shows the authentication choices. Next.js permanently redirects
+links to the competition previews and to `/start-fantasy`, which uses the shared
+Fantasy sign-in panel and application shell. Next.js permanently redirects
 `/how-to-play` to `/rules` and `/thai-league/2026-27/fixtures` to `/fixtures`.
 Metadata defaults to noindex; reviewed public routes opt in via `src/lib/seo.ts`.
 Analytics is client-only, production-host-only and opt-in. Auth creation emits

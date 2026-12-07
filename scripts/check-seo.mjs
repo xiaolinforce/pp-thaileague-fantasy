@@ -125,14 +125,29 @@ for (const language of ["th", "en"]) {
   assert.equal(start.headers.get("x-robots-tag"), "noindex, nofollow");
   const onboarding = await start.text();
   assert.match(onboarding, /name="robots" content="noindex, nofollow"/);
-  assert.match(onboarding, /class="onboarding-page"/);
+  assert.match(onboarding, /<div\b[^>]*\bclass="app-shell"/);
+  assert.match(onboarding, /<main\b[^>]*\bclass="fantasy-sign-in"/);
+  const sidebar = onboarding.match(
+    /<aside\b[^>]*\bclass="sidebar"[^>]*>([\s\S]*?)<\/aside>/,
+  )?.[1];
+  assert.ok(sidebar, `start fantasy ${language}: desktop sidebar`);
+  assert.ok(
+    Array.from(sidebar.matchAll(/<a\b[^>]*>/g), ([link]) => link).some(
+      (link) =>
+        link.includes('href="/start-fantasy"') &&
+        link.includes('aria-current="page"'),
+    ),
+    `start fantasy ${language}: active Start playing navigation link`,
+  );
   assert.ok(
     onboarding.includes(
       language === "th" ? "ทดลองเล่นแบบไม่สมัครสมาชิก" : "Play as Guest",
     ),
     `start fantasy ${language}: localized Guest choice`,
   );
-  console.log(`PASS start fantasy ${language} is localized and noindex`);
+  console.log(
+    `PASS start fantasy ${language} uses the app shell, is localized and noindex`,
+  );
 }
 const invite = "/leagues?join=ABCD2345";
 const legacyStart = await fetch(

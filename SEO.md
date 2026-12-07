@@ -26,8 +26,8 @@ valid destination temporarily redirect to the entry page. The retired `/home`
 path returns 404. The Thai League fixtures and standings pages link to each
 other through the server-rendered navigation.
 
-The shared layout defaults to noindex and public pages opt in. The entry page
-at `/start-fantasy` is excluded from the sitemap and serves
+The shared layout defaults to noindex and public pages opt in. The sign-in entry
+at `/start-fantasy` uses the application shell, is excluded from the sitemap, and serves
 `X-Robots-Tag: noindex, nofollow`, like private/auth/admin/API route families.
 Robots allows private HTML to be crawled so noindex can be read. Authentication
 remains the access control. Vercel Preview emits an empty sitemap and disallows

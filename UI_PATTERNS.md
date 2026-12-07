@@ -375,9 +375,10 @@ not contribute to the headline total.
 
 The following are product constraints, not yet reference visual patterns:
 
-- The main onboarding at `/start-fantasy` supports Guest, Google, and Email OTP only when the corresponding
-  provider is available. Provider absence, pending actions, Turnstile, OTP
-  send/verify, failure, and recovery must remain explicit.
+- `/start-fantasy` and the signed-out Fantasy pages use the same sign-in panel
+  in the application shell. The panel shows Guest, Google, and Email OTP when
+  the corresponding provider is available. Provider absence, pending actions,
+  Turnstile, OTP send/verify, failure, and recovery must remain explicit.
 - Guest profiles expose upgrade rather than editable identity fields. Member
   profiles expose permitted naming and sign-out controls.
 - Put both fixture browsers, Standings, and News above the main navigation

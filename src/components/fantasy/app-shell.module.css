@@ -66,7 +66,7 @@
   margin: 20px 16px -24px;
 }
 
-.adminNavigation {
+.sidebarNavigation {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
@@ -74,17 +74,20 @@
   scrollbar-width: thin;
 }
 
-.adminNavigation > a {
+.sidebarNavigation > * {
   flex-shrink: 0;
 }
 
-.adminNavigation > a:focus-visible {
+.sidebarNavigation > :is(a, button):focus-visible {
   outline-color: var(--orange);
   outline-offset: -3px;
 }
 
-.adminNavigation + :global(.sidebar-bottom) {
+.sidebarFooter {
   flex-shrink: 0;
+}
+
+.adminFooter {
   padding-block-start: 8px;
 }
 

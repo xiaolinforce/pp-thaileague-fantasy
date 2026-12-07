@@ -182,10 +182,12 @@ updated in `UI_REVIEW.md`.
 Public guides extend the existing reading-page composition, Mitr typography,
 semantic colors, and shared shell. Rules combines a short
 ordered beginner introduction with the detailed rule reference. The entry page
-at `/start-fantasy` keeps a short game description and compact
-public links beside the authentication choices. Fit the normal landing state
-within one viewport where space permits, while preserving natural scrolling for
-short screens, enlarged text, keyboard display and taller authentication states.
+at `/start-fantasy` uses the shared application shell and shows the Fantasy
+sign-in panel in the content area. Preserve natural content scrolling for short
+screens, enlarged text, keyboard display and taller authentication states.
+In the player and admin sidebars, the navigation scrolls independently between
+the brand and the footer. The footer keeps the account control available in
+both the desktop sidebar and the compact drawer.
 
 News lists pair a responsive article grid with inline search and team filters
 on Desktop. On Mobile and Tablet, the search icon at the end of the heading

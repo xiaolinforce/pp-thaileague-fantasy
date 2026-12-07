@@ -414,9 +414,7 @@ function SidebarContent({
         <p className={styles.adminMode}>{translate("ผู้ดูแลระบบ")}</p>
       )}
       <nav
-        className={
-          adminAccess ? `side-nav ${styles.adminNavigation}` : "side-nav"
-        }
+        className={`side-nav ${styles.sidebarNavigation}`}
         aria-label={translate("เมนูหลัก")}
       >
         {(adminAccess ? adminNavigation : navigation).map(
@@ -495,7 +493,9 @@ function SidebarContent({
           },
         )}
       </nav>
-      <div className="sidebar-bottom">
+      <div
+        className={`sidebar-bottom ${styles.sidebarFooter}${adminAccess ? ` ${styles.adminFooter}` : ""}`}
+      >
         {adminAccess?.mode === "account" &&
           linkFor({
             href: "/team",
@@ -538,6 +538,7 @@ export function AppShell({
   const [menuOpen, setMenuOpen] = useState(false);
   const hasSidebar =
     Boolean(identity || adminAccess) ||
+    pathname === START_FANTASY_PATH ||
     pathname === "/help" ||
     navigation.some(
       ({ href }) => pathname === href || pathname.startsWith(`${href}/`),

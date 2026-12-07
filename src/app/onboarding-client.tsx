@@ -11,7 +11,6 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { preload } from "react-dom";
 import { useRouter } from "next/navigation";
 
 import { completeAuthenticationAction } from "@/app/auth-actions";
@@ -23,7 +22,6 @@ import { authCompleteHref } from "@/lib/auth/return-to";
 
 const onboardingCopy = {
   th: {
-    hero: "จัดทีมของคุณ",
     guest: "ทดลองเล่นแบบไม่สมัครสมาชิก",
     google: "ดำเนินการต่อด้วย Google",
     email: "ดำเนินการต่อด้วยอีเมล",
@@ -33,7 +31,6 @@ const onboardingCopy = {
     changeEmail: "เปลี่ยนอีเมลหรือขอรหัสใหม่",
   },
   en: {
-    hero: "Build your squad",
     guest: "Play as Guest",
     google: "Continue with Google",
     email: "Continue with email",
@@ -115,26 +112,20 @@ export default function OnboardingClient({
   emailAvailable = true,
   googleEnabled,
   turnstileSiteKey,
-  mode = "onboarding",
+  mode = "embedded",
   returnTo = "/team",
 }: {
   emailEnabled: boolean;
   emailAvailable?: boolean;
   googleEnabled: boolean;
   turnstileSiteKey: string | null;
-  mode?: "onboarding" | "embedded" | "upgrade";
+  mode?: "embedded" | "upgrade";
   returnTo?: string;
 }) {
   const upgradeMode = mode === "upgrade";
-  if (mode === "onboarding") {
-    preload("/onboarding-pitch-pattern.svg", {
-      as: "image",
-      fetchPriority: "high",
-    });
-  }
   const router = useRouter();
   const setIdentity = useSetAppIdentity();
-  const { language, setLanguage, translate } = useLanguage();
+  const { language, translate } = useLanguage();
   const copy = onboardingCopy[language];
   const [email, setEmail] = useState("");
   const [otp, setOtp] = useState("");
@@ -233,10 +224,6 @@ export default function OnboardingClient({
       setError(errorMessage(requestError));
       setBusyAction(null);
     }
-  };
-
-  const toggleLanguage = () => {
-    setLanguage(language === "th" ? "en" : "th");
   };
 
   const checkEmail = async () => {
@@ -531,55 +518,13 @@ export default function OnboardingClient({
     );
   }
 
-  const embedded = mode === "embedded";
-  const SignInHeading = embedded ? "h1" : "h2";
-
   return (
     <Localized>
-      <main
-        id="main-content"
-        className={embedded ? "fantasy-sign-in" : "onboarding-page"}
-      >
-        {!embedded && (
-          <section className="onboarding-hero">
-            <button
-              type="button"
-              className="onboarding-language-switcher"
-              role="switch"
-              aria-checked={language === "en"}
-              aria-label={
-                language === "th" ? "เปลี่ยนเป็น English" : "Switch to Thai"
-              }
-              title={
-                language === "th" ? "เปลี่ยนเป็น English" : "สลับเป็นภาษาไทย"
-              }
-              onClick={toggleLanguage}
-            >
-              <span className={language === "th" ? "is-active" : undefined}>
-                TH
-              </span>
-              <span className={language === "en" ? "is-active" : undefined}>
-                EN
-              </span>
-            </button>
-
-            <div className="onboarding-kicker">PP THAI LEAGUE FANTASY</div>
-            <h1 data-localize="off">{copy.hero}</h1>
-            <p>
-              {translate(
-                "เลือกนักเตะไทยลีก 15 คน ลุ้นคะแนนจากผลงานจริง และแข่งกับเพื่อน",
-              )}
-            </p>
-          </section>
-        )}
-
-        <section
-          className={embedded ? undefined : "onboarding-panel"}
-          aria-labelledby="start-title"
-        >
-          <SignInHeading id="start-title" className="sr-only">
+      <main id="main-content" className="fantasy-sign-in">
+        <section aria-labelledby="start-title">
+          <h1 id="start-title" className="sr-only">
             {translate("เลือกวิธีเริ่มเล่น")}
-          </SignInHeading>
+          </h1>
 
           <div
             className={
@@ -672,33 +617,6 @@ export default function OnboardingClient({
             <p className="auth-error" role="alert">
               {error}
             </p>
-          )}
-          {!embedded && (
-            <nav
-              className="onboarding-links"
-              aria-label={language === "th" ? "ข้อมูลเกม" : "Game information"}
-              data-localize="off"
-            >
-              <Link href="/rules">
-                {language === "th"
-                  ? "กติกาและวิธีเล่น"
-                  : "Rules and how to play"}
-              </Link>
-              <Link href="/fixtures">
-                {language === "th"
-                  ? "โปรแกรมไทยลีก 1"
-                  : "Thai League 1 fixtures"}
-              </Link>
-              <Link href="/standings" prefetch={false}>
-                {language === "th" ? "ตารางคะแนน" : "Standings"}
-              </Link>
-              <Link href="/thai-football" prefetch={false}>
-                {language === "th" ? "ปฏิทินบอลไทย" : "Thai football calendar"}
-              </Link>
-              <Link href="/help">
-                {language === "th" ? "ช่วยเหลือ" : "Help"}
-              </Link>
-            </nav>
           )}
         </section>
       </main>
