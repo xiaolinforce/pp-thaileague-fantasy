@@ -111,10 +111,13 @@ orange pill as a published result. Show the shootout tally beneath the score.
 The published result controls access to the result dialog. Center links to the
 sources currently supplying in-progress scores below the fixture list.
 
-On entry, open the Gameweek of a live fixture or the next scheduled kickoff,
-in that order. When neither is available, open the highest Gameweek with a
-finished fixture, or the first available Gameweek before any results. Postponed
-fixtures stay in their assigned Gameweeks.
+On entry, open the Gameweek of a fixture marked live. Otherwise, keep the
+Gameweek of the most recent scheduled or finished kickoff on the current
+Bangkok date once that kickoff has passed. When no fixture qualifies, open
+the Gameweek of the next scheduled kickoff, then fall back to the highest
+Gameweek with a finished fixture or the first available Gameweek. An open
+page keeps the selected Gameweek. Postponed fixtures stay in their assigned
+Gameweeks.
 
 The `/thai-football` calendar reuses the fixture date groups, team rows and
 centered score or kickoff. Its scope is the Bangkok calendar month in

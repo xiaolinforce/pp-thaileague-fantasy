@@ -27,7 +27,7 @@ test("opens the Gameweek of the next kickoff ahead of a rescheduled fixture", ()
   );
 });
 
-test("opens the Gameweek of a live fixture ahead of future kickoffs", () => {
+test("opens the Gameweek of a live fixture ahead of today's results and future kickoffs", () => {
   assert.equal(
     getInitialFixtureMatchweek(
       [
@@ -36,11 +36,82 @@ test("opens the Gameweek of a live fixture ahead of future kickoffs", () => {
           status: "scheduled",
           kickoffAt: "2026-11-07T10:00:00Z",
         },
+        {
+          matchweek: 9,
+          status: "finished",
+          kickoffAt: "2026-11-03T09:30:00Z",
+        },
         { matchweek: 7, status: "live", kickoffAt: "2026-11-03T09:00:00Z" },
       ],
       now,
     ),
     7,
+  );
+});
+
+test("keeps Prachuap–BG Pathum's Gameweek through the Bangkok match date", () => {
+  for (const status of ["scheduled", "finished"]) {
+    const fixtures = [
+      {
+        matchweek: 11,
+        status,
+        kickoffAt: "2026-12-07T19:00:00+07:00",
+      },
+      {
+        matchweek: 12,
+        status: "scheduled",
+        kickoffAt: "2026-12-12T18:00:00+07:00",
+      },
+    ];
+
+    assert.equal(
+      getInitialFixtureMatchweek(
+        fixtures,
+        Date.parse("2026-12-07T23:59:59+07:00"),
+      ),
+      11,
+      status,
+    );
+    assert.equal(
+      getInitialFixtureMatchweek(
+        fixtures,
+        Date.parse("2026-12-08T00:00:00+07:00"),
+      ),
+      12,
+      status,
+    );
+  }
+});
+
+test("prefers the most recent kickoff today over future or inactive fixtures", () => {
+  assert.equal(
+    getInitialFixtureMatchweek(
+      [
+        {
+          matchweek: 8,
+          status: "scheduled",
+          kickoffAt: "2026-11-03T09:30:00Z",
+        },
+        { matchweek: 9, status: "finished", kickoffAt: "2026-11-03T08:00:00Z" },
+        {
+          matchweek: 10,
+          status: "cancelled",
+          kickoffAt: "2026-11-03T09:45:00Z",
+        },
+        {
+          matchweek: 11,
+          status: "postponed",
+          kickoffAt: "2026-11-03T09:50:00Z",
+        },
+        {
+          matchweek: 12,
+          status: "scheduled",
+          kickoffAt: "2026-11-03T11:00:00Z",
+        },
+      ],
+      now,
+    ),
+    8,
   );
 });
 
