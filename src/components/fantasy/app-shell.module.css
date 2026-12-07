@@ -9,6 +9,14 @@
   background: rgba(255, 255, 255, 0.18);
 }
 
+.navigationGroupLabel {
+  margin: 0 14px;
+  color: var(--orange);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
 :global(.side-nav) .disabledNavigationItem {
   position: relative;
   width: 100%;

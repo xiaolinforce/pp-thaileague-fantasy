@@ -54,6 +54,7 @@ export const commonMessages = {
   openNavigation: { th: "เปิดเมนูหลัก", en: "Open main navigation" },
   closeNavigation: { th: "ปิดเมนูหลัก", en: "Close main navigation" },
   mainNavigation: { th: "เมนูหลัก", en: "Main navigation" },
+  fantasyNavigation: { th: "แฟนตาซี", en: "Fantasy" },
   thaiLeagueFixturesNav: { th: "โปรแกรมไทยลีก", en: "T1 Fixtures" },
   thaiFootballFixturesNav: { th: "โปรแกรมบอลไทย", en: "Thai Fixtures" },
   newsNav: { th: "ข่าวสาร", en: "News" },

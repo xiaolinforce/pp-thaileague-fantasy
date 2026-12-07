@@ -132,10 +132,11 @@ Reuse `AppShell` and `PageHeader` for product routes.
 - Mobile and Tablet use a navy Top bar with a hamburger that opens the same full
   navigation in a left drawer.
 - The main navigation shows Thai League fixtures, Thai football fixtures,
-  Standings, and News above the divider. Team, Points, Leagues, and Game Rules
-  appear below it. Profile, Settings, Help, Guest upgrade, and sign-out live in
-  the manager menu at the bottom of the Desktop sidebar and inside the compact
-  drawer. Compact modes must not remove information that Desktop users can reach.
+  Standings, and News above the divider. Below it, a small orange Fantasy label
+  introduces Team, Points, Leagues, and Game Rules. Profile, Settings, Help,
+  Guest upgrade, and sign-out live in the manager menu at the bottom of the
+  Desktop sidebar and inside the compact drawer. Compact modes must not remove
+  information that Desktop users can reach.
 - The active route is identified structurally and in text treatment, not by
   color alone.
 - Points remains directly below Team. While Gameweek 1 is `open`, the Points

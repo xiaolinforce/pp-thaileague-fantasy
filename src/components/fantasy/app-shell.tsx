@@ -371,7 +371,7 @@ function SidebarContent({
 }) {
   const { requestNavigation } = useNavigationBlocker();
   const { pointsEnabled } = useNavigationAvailability();
-  const { language, translate } = useLanguage();
+  const { language, message, translate } = useLanguage();
   const pointsDisabledLabel =
     language === "th"
       ? "คะแนนทีมฉัน — เปิดใช้งานหลัง Gameweek 1 ปิดรับจัดทีม"
@@ -447,10 +447,15 @@ function SidebarContent({
             return (
               <Fragment key={href}>
                 {!adminAccess && href === "/team" && (
-                  <div
-                    className={styles.navigationSeparator}
-                    aria-hidden="true"
-                  />
+                  <>
+                    <div
+                      className={styles.navigationSeparator}
+                      aria-hidden="true"
+                    />
+                    <p className={styles.navigationGroupLabel}>
+                      {message("fantasyNavigation")}
+                    </p>
+                  </>
                 )}
                 {linkFor({
                   href,
