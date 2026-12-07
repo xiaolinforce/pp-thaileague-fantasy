@@ -735,7 +735,7 @@ Do not promote a route to Reviewed or Reference without stating the exclusions.
 ### 2026-12-07 — Public home summary
 
 - **Route and task:** `/home`; add Home as the first main navigation item and
-  summarize the Fantasy deadline, next match, current Thai League Gameweek
+  summarize the Fantasy deadline, current Thai League Gameweek
   fixtures, the top eight of the featured table, the next Thai football match
   day, and the three latest articles.
 - **Status:** new route, In progress.
@@ -745,10 +745,10 @@ Do not promote a route to Reviewed or Reference without stating the exclusions.
   Thai football card showed tomorrow's four League Cup matches, and
   the featured Thai League 1 table and sample news were populated.
 - **Language and viewport evidence:** Thai at 375px and 1440px, English at
-  768px. Mobile switches section previews to short club names, stacks the
-  spotlight under the hero copy and lists news as thumbnails; Tablet places the
-  spotlight beside the copy and shows three news cards; Desktop puts fixtures
-  and the table side by side. The drawer lists Home first and marks it active.
+  768px. Mobile stacks each match's teams beside its time or score and lists
+  news as thumbnails; Tablet shows three news cards; Desktop puts fixtures and
+  the table side by side. The hero holds one headline, description and action
+  at every width. The drawer lists Home first and marks it active.
   No console errors.
 - **Accessibility evidence:** visually hidden page heading, labelled sections,
   a captioned table with written headers, "View all" links that include the

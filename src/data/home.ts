@@ -34,7 +34,6 @@ export type HomeFantasyGameweek = {
 export type HomeFixtures = {
   gameweek: number | null;
   fixtures: HomeFixture[];
-  next: HomeFixture | null;
 };
 
 export type HomeStandings = {
@@ -88,25 +87,13 @@ async function getOpenFantasyGameweek(
     : null;
 }
 
-async function getHomeFixtures(now: number): Promise<HomeFixtures> {
+async function getHomeFixtures(): Promise<HomeFixtures> {
   const data = await getFixturesDataset();
   const gameweek = data.currentGameweek;
   const fixtures = data.fixtures
     .filter((fixture) => fixture.matchweek === gameweek)
     .sort((a, b) => kickoffTime(a) - kickoffTime(b));
-  const next =
-    data.fixtures
-      .filter(
-        (fixture) =>
-          fixture.status === "scheduled" && kickoffTime(fixture) > now,
-      )
-      .sort((a, b) => kickoffTime(a) - kickoffTime(b))[0] ?? null;
-
-  return {
-    gameweek,
-    fixtures,
-    next,
-  };
+  return { gameweek, fixtures };
 }
 
 async function getHomeStandings(): Promise<HomeStandings> {
@@ -149,7 +136,7 @@ export async function getHomeOverview(
   const [fantasy, fixtures, standings, thaiFootball, news] =
     await Promise.allSettled([
       getOpenFantasyGameweek(now),
-      getHomeFixtures(now.getTime()),
+      getHomeFixtures(),
       getHomeStandings(),
       getNextThaiFootballMatchDay(now),
       getHomeNews(language),

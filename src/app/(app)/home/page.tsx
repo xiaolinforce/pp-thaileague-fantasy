@@ -63,16 +63,6 @@ function formatDay(kickoffAt: string | null, language: Language) {
   }).format(new Date(kickoffAt));
 }
 
-function formatShortDay(kickoffAt: string | null, language: Language) {
-  if (!kickoffAt) return pick(language, "รอยืนยันวัน", "Date TBC");
-  return new Intl.DateTimeFormat(language === "th" ? "th-TH" : "en-GB", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    timeZone: "Asia/Bangkok",
-  }).format(new Date(kickoffAt));
-}
-
 function formatMatchDate(date: string, language: Language) {
   return new Intl.DateTimeFormat(language === "th" ? "th-TH" : "en-GB", {
     weekday: "long",
@@ -112,7 +102,6 @@ export default async function HomePage() {
               ? overview.fantasy.value
               : null
           }
-          nextFixture={fixtures?.next ?? null}
         />
         <div className={styles.columns}>
           <FixturesPreview language={language} data={fixtures} />
@@ -148,12 +137,10 @@ function HomeHero({
   language,
   hasTeam,
   gameweek,
-  nextFixture,
 }: {
   language: Language;
   hasTeam: boolean;
   gameweek: HomeFantasyGameweek | null;
-  nextFixture: Fixture | null;
 }) {
   const title = gameweek
     ? pick(
@@ -161,23 +148,12 @@ function HomeHero({
         `เกมวีค ${gameweek.number} เปิดให้จัดทีมแล้ว`,
         `Gameweek ${gameweek.number} is open`,
       )
-    : pick(
-        language,
-        "ติดตามไทยลีกครบในที่เดียว",
-        "Your Thai League matchday hub",
-      );
+    : pick(language, "มาจัดทีมแฟนตาซีของคุณกัน", "Build your Fantasy team");
   const CtaIcon = hasTeam ? Shirt : Play;
 
   return (
     <section className={styles.hero} aria-labelledby="home-hero-title">
       <div className={styles.heroMain}>
-        <p className={styles.heroEyebrow}>
-          {pick(
-            language,
-            "แฟนตาซีไทยลีก 2026/27",
-            "Thai League Fantasy 2026/27",
-          )}
-        </p>
         <h2 id="home-hero-title" className={styles.heroTitle}>
           {title}
         </h2>
@@ -214,75 +190,9 @@ function HomeHero({
               ? pick(language, "จัดทีมของฉัน", "Manage my team")
               : pick(language, "เริ่มเล่นแฟนตาซี", "Start playing Fantasy")}
           </Link>
-          {!hasTeam && (
-            <Link href="/rules" prefetch={false} className={styles.heroLink}>
-              {pick(language, "อ่านกติกาเกม", "Read the game rules")}
-            </Link>
-          )}
         </div>
       </div>
-      {nextFixture && (
-        <NextFixtureSpotlight language={language} fixture={nextFixture} />
-      )}
     </section>
-  );
-}
-
-function SpotlightClub({
-  club,
-  language,
-}: {
-  club: CompetitionClubView;
-  language: Language;
-}) {
-  const name = localize(club.name, language);
-  return (
-    <div className={styles.spotlightClub}>
-      <FootballTeamMarker
-        color={club.colors[0]}
-        secondaryColor={club.colors[1]}
-        size="large"
-        label={pick(language, `สีประจำทีม ${name}`, `${name} team colours`)}
-      />
-      <span className={styles.clubName}>{name}</span>
-      <span className={styles.clubShortName} aria-hidden="true">
-        {localize(club.shortName, language)}
-      </span>
-    </div>
-  );
-}
-
-function NextFixtureSpotlight({
-  language,
-  fixture,
-}: {
-  language: Language;
-  fixture: Fixture;
-}) {
-  return (
-    <aside
-      className={styles.spotlight}
-      aria-label={pick(language, "นัดถัดไป", "Next match")}
-    >
-      <p className={styles.spotlightLabel}>
-        <span>{pick(language, "นัดถัดไป", "Next match")}</span>
-        <span>
-          {pick(
-            language,
-            `เกมวีค ${fixture.matchweek}`,
-            `Gameweek ${fixture.matchweek}`,
-          )}
-        </span>
-      </p>
-      <div className={styles.spotlightMatch}>
-        <SpotlightClub club={fixture.home} language={language} />
-        <div className={styles.spotlightKickoff}>
-          <strong>{localize(fixture.timeLabel, language)}</strong>
-          <span>{formatShortDay(fixture.kickoffAt, language)}</span>
-        </div>
-        <SpotlightClub club={fixture.away} language={language} />
-      </div>
-    </aside>
   );
 }
 
