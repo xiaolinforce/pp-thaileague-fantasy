@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, eq, gte, lt, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, lt, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import {
   clubs,
@@ -8,6 +8,7 @@ import {
   competitionSeasons,
   thaiFootballMatches,
 } from "@/db/schema";
+import { BANGKOK_TIME_ZONE } from "@/lib/thai-football-month";
 import { getFootballClubIdentities } from "./football-team-identities";
 
 type Team = {
@@ -78,23 +79,71 @@ export async function getThaiFootballYears(): Promise<number[]> {
   return rows.map(({ year }) => year);
 }
 
+export type ThaiFootballMatchDay = {
+  date: string;
+  matches: ThaiFootballMatch[];
+};
+
 export async function getThaiFootballMatches(
   month: string,
 ): Promise<ThaiFootballMatch[]> {
   const start = `${month}-01`;
+  return readThaiFootballMatches(
+    and(
+      gte(thaiFootballMatches.matchDate, start),
+      lt(
+        thaiFootballMatches.matchDate,
+        sql`(${start}::date + interval '1 month')::date`,
+      ),
+    )!,
+  );
+}
+
+const upcomingStatuses = ["scheduled", "time_tbc", "live"] as const;
+
+/**
+ * The first Bangkok date, from today on, that still has a scheduled or live
+ * match, with that day's scheduled, live and postponed matches.
+ */
+export async function getNextThaiFootballMatchDay(
+  now = new Date(),
+): Promise<ThaiFootballMatchDay | null> {
+  const today = new Intl.DateTimeFormat("sv-SE", {
+    timeZone: BANGKOK_TIME_ZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(now);
+  const [next] = await db
+    .select({ matchDate: thaiFootballMatches.matchDate })
+    .from(thaiFootballMatches)
+    .where(
+      and(
+        gte(thaiFootballMatches.matchDate, today),
+        inArray(thaiFootballMatches.status, [...upcomingStatuses]),
+      ),
+    )
+    .orderBy(asc(thaiFootballMatches.matchDate))
+    .limit(1);
+  if (!next) return null;
+
+  const matches = await readThaiFootballMatches(
+    and(
+      eq(thaiFootballMatches.matchDate, next.matchDate),
+      inArray(thaiFootballMatches.status, [...upcomingStatuses, "postponed"]),
+    )!,
+  );
+  return { date: next.matchDate, matches };
+}
+
+async function readThaiFootballMatches(
+  where: SQL,
+): Promise<ThaiFootballMatch[]> {
   const [matches, identities] = await Promise.all([
     db
       .select()
       .from(thaiFootballMatches)
-      .where(
-        and(
-          gte(thaiFootballMatches.matchDate, start),
-          lt(
-            thaiFootballMatches.matchDate,
-            sql`(${start}::date + interval '1 month')::date`,
-          ),
-        ),
-      )
+      .where(where)
       .orderBy(
         asc(thaiFootballMatches.matchDate),
         asc(thaiFootballMatches.kickoffTime),

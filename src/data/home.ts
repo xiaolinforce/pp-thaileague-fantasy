@@ -16,6 +16,10 @@ import type { NewsFeedCard } from "@/lib/news";
 import { getFixturesDataset, type FixturesDataset } from "./fixtures";
 import { listPublishedNews } from "./news";
 import { getLeagueTable, type LeagueTableData } from "./standings";
+import {
+  getNextThaiFootballMatchDay,
+  type ThaiFootballMatchDay,
+} from "./thai-football";
 
 const HOME_STANDINGS_LIMIT = 8;
 const HOME_NEWS_LIMIT = 3;
@@ -44,6 +48,7 @@ export type HomeOverview = {
   fantasy: PromiseSettledResult<HomeFantasyGameweek | null>;
   fixtures: PromiseSettledResult<HomeFixtures>;
   standings: PromiseSettledResult<HomeStandings>;
+  thaiFootball: PromiseSettledResult<ThaiFootballMatchDay | null>;
   news: PromiseSettledResult<NewsFeedCard[]>;
 };
 
@@ -141,13 +146,15 @@ export async function getHomeOverview(
 ): Promise<HomeOverview> {
   await connection();
   const now = new Date();
-  const [fantasy, fixtures, standings, news] = await Promise.allSettled([
-    getOpenFantasyGameweek(now),
-    getHomeFixtures(now.getTime()),
-    getHomeStandings(),
-    getHomeNews(language),
-  ]);
-  const sections = { fantasy, fixtures, standings, news };
+  const [fantasy, fixtures, standings, thaiFootball, news] =
+    await Promise.allSettled([
+      getOpenFantasyGameweek(now),
+      getHomeFixtures(now.getTime()),
+      getHomeStandings(),
+      getNextThaiFootballMatchDay(now),
+      getHomeNews(language),
+    ]);
+  const sections = { fantasy, fixtures, standings, thaiFootball, news };
   for (const [section, result] of Object.entries(sections)) {
     if (result.status === "rejected") {
       Sentry.captureException(result.reason, {

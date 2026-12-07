@@ -736,11 +736,13 @@ Do not promote a route to Reviewed or Reference without stating the exclusions.
 
 - **Route and task:** `/home`; add Home as the first main navigation item and
   summarize the Fantasy deadline, next match, current Thai League Gameweek
-  fixtures, the top eight of the featured table, and the three latest articles.
+  fixtures, the top eight of the featured table, the next Thai football match
+  day, and the three latest articles.
 - **Status:** new route, In progress.
 - **Data/auth/Gameweek state:** signed-out visitor on the local development
   database; no open Gameweek with a future deadline, so the hero used the
-  general headline. Thai League Gameweek 11 showed all eight fixtures, and
+  general headline. Thai League Gameweek 11 showed all eight fixtures, the
+  Thai football card showed tomorrow's four League Cup matches, and
   the featured Thai League 1 table and sample news were populated.
 - **Language and viewport evidence:** Thai at 375px and 1440px, English at
   768px. Mobile switches section previews to short club names, stacks the

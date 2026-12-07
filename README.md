@@ -63,7 +63,7 @@ and import match statistics and Fantasy points.
 | ------------------------------ | ------------------------------------------------------------------------------------------- |
 | `/`                            | Account/Guest onboarding and sign-in.                                                       |
 | `/upgrade`                     | Upgrade the current Guest while preserving its team when possible.                          |
-| `/home`                        | Public home: Fantasy deadline, next match, current fixtures, top eight, and latest news.    |
+| `/home`                        | Public home: Fantasy deadline, fixtures, next Thai football day, top eight, and news.       |
 | `/team`                        | Lineup, captaincy, chips, player discovery, and squad revisions.                            |
 | `/points`                      | Gameweek score and category breakdown.                                                      |
 | `/leagues`                     | Overall standings plus Private League creation and joining.                                 |

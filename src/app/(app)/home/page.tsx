@@ -1,6 +1,7 @@
 import {
   ArrowRight,
   CalendarDays,
+  CalendarRange,
   Clock3,
   ListOrdered,
   Newspaper,
@@ -23,12 +24,20 @@ import {
   type HomeFixtures,
   type HomeStandings,
 } from "@/data/home";
+import type {
+  ThaiFootballMatch,
+  ThaiFootballMatchDay,
+} from "@/data/thai-football";
 import type { InterfaceLanguage } from "@/lib/auth/preferences";
 import { getCurrentFantasyIdentity } from "@/lib/auth/context";
 import { localize, type CompetitionClubView } from "@/lib/competition-types";
 import { getRequestLanguage } from "@/lib/i18n/server";
 import type { NewsFeedCard } from "@/lib/news";
 import { pageMetadata } from "@/lib/seo-server";
+import {
+  BANGKOK_TIME_ZONE,
+  currentBangkokMonth,
+} from "@/lib/thai-football-month";
 import { cn } from "@/lib/utils";
 import styles from "./home.module.css";
 
@@ -64,6 +73,24 @@ function formatShortDay(kickoffAt: string | null, language: Language) {
   }).format(new Date(kickoffAt));
 }
 
+function formatMatchDate(date: string, language: Language) {
+  return new Intl.DateTimeFormat(language === "th" ? "th-TH" : "en-GB", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    timeZone: BANGKOK_TIME_ZONE,
+  }).format(new Date(`${date}T12:00:00+07:00`));
+}
+
+function bangkokDate(offsetDays = 0) {
+  return new Intl.DateTimeFormat("sv-SE", {
+    timeZone: BANGKOK_TIME_ZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(Date.now() + offsetDays * 86_400_000);
+}
+
 function signed(value: number) {
   return value > 0 ? `+${value}` : value < 0 ? `−${Math.abs(value)}` : "0";
 }
@@ -97,14 +124,24 @@ export default async function HomePage() {
         />
         <div className={styles.columns}>
           <FixturesPreview language={language} data={fixtures} />
-          <StandingsPreview
-            language={language}
-            data={
-              overview.standings.status === "fulfilled"
-                ? overview.standings.value
-                : null
-            }
-          />
+          <div className={styles.stack}>
+            <StandingsPreview
+              language={language}
+              data={
+                overview.standings.status === "fulfilled"
+                  ? overview.standings.value
+                  : null
+              }
+            />
+            <ThaiFootballPreview
+              language={language}
+              data={
+                overview.thaiFootball.status === "fulfilled"
+                  ? overview.thaiFootball.value
+                  : undefined
+              }
+            />
+          </div>
         </div>
         <NewsPreview
           language={language}
@@ -322,76 +359,128 @@ function SectionError({ language }: { language: Language }) {
   );
 }
 
-function FixtureState({
-  fixture,
-  language,
-}: {
-  fixture: Fixture;
-  language: Language;
-}) {
-  if (fixture.status === "postponed") {
-    return (
-      <b className={cn(styles.fixtureState, styles.fixtureStateMuted)}>
-        {pick(language, "เลื่อน", "PP")}
-        <span className="sr-only">
-          {pick(language, " เลื่อนการแข่งขัน", " Postponed")}
-        </span>
-      </b>
-    );
-  }
-  if (fixture.homeScore !== null && fixture.awayScore !== null) {
-    const score = `${fixture.homeScore}–${fixture.awayScore}`;
-    return (
-      <b
-        className={cn(styles.fixtureState, styles.fixtureStateScore)}
-        aria-label={pick(language, `ผลการแข่งขัน ${score}`, `Result ${score}`)}
-      >
-        {score}
-      </b>
-    );
-  }
-  const time = localize(fixture.timeLabel, language);
+type MatchStateView = {
+  label: string;
+  accessibleLabel: string;
+  tone?: "score" | "muted";
+};
+
+type MatchTeamView = {
+  name: string;
+  shortName: string;
+  color?: string | null;
+  secondaryColor?: string | null;
+  flagCode?: string | null;
+};
+
+function MatchState({ state }: { state: MatchStateView }) {
   return (
     <b
-      className={styles.fixtureState}
-      aria-label={pick(language, `เวลาแข่งขัน ${time}`, `Kickoff ${time}`)}
+      className={cn(
+        styles.fixtureState,
+        state.tone === "score" && styles.fixtureStateScore,
+        state.tone === "muted" && styles.fixtureStateMuted,
+      )}
+      aria-label={state.accessibleLabel}
     >
-      {time}
+      {state.label}
     </b>
   );
 }
 
-function FixtureClub({
-  club,
+function MatchClub({
+  team,
   language,
   side,
 }: {
-  club: CompetitionClubView;
+  team: MatchTeamView;
   language: Language;
   side: "home" | "away";
 }) {
-  const name = localize(club.name, language);
-  const shortName = localize(club.shortName, language);
   return (
     <span
       className={cn(
         styles.fixtureClub,
         side === "home" && styles.fixtureClubHome,
       )}
-      title={name}
+      title={team.name}
     >
       <FootballTeamMarker
-        color={club.colors[0]}
-        secondaryColor={club.colors[1]}
+        flagCode={team.flagCode}
+        color={team.color}
+        secondaryColor={team.secondaryColor}
         size="small"
-        label={pick(language, `สีประจำทีม ${name}`, `${name} team colours`)}
+        label={pick(
+          language,
+          `สีประจำทีม ${team.name}`,
+          `${team.name} team colours`,
+        )}
       />
-      <span className={styles.clubName}>{name}</span>
+      <span className={styles.clubName}>{team.name}</span>
       <span className={styles.clubShortName} aria-hidden="true">
-        {shortName}
+        {team.shortName}
       </span>
     </span>
   );
+}
+
+function MatchRow({
+  home,
+  away,
+  state,
+  language,
+}: {
+  home: MatchTeamView;
+  away: MatchTeamView;
+  state: MatchStateView;
+  language: Language;
+}) {
+  return (
+    <li className={styles.fixtureRow}>
+      <MatchClub team={home} language={language} side="home" />
+      <MatchState state={state} />
+      <MatchClub team={away} language={language} side="away" />
+    </li>
+  );
+}
+
+function fixtureState(fixture: Fixture, language: Language): MatchStateView {
+  if (fixture.status === "postponed") {
+    return {
+      label: pick(language, "เลื่อน", "PP"),
+      accessibleLabel: pick(language, "เลื่อนการแข่งขัน", "Postponed"),
+      tone: "muted",
+    };
+  }
+  if (fixture.homeScore !== null && fixture.awayScore !== null) {
+    const score = `${fixture.homeScore}–${fixture.awayScore}`;
+    return {
+      label: score,
+      accessibleLabel: pick(
+        language,
+        `ผลการแข่งขัน ${score}`,
+        `Result ${score}`,
+      ),
+      tone: "score",
+    };
+  }
+  const time = localize(fixture.timeLabel, language);
+  return {
+    label: time,
+    accessibleLabel: pick(language, `เวลาแข่งขัน ${time}`, `Kickoff ${time}`),
+  };
+}
+
+function clubTeam(
+  club: CompetitionClubView,
+  language: Language,
+): MatchTeamView {
+  return {
+    name: localize(club.name, language),
+    shortName: localize(club.shortName, language),
+    color: club.colors[0],
+    secondaryColor: club.colors[1],
+  };
 }
 
 function FixturesPreview({
@@ -439,19 +528,165 @@ function FixturesPreview({
               <h3 className={styles.fixtureDate}>{day}</h3>
               <ul className={styles.fixtureList}>
                 {fixtures.map((fixture) => (
-                  <li key={fixture.id} className={styles.fixtureRow}>
-                    <FixtureClub
-                      club={fixture.home}
-                      language={language}
-                      side="home"
-                    />
-                    <FixtureState fixture={fixture} language={language} />
-                    <FixtureClub
-                      club={fixture.away}
-                      language={language}
-                      side="away"
-                    />
-                  </li>
+                  <MatchRow
+                    key={fixture.id}
+                    home={clubTeam(fixture.home, language)}
+                    away={clubTeam(fixture.away, language)}
+                    state={fixtureState(fixture, language)}
+                    language={language}
+                  />
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+const thaiKickoff = new Intl.DateTimeFormat("en-GB", {
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: BANGKOK_TIME_ZONE,
+});
+
+function thaiText(th: string | null, en: string | null, language: Language) {
+  return (language === "th" ? th || en : en || th) ?? "";
+}
+
+function thaiFootballTeam(
+  team: ThaiFootballMatch["home"],
+  language: Language,
+): MatchTeamView {
+  const name =
+    thaiText(team.name, team.nameEn, language) ||
+    pick(language, "รอยืนยันทีม", "Team TBC");
+  return {
+    name,
+    shortName:
+      (language === "th" ? team.shortNameTh : team.shortNameEn) || name,
+    color: team.color,
+    secondaryColor: team.secondaryColor,
+    flagCode: team.flagCode,
+  };
+}
+
+function thaiFootballState(
+  match: ThaiFootballMatch,
+  language: Language,
+): MatchStateView {
+  if (match.status === "live") {
+    const score =
+      match.homeScore !== null && match.awayScore !== null
+        ? `${match.homeScore}–${match.awayScore}`
+        : null;
+    const live = pick(language, "กำลังแข่ง", "Live");
+    return {
+      label: score ?? pick(language, "สด", "Live"),
+      accessibleLabel: score ? `${live} ${score}` : live,
+      tone: "score",
+    };
+  }
+  if (match.status === "postponed") {
+    return {
+      label: pick(language, "เลื่อน", "PP"),
+      accessibleLabel: pick(language, "เลื่อนการแข่งขัน", "Postponed"),
+      tone: "muted",
+    };
+  }
+  if (match.kickoffAt) {
+    const time = thaiKickoff.format(new Date(match.kickoffAt));
+    return {
+      label: time,
+      accessibleLabel: pick(language, `เวลาแข่งขัน ${time}`, `Kickoff ${time}`),
+    };
+  }
+  return {
+    label: pick(language, "รอเวลา", "TBC"),
+    accessibleLabel: pick(language, "รอเวลาแข่ง", "Time TBC"),
+    tone: "muted",
+  };
+}
+
+function ThaiFootballPreview({
+  language,
+  data,
+}: {
+  language: Language;
+  /** `undefined` when the read failed; `null` when no match day is ahead. */
+  data: ThaiFootballMatchDay | null | undefined;
+}) {
+  const groups = new Map<string, ThaiFootballMatch[]>();
+  for (const match of data?.matches ?? []) {
+    const competition = thaiText(
+      match.competition,
+      match.competitionEn,
+      language,
+    );
+    groups.set(competition, [...(groups.get(competition) ?? []), match]);
+  }
+  const relativeDay = data
+    ? data.date === bangkokDate()
+      ? pick(language, "วันนี้", "Today")
+      : data.date === bangkokDate(1)
+        ? pick(language, "พรุ่งนี้", "Tomorrow")
+        : null
+    : null;
+  const meta = data
+    ? [relativeDay, formatMatchDate(data.date, language)]
+        .filter(Boolean)
+        .join(" · ")
+    : null;
+  const month = data?.date.slice(0, 7);
+  const href =
+    month && month !== currentBangkokMonth()
+      ? `/thai-football?month=${month}`
+      : "/thai-football";
+
+  return (
+    <section
+      className={`product-card ${styles.section}`}
+      aria-labelledby="home-thai-football-title"
+    >
+      <SectionHeader
+        id="home-thai-football-title"
+        icon={CalendarRange}
+        title={pick(language, "โปรแกรมบอลไทย", "Thai football fixtures")}
+        meta={meta}
+        href={href}
+        linkLabel={pick(language, "ดูทั้งหมด", "View all")}
+      />
+      {data === undefined ? (
+        <SectionError language={language} />
+      ) : groups.size === 0 ? (
+        <SectionState
+          icon={CalendarRange}
+          title={pick(
+            language,
+            "ยังไม่มีโปรแกรมบอลไทยเร็วๆ นี้",
+            "No upcoming Thai football matches",
+          )}
+          description={pick(
+            language,
+            "นัดถัดไปของทีมชาติไทย ฟุตบอลถ้วย และไทยลีก 2 จะแสดงที่นี่เมื่อมีโปรแกรม",
+            "The next Thailand, cup and Thai League 2 matches appear here once they are scheduled.",
+          )}
+        />
+      ) : (
+        <div className={styles.fixtureBody}>
+          {[...groups.entries()].map(([competition, matches]) => (
+            <div key={competition} className={styles.fixtureDay}>
+              <h3 className={styles.fixtureDate}>{competition}</h3>
+              <ul className={styles.fixtureList}>
+                {matches.map((match) => (
+                  <MatchRow
+                    key={match.id}
+                    home={thaiFootballTeam(match.home, language)}
+                    away={thaiFootballTeam(match.away, language)}
+                    state={thaiFootballState(match, language)}
+                    language={language}
+                  />
                 ))}
               </ul>
             </div>

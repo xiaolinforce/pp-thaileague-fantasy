@@ -136,7 +136,7 @@ not create a campaign or require the bulk-send gate.
 | `/points`                    | Server-renders the selected Gameweek score and its breakdown.                                       |
 | `/leagues`                   | Server-loads summaries, opens Overall standings, and links each Private League to its detail route. |
 | `/leagues/[id]`              | Authorizes membership, then renders paginated standings, invite details, and role controls.         |
-| `/home`                      | Server-renders independent previews of the open Gameweek, fixtures, featured table, and news.       |
+| `/home`                      | Server-renders independent previews of the Gameweek, both fixture calendars, the table, and news.   |
 | `/fixtures`                  | Server-loads a fixture-only read model, then delegates interactive browsing to a Client Component.  |
 | `/standings`                 | Loads the published catalog and selected tables, defaulting to the featured season.                 |
 | `/profile`                   | Authenticated account/team identity, member naming, and Guest upgrade.                              |

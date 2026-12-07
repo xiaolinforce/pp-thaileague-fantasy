@@ -222,8 +222,10 @@ The public `/home` route is a summary surface, not a dashboard of equal cards.
 A navy hero leads with the open Gameweek deadline when one is ahead, a single
 Fantasy action (Start playing or Manage my team) and the next scheduled match.
 Below it, every fixture in the current Thai League Gameweek (grouped by day)
-and the top eight of the featured table sit side by side on Desktop and
-stack on Mobile and Tablet. The three latest articles follow as a compact
+sits beside a right column holding the top eight of the featured table and
+the next Thai football match day: the first Bangkok date from today that still
+has a scheduled or live match, grouped by competition and labelled Today or
+Tomorrow when it applies. Both columns stack on Mobile and Tablet. The three latest articles follow as a compact
 thumbnail list on Mobile and a three-card row from Tablet. Each preview links to
 its full page with a "View all" link and explains its own empty or failed state
 without hiding the other previews. Narrow cards switch to short club names.

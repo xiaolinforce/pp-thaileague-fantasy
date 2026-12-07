@@ -228,6 +228,13 @@
   gap: inherit;
 }
 
+.stack {
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  gap: inherit;
+}
+
 .section {
   min-width: 0;
   container-type: inline-size;
