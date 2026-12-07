@@ -223,7 +223,7 @@ A navy hero invites the visitor to build a Fantasy team, or names the open
 Gameweek and its deadline when one is ahead, with a short description and a
 single Fantasy action (Start playing or Manage my team).
 Below it, every fixture in the current Thai League Gameweek (grouped by day)
-shares a row with the top eight of the featured table on Desktop. The next Thai
+shares a row with the top six of the featured table on Desktop. The next Thai
 football match day follows at full width: the first Bangkok date from today
 that still has a scheduled or live match, grouped by competition, with the full
 date and its Buddhist (Thai) or Common Era (English) year. Thai copy calls a

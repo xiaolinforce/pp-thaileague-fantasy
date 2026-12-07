@@ -21,7 +21,7 @@ import {
   type ThaiFootballMatchDay,
 } from "./thai-football";
 
-const HOME_STANDINGS_LIMIT = 8;
+const HOME_STANDINGS_LIMIT = 6;
 const HOME_NEWS_LIMIT = 3;
 
 type HomeFixture = FixturesDataset["fixtures"][number];
