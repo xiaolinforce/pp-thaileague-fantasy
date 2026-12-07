@@ -130,13 +130,13 @@ not create a campaign or require the bulk-send gate.
 
 | Route                        | Rendering and data                                                                                  |
 | ---------------------------- | --------------------------------------------------------------------------------------------------- |
-| `/`                          | Dynamic Email OTP, Google, and Guest onboarding; validated internal return targets survive sign-in. |
+| `/`                          | Server-renders independent previews of the Gameweek, both fixture calendars, the table, and news.   |
+| `/start-fantasy`             | Email OTP, Google, and Guest onboarding; validated internal return targets survive sign-in.         |
 | `/upgrade`                   | Authenticated Guest upgrade through Email OTP or Google, preserving a validated return target.      |
 | `/team`                      | Server-loads data, then hands lineup and transfer management to Client Components.                  |
 | `/points`                    | Server-renders the selected Gameweek score and its breakdown.                                       |
 | `/leagues`                   | Server-loads summaries, opens Overall standings, and links each Private League to its detail route. |
 | `/leagues/[id]`              | Authorizes membership, then renders paginated standings, invite details, and role controls.         |
-| `/home`                      | Server-renders independent previews of the Gameweek, both fixture calendars, the table, and news.   |
 | `/fixtures`                  | Server-loads a fixture-only read model, then delegates interactive browsing to a Client Component.  |
 | `/standings`                 | Loads the published catalog and selected tables, defaulting to the featured season.                 |
 | `/profile`                   | Authenticated account/team identity, member naming, and Guest upgrade.                              |
@@ -150,7 +150,10 @@ not create a campaign or require the bulk-send gate.
 | `/email/unsubscribe`         | Public signed-link confirmation for opting out of reminder emails.                                  |
 
 The `(app)` root layout resolves identity, language and navigation for game and
-document routes, and provides Mitr, shared tooltips and toast feedback. Team,
+document routes, and provides Mitr, shared tooltips and toast feedback. The
+public Home route works for visitors and signed-in players. Start playing opens
+`/start-fantasy`, and a legacy root URL with a valid sign-in destination passes
+that destination to the same entry route. Team,
 Points, and Leagues render the shared sign-in choices for visitors before
 loading account-owned data. Fixtures and Standings read public competition
 data. Guest and Email OTP sign-in complete account provisioning through a Server Action before
@@ -675,7 +678,15 @@ change or historical revision mutation is required.
 
 ## Public discovery and analytics
 
-Public discovery routes share the existing dynamic application shell and language preference. Rules combines the beginner introduction and rule reference. The home page keeps its authentication flow and links directly to `/rules`, `/fixtures`, and `/help`. Next.js permanently redirects `/how-to-play` to `/rules` and `/thai-league/2026-27/fixtures` to `/fixtures`. Metadata defaults to noindex; reviewed public routes opt in via src/lib/seo.ts. Analytics is client-only, production-host-only and opt-in; auth creation emits a short-lived consented signup receipt, and the existing selection transaction returns a first-save flag without changing rules or schema. See SEO.md.
+Public discovery routes share the existing dynamic application shell and language
+preference. Rules combines the beginner introduction and rule reference. Home
+links to the competition previews and to `/start-fantasy`, where the existing
+onboarding shows the authentication choices. Next.js permanently redirects
+`/how-to-play` to `/rules` and `/thai-league/2026-27/fixtures` to `/fixtures`.
+Metadata defaults to noindex; reviewed public routes opt in via `src/lib/seo.ts`.
+Analytics is client-only, production-host-only and opt-in. Auth creation emits
+a short-lived consented signup receipt, and the existing selection transaction
+returns a first-save flag without changing rules or schema. See `SEO.md`.
 
 News uses the shared app shell and request language at `/news` and
 `/news/[slug]`. The server reads published articles only. Text search uses

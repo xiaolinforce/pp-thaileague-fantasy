@@ -7,6 +7,6 @@ export default async function SettingsLayout({
 }: {
   children: ReactNode;
 }) {
-  await requireFantasyProfile();
+  await requireFantasyProfile("/settings");
   return children;
 }

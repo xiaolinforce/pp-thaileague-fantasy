@@ -51,39 +51,112 @@ for (const path of paths) {
 assert.equal(new Set(titles).size, paths.length);
 for (const language of ["th", "en"]) {
   const response = await fetch(origin, {
-    headers: { Cookie: `thai-fantasy-language=${language}` },
+    headers: {
+      Cookie: `thai-fantasy-language=${language}`,
+      "User-Agent": "Googlebot",
+    },
     signal: AbortSignal.timeout(60000),
   });
   assert.equal(response.status, 200, `home ${language}`);
   const html = await response.text();
   assert.match(html, new RegExp(`<html[^>]+lang="${language}"`));
-  const main = html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1];
-  assert.ok(main, `home ${language}: server-rendered content`);
+  const main = Array.from(
+    html.matchAll(/<main\b[^>]*\bid="main-content"[^>]*>([\s\S]*?)<\/main>/g),
+    ([, content]) => content,
+  ).find((content) => content.includes('id="home-fixtures-title"'));
+  assert.ok(main, `home ${language}: server-rendered summary`);
+  const mainPaths = Array.from(
+    main.matchAll(/<a\b[^>]*\shref="(\/[^"]*)"/g),
+    ([, href]) => new URL(href, publicOrigin).pathname,
+  );
   for (const path of [
-    "/rules",
+    "/start-fantasy",
     "/fixtures",
     "/standings",
     "/thai-football",
-    "/help",
+    "/news",
   ]) {
-    assert.ok(
-      main.includes(`href="${path}"`),
-      `home ${language}: link to ${path}`,
-    );
+    assert.ok(mainPaths.includes(path), `home ${language}: link to ${path}`);
   }
+  const navigation = Array.from(
+    html.matchAll(/<nav\b[^>]*>([\s\S]*?)<\/nav>/g),
+  );
+  assert.ok(
+    navigation.some(([, nav]) => nav.includes('href="/start-fantasy"')),
+    `home ${language}: navigation links to start fantasy`,
+  );
+  assert.match(main, /class="fixture-row\b/, `home ${language}: fixture rows`);
+  const standingsRows = main.match(/<tbody>([\s\S]*?)<\/tbody>/)?.[1];
+  const rankCount = [...(standingsRows ?? "").matchAll(/<tr\b/g)].length;
+  assert.ok(rankCount > 0 && rankCount <= 6, `home ${language}: top standings`);
   const heading = main.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/)?.[1];
   assert.ok(heading?.trim(), `home ${language}: server-rendered heading`);
-  if (language === "en") {
-    assert.doesNotMatch(
-      main.replace(/<[^>]*>/g, ""),
-      /[\u0E00-\u0E7F]/u,
-      "English home content must not wait for hydration to translate",
-    );
-  } else {
-    assert.match(heading, /[\u0E00-\u0E7F]/u, "Thai home heading");
-  }
+  assert.match(
+    heading,
+    language === "th" ? /แฟนตาซีไทยลีก/u : /Thai League Fantasy/,
+    `home ${language}: localized heading`,
+  );
+  assert.ok(
+    main.includes(
+      language === "th" ? "เริ่มเล่นแฟนตาซี" : "Start playing Fantasy",
+    ),
+    `home ${language}: localized start choice`,
+  );
+  const website = Array.from(
+    html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g),
+    ([, value]) => JSON.parse(value),
+  ).find((item) => item["@type"] === "WebSite");
+  assert.equal(
+    new URL(website?.url).href,
+    new URL("/", publicOrigin).href,
+    `home ${language}: WebSite structured data`,
+  );
   console.log(`PASS home ${language} is localized before hydration`);
+
+  const start = await fetch(origin + "/start-fantasy", {
+    redirect: "manual",
+    headers: {
+      Cookie: `thai-fantasy-language=${language}`,
+      "User-Agent": "Googlebot",
+    },
+    signal: AbortSignal.timeout(60000),
+  });
+  assert.equal(start.status, 200, `start fantasy ${language}`);
+  assert.equal(start.headers.get("x-robots-tag"), "noindex, nofollow");
+  const onboarding = await start.text();
+  assert.match(onboarding, /name="robots" content="noindex, nofollow"/);
+  assert.match(onboarding, /class="onboarding-page"/);
+  assert.ok(
+    onboarding.includes(
+      language === "th" ? "ทดลองเล่นแบบไม่สมัครสมาชิก" : "Play as Guest",
+    ),
+    `start fantasy ${language}: localized Guest choice`,
+  );
+  console.log(`PASS start fantasy ${language} is localized and noindex`);
 }
+const invite = "/leagues?join=ABCD2345";
+const legacyStart = await fetch(
+  `${origin}/?returnTo=${encodeURIComponent(invite)}`,
+  { redirect: "manual", signal: AbortSignal.timeout(60000) },
+);
+assert.equal(
+  legacyStart.status,
+  307,
+  "legacy sign-in link temporarily redirects",
+);
+const startLocation = new URL(legacyStart.headers.get("location"), origin);
+assert.equal(startLocation.pathname, "/start-fantasy");
+assert.equal(startLocation.searchParams.get("returnTo"), invite);
+console.log("PASS legacy sign-in link preserves the invitation");
+
+const retiredHome = await fetch(origin + "/home", {
+  redirect: "manual",
+  signal: AbortSignal.timeout(60000),
+});
+assert.equal(retiredHome.status, 404, "/home is retired without redirect");
+assert.equal(retiredHome.headers.get("location"), null);
+console.log("PASS retired /home returns 404");
+
 for (const language of ["th", "en"]) {
   for (const [path, target, labels] of [
     ["/fixtures", "/standings", { th: "ตารางคะแนน", en: "Standings" }],
@@ -204,6 +277,12 @@ assert.equal(
 );
 for (const [source] of retiredPaths) {
   assert.ok(!sitemap.includes(source), `${source} is absent from sitemap`);
+}
+for (const path of ["/home", "/start-fantasy"]) {
+  assert.ok(
+    !sitemapUrls.includes(new URL(path, publicOrigin).href),
+    `${path} is absent from sitemap`,
+  );
 }
 for (const url of publicUrls) assert.ok(sitemapUrls.includes(url), url);
 for (const url of sitemapUrls) {

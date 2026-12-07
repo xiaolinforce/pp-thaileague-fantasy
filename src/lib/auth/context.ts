@@ -18,6 +18,7 @@ import {
   getAdminPasswordUser,
   isAdminPasswordEnabled,
 } from "@/lib/auth/admin-password";
+import { startFantasyHref, START_FANTASY_PATH } from "@/lib/auth/return-to";
 import {
   ensureFantasyProfile,
   FANTASY_SEASON_SLUG,
@@ -67,25 +68,25 @@ export const getCurrentFantasyIdentity = cache(
   },
 );
 
-export const requireFantasyProfile = cache(
-  async function requireFantasyProfile() {
-    const identity = await getCurrentFantasyIdentity();
-    if (!identity) redirect("/");
-    return {
-      session: identity.authSession,
-      ...(await ensureFantasyProfile({
-        authUserId: identity.user.id,
-        isAnonymous: identity.isAnonymous,
-        existing: {
-          manager: identity.manager,
-          team: identity.team,
-          season: identity.season,
-        },
-      })),
+export const requireFantasyProfile = cache(async function requireFantasyProfile(
+  returnTo?: string,
+) {
+  const identity = await getCurrentFantasyIdentity();
+  if (!identity) redirect(startFantasyHref(returnTo));
+  return {
+    session: identity.authSession,
+    ...(await ensureFantasyProfile({
+      authUserId: identity.user.id,
       isAnonymous: identity.isAnonymous,
-    };
-  },
-);
+      existing: {
+        manager: identity.manager,
+        team: identity.team,
+        season: identity.season,
+      },
+    })),
+    isAnonymous: identity.isAnonymous,
+  };
+});
 
 export const requireAdmin = cache(async function requireAdmin() {
   const passwordUser = await getAdminPasswordUser();
@@ -99,7 +100,7 @@ export const requireAdmin = cache(async function requireAdmin() {
 
   const session = await getAuthSession();
   const loginPath = isAdminPasswordEnabled() ? ADMIN_PASSWORD_LOGIN_PATH : null;
-  if (!session) redirect(loginPath ?? "/");
+  if (!session) redirect(loginPath ?? START_FANTASY_PATH);
   const account = await db.query.authUsers.findFirst({
     where: eq(authUsers.id, session.user.id),
     columns: { role: true, isAnonymous: true },

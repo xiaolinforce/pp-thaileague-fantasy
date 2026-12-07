@@ -162,7 +162,7 @@ grid:
 
 | Archetype             | Current route                 | Composition priority                                                  |
 | --------------------- | ----------------------------- | --------------------------------------------------------------------- |
-| Authentication flow   | `/`, `/upgrade`               | One decision at a time, provider availability, recovery, reassurance. |
+| Authentication flow   | `/start-fantasy`, `/upgrade`  | One decision at a time, provider availability, recovery, reassurance. |
 | Interactive workspace | `/team`                       | State and deadline, primary work area, local actions, validation.     |
 | Summary and detail    | `/points`                     | Scope selector, primary result, comparisons, inspectable breakdown.   |
 | Data browser          | `/fixtures`, `/thai-football` | Filters, chronological grouping, scan-friendly rows, empty results.   |
@@ -170,7 +170,7 @@ grid:
 | Account identity      | `/profile`                    | Clear ownership, editable/read-only fields, save or upgrade feedback. |
 | Settings              | `/settings`                   | One preference task, persistence scope, pending and result feedback.  |
 | Long-form reading     | `/rules`, `/help`             | Contents, readable sections, recovery and real support destinations.  |
-| Public summary        | `/home`                       | Lead status and one action, then one linked preview per source.       |
+| Public summary        | `/`                           | Lead status and one action, then one linked preview per source.       |
 | Operational tool      | `/admin/fantasy`              | Safe task grouping, affected records, consequences, audit context.    |
 
 Only Team and Points currently have reference status. The other archetypes are
@@ -181,8 +181,8 @@ updated in `UI_REVIEW.md`.
 
 Public guides extend the existing reading-page composition, Mitr typography,
 semantic colors, and shared shell. Rules combines a short
-ordered beginner introduction with the detailed rule reference. The home page
-has no lower reading section: retain a short game description and compact
+ordered beginner introduction with the detailed rule reference. The entry page
+at `/start-fantasy` keeps a short game description and compact
 public links beside the authentication choices. Fit the normal landing state
 within one viewport where space permits, while preserving natural scrolling for
 short screens, enlarged text, keyboard display and taller authentication states.
@@ -218,7 +218,7 @@ date, linked team tags, and named source links. Article images reserve a 16:9
 slot until the browser knows the original aspect ratio. When the external image
 is absent or fails, the article reads continuously.
 
-The public `/home` route is a summary surface, not a dashboard of equal cards.
+The public home route at `/` is a summary surface, not a dashboard of equal cards.
 A navy hero invites the visitor to build a Fantasy team, or names the open
 Gameweek and its deadline when one is ahead, with a short description and a
 single Fantasy action (Start playing or Manage my team).

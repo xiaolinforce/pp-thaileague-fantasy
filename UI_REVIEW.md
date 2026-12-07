@@ -25,6 +25,14 @@ when new behavior invalidates prior coverage.
 
 ## Current route inventory
 
+2026-12-08 homepage route move: local Chrome at 1440px and 390px showed the
+public summary at `/` and the existing full onboarding at `/start-fantasy`.
+The Thai home CTA and mobile Start playing menu reached the new entry, and
+the English modes rendered on both routes. A legacy invite URL kept its
+destination. The email form opened and Google reached its account chooser
+with the registered callback path. External account completion and OTP
+delivery were outside this browser check.
+
 2026-12-07 signed-out navigation: local Chrome showed Start playing and Game
 Rules in the Fantasy menu at 390px and 1280px in Thai and English. Start playing
 opened the shared sign-in choices on `/team` and closed the mobile drawer.
@@ -140,9 +148,9 @@ full authentication-flow audit; the route maturity labels below remain valid.
 | ----------------------------- | --------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `/team`                       | Interactive workspace | Reference   | Refined baseline for hierarchy, responsive transformation, and local state.                                                                                                                                             |
 | `/points`                     | Summary and detail    | Reference   | Refined baseline for primary result, comparison, detail, and empty state.                                                                                                                                               |
-| `/`                           | Authentication flow   | Unreviewed  | Audit Guest, provider availability, Email OTP stages, errors, and compact flow.                                                                                                                                         |
+| `/start-fantasy`              | Authentication flow   | In progress | Existing full-page onboarding. Guest, provider availability, Email OTP stages, errors, and compact flow remain review priorities.                                                                                       |
 | `/upgrade`                    | Authentication flow   | Unreviewed  | Audit preservation messaging, provider states, cancellation, and recovery.                                                                                                                                              |
-| `/home`                       | Public summary        | In progress | Hero, fixtures, top-six table, and news previews rendered in Thai/English on Mobile, Tablet, and Desktop; signed-in CTA, open-deadline hero, and failed-section states remain.                                          |
+| `/`                           | Public summary        | In progress | Hero, fixtures, top-six table, and news previews rendered in Thai/English on Mobile, Tablet, and Desktop; signed-in CTA, open-deadline hero, and failed-section states remain.                                          |
 | `/fixtures`                   | Data browser          | In progress | Focused Gameweek browsing implemented; empty, bilingual, and responsive states remain the next review focus.                                                                                                            |
 | `/thai-football`              | Data browser          | In progress | Month selection, competition labels, club colors and flags, and full-time details.                                                                                                                                      |
 | `/standings`                  | Ranking/community     | In progress | The featured season opens by default. Published links can open multiple named tables, and fixture-linked tables show form.                                                                                              |

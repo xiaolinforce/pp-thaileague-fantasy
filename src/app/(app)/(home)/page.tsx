@@ -30,9 +30,11 @@ import type {
 } from "@/data/thai-football";
 import type { InterfaceLanguage } from "@/lib/auth/preferences";
 import { getCurrentFantasyIdentity } from "@/lib/auth/context";
+import { START_FANTASY_PATH } from "@/lib/auth/return-to";
 import { localize, type CompetitionClubView } from "@/lib/competition-types";
 import { getRequestLanguage } from "@/lib/i18n/server";
 import type { NewsFeedCard } from "@/lib/news";
+import { websiteSchema } from "@/lib/seo";
 import { pageMetadata } from "@/lib/seo-server";
 import {
   BANGKOK_TIME_ZONE,
@@ -43,7 +45,7 @@ import styles from "./home.module.css";
 import { PlayerGallery } from "./player-gallery";
 import { getShuffledPlayerPortraits } from "./player-portraits";
 
-export const generateMetadata = () => pageMetadata("/home");
+export const generateMetadata = () => pageMetadata("/");
 
 type Language = InterfaceLanguage;
 type Fixture = HomeFixtures["fixtures"][number];
@@ -91,11 +93,19 @@ export default async function HomePage() {
 
   return (
     <AppShell localizeContent={false}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(websiteSchema).replace(/</g, "\\u003c"),
+        }}
+      />
       <main
         id="main-content"
         className={`content product-content ${styles.page}`}
       >
-        <h1 className="sr-only">{pick(language, "หน้าแรก", "Home")}</h1>
+        <h1 className="sr-only">
+          {pick(language, "แฟนตาซีไทยลีก", "Thai League Fantasy")}
+        </h1>
         <HomeHero
           language={language}
           hasTeam={hasTeam}
@@ -189,7 +199,7 @@ function HomeHero({
         </p>
         <div className={styles.heroActions}>
           <Link
-            href="/team"
+            href={hasTeam ? "/team" : START_FANTASY_PATH}
             prefetch={false}
             className={cn(buttonVariants({ size: "lg" }), styles.heroCta)}
           >

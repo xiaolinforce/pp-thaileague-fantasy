@@ -4,7 +4,7 @@ import OnboardingClient from "@/app/onboarding-client";
 import { getCurrentFantasyIdentity } from "@/lib/auth/context";
 import { authFeatures } from "@/lib/auth/server";
 import { checkEmailAvailabilityAction } from "@/app/auth-email-actions";
-import { normalizeAuthReturnTo } from "@/lib/auth/return-to";
+import { normalizeAuthReturnTo, startFantasyHref } from "@/lib/auth/return-to";
 
 export default async function UpgradeGuestPage({
   searchParams,
@@ -16,7 +16,7 @@ export default async function UpgradeGuestPage({
   const returnTo = normalizeAuthReturnTo(query.returnTo);
   const identity = await getCurrentFantasyIdentity();
   if (!identity) {
-    redirect(hasReturnTo ? `/?returnTo=${encodeURIComponent(returnTo)}` : "/");
+    redirect(startFantasyHref(returnTo));
   }
   if (!identity.isAnonymous) redirect(hasReturnTo ? returnTo : "/profile");
   return (

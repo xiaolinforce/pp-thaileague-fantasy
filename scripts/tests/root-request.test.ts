@@ -22,8 +22,10 @@ test("Proxy scopes extra traffic to the two migrating hosts, excluding APIs and 
     assert.ok(!matches(host + "/_next/static/chunk.js"));
   }
   assert.ok(!matches(current + "/team"));
+  assert.ok(!matches(current + "/home"));
   assert.ok(!matches(old + ".example.org/team"));
   assert.ok(matches(current + "/"));
+  assert.ok(matches(current + "/start-fantasy"));
   assert.ok(matches(current + "/match-operations/report"));
 });
 
@@ -37,6 +39,10 @@ test("production domain migration", (t) => {
   for (const host of [old, www]) {
     for (const [source, target] of [
       ["/", "/"],
+      [
+        "/?returnTo=%2Fleagues%3Fjoin%3DABCD2345",
+        "/start-fantasy?returnTo=%2Fleagues%3Fjoin%3DABCD2345",
+      ],
       ["/how-to-play", "/rules"],
       ["/thai-league/2026-27/fixtures", "/fixtures"],
       ["/match-operations/report", "/admin/fantasy/match-operations/report"],
@@ -89,6 +95,15 @@ test("production domain migration", (t) => {
   assert.equal(start.searchParams.get("returnTo"), path);
   assert.equal(handoff.headers.get("cache-control"), "private, no-store");
   assert.equal(handoff.headers.get("referrer-policy"), "no-referrer");
+  const entryHandoff = proxy(
+    new NextRequest(old + "/?returnTo=/profile", { headers: session }),
+  );
+  const entryStart = new URL(entryHandoff.headers.get("location")!);
+  assert.equal(entryHandoff.status, 302);
+  assert.equal(
+    entryStart.searchParams.get("returnTo"),
+    "/start-fantasy?returnTo=%2Fprofile",
+  );
   for (const url of [
     www + "/team",
     old + "/email/unsubscribe?token=example",
@@ -113,18 +128,48 @@ test("production domain migration", (t) => {
   }
 });
 
-test("rejects unsupported native multipart forms on Home without reading the body", async () => {
+test("redirects validated legacy entry links while leaving public routes alone", () => {
+  const legacy = "/?returnTo=%2Fleagues%3Fjoin%3DABCD2345";
+  for (const method of ["GET", "HEAD"]) {
+    const response = proxy(new NextRequest(current + legacy, { method }));
+    assert.equal(response.status, 307);
+    assert.equal(
+      response.headers.get("location"),
+      current + "/start-fantasy?returnTo=%2Fleagues%3Fjoin%3DABCD2345",
+    );
+  }
+  for (const path of [
+    "/",
+    "/?source=campaign",
+    "/?returnTo=",
+    "/?returnTo=%2F%2Fexample.com",
+    "/?returnTo=%2Fteam%2F..%2Fstart-fantasy",
+    "/?returnTo=%2Fteam&returnTo=%2Fprofile",
+    "/home",
+    "/start-fantasy?returnTo=%2Fprofile",
+  ]) {
+    assert.equal(
+      proxy(new NextRequest(current + path)).headers.get("x-middleware-next"),
+      "1",
+      path,
+    );
+  }
+});
+
+test("rejects unsupported native multipart forms on both entry pages without reading the body", async () => {
   const form = new FormData();
   form.set("$ACTION_ID_missing", "");
-  const request = new NextRequest("https://example.test/?returnTo=/team", {
-    method: "POST",
-    body: form,
-  });
-  const response = proxy(request);
-  assert.equal(response.status, 400);
-  assert.equal(response.headers.get("cache-control"), "no-store");
-  assert.equal(request.bodyUsed, false);
-  assert.equal(await response.text(), "Unsupported form submission.");
+  for (const path of ["/?returnTo=/team", "/start-fantasy"]) {
+    const request = new NextRequest("https://example.test" + path, {
+      method: "POST",
+      body: form,
+    });
+    const response = proxy(request);
+    assert.equal(response.status, 400);
+    assert.equal(response.headers.get("cache-control"), "no-store");
+    assert.equal(request.bodyUsed, false);
+    assert.equal(await response.text(), "Unsupported form submission.");
+  }
 });
 
 test("preserves JS Server Actions, other routes and normal page navigation", () => {
@@ -133,6 +178,14 @@ test("preserves JS Server Actions, other routes and normal page navigation", () 
     ["/", "HEAD", {}],
     [
       "/",
+      "POST",
+      {
+        "next-action": "action-id",
+        "content-type": "multipart/form-data; boundary=test",
+      },
+    ],
+    [
+      "/start-fantasy",
       "POST",
       {
         "next-action": "action-id",

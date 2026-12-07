@@ -21,7 +21,7 @@ export function analyticsPath(path: string): string | null {
   if (/^\/news\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(clean)) return "/news/detail";
   return [
     "/",
-    "/home",
+    "/start-fantasy",
     "/rules",
     "/help",
     "/privacy",

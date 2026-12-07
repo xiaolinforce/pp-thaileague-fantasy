@@ -176,6 +176,28 @@ test("only the current rules and fixtures URLs are indexed and measured", () => 
   }
 });
 
+test("the home and onboarding routes have separate search and measurement policies", () => {
+  assert.ok(PUBLIC_PATHS.includes("/"));
+  for (const path of ["/home", "/start-fantasy"]) {
+    assert.ok(!PUBLIC_PATHS.some((publicPath) => publicPath === path));
+  }
+  assert.equal(analyticsPath("/home"), null);
+  assert.deepEqual(
+    analyticsPage(
+      SITE_URL,
+      "/start-fantasy?returnTo=%2Fleagues%2Fprivate#secret",
+    ),
+    {
+      page_location: `${SITE_URL}/start-fantasy`,
+      page_title: "/start-fantasy",
+    },
+  );
+  assert.deepEqual(analyticsPage(SITE_URL, "/?utm_source=test"), {
+    page_location: `${SITE_URL}/`,
+    page_title: "/",
+  });
+});
+
 test("public pages have unique titles and canonical URLs in both languages", () => {
   assert.equal(SITE_URL, "https://ppthaileague.com");
   assert.equal(websiteSchema.url, SITE_URL);

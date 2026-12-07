@@ -8,7 +8,7 @@ export default async function CompleteAuthenticationPage({
 }: {
   searchParams: Promise<{ returnTo?: string | string[] }>;
 }) {
-  const query = await searchParams;
-  await requireFantasyProfile();
-  redirect(normalizeAuthReturnTo(query.returnTo));
+  const returnTo = normalizeAuthReturnTo((await searchParams).returnTo);
+  await requireFantasyProfile(returnTo);
+  redirect(returnTo);
 }

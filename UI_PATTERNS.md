@@ -375,7 +375,7 @@ not contribute to the headline total.
 
 The following are product constraints, not yet reference visual patterns:
 
-- Onboarding supports Guest, Google, and Email OTP only when the corresponding
+- The main onboarding at `/start-fantasy` supports Guest, Google, and Email OTP only when the corresponding
   provider is available. Provider absence, pending actions, Turnstile, OTP
   send/verify, failure, and recovery must remain explicit.
 - Guest profiles expose upgrade rather than editable identity fields. Member

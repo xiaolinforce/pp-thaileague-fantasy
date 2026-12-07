@@ -8,7 +8,7 @@ the existing language preference. English is a display mode on the same URL,
 not a separate locale route. Do not publish `/en` hreflang until real English
 routes and their canonical policy exist.
 
-Indexable routes include `/`, `/home`, `/rules`, `/help`, `/privacy`, `/terms`,
+Indexable routes include `/`, `/rules`, `/help`, `/privacy`, `/terms`,
 `/fixtures`, `/thai-football`, `/standings` when populated, `/news`, and
 published news articles. Each has its own title, description,
 canonical, Open Graph and Twitter metadata. The home page includes a WebSite
@@ -17,15 +17,18 @@ promises, injury news or automatic mass-generated player pages.
 
 Rules includes a short beginner introduction followed by the executable-rule
 reference. `/how-to-play` and `/thai-league/2026-27/fixtures` permanently redirect
-to `/rules` and `/fixtures`, respectively. The home page contains the
-authentication choices, a short game description and compact links to the
-Rules, Thai League fixtures, standings, Thai football calendar and Help pages.
-The Thai League fixtures and standings pages link to each other through the
-server-rendered navigation. The HTTP check verifies both localized links and
-the actual fixture and standings rows in each page's main content.
+to `/rules` and `/fixtures`, respectively. The home page at `/` renders the
+Fantasy deadline, both fixture calendars, featured standings and recent news
+for visitors and signed-in players. It links to `/start-fantasy` for the Guest,
+Google and Email OTP choices. Signed-in players opening `/start-fantasy` proceed
+to their validated destination or `/team`. Existing `/?returnTo=…` links with a
+valid destination temporarily redirect to the entry page. The retired `/home`
+path returns 404. The Thai League fixtures and standings pages link to each
+other through the server-rendered navigation.
 
-The shared root defaults to noindex; public pages opt in. Private/auth/admin/API
-route families also receive `X-Robots-Tag: noindex, nofollow`, including redirects.
+The shared layout defaults to noindex and public pages opt in. The entry page
+at `/start-fantasy` is excluded from the sitemap and serves
+`X-Robots-Tag: noindex, nofollow`, like private/auth/admin/API route families.
 Robots allows private HTML to be crawled so noindex can be read. Authentication
 remains the access control. Vercel Preview emits an empty sitemap and disallows
 crawling; keep deployment protection enabled too.
@@ -35,14 +38,12 @@ URLs, including published articles with their stored update timestamps. News
 search and team filters use noindex. The news list renders its first batch
 of article links in HTML and appends later batches as readers scroll. Existing
 unfiltered `?page=N` links continue to resolve with self-canonicals.
-Internal public links are visible in the rendered
-HTML. The signed-in home redirect and shared account shell are retained.
+Internal public links are visible in the rendered HTML.
 
-The anonymous homepage renders its initial copy in the language selected by
-the `thai-fantasy-language` cookie, including its heading and login choices.
-English must not depend on hydration to replace Thai text. The HTTP SEO check
-requests both language variants and checks the initial HTML. This does not
-introduce separate language URLs or change the Thai-first indexing strategy.
+The anonymous homepage and entry page render their initial copy in the
+language selected by the `thai-fantasy-language` cookie. The HTTP SEO check
+verifies the bilingual headings, fixture and standings rows, public links,
+and the localized Guest choice in the initial HTML.
 
 `/fixtures` serves the same competition data to visitors and signed-in players
 from the server-only, five-minute cached fixture read model. The browser starts
@@ -77,6 +78,10 @@ URL-prefix property only. The rest of PP Football stays in place. Submit
 fetch result and inspect representative canonical URLs. Compare both hosts'
 combined clicks and impressions with the 28 days before the move.
 
+When the public summary replaces the content at `/`, use URL Inspection for
+that URL and check that Search Console reads the sitemap in the existing
+property. Record the release date when comparing homepage search performance.
+
 ## Analytics
 
 GA4 web stream: **Fantasy production web**, measurement ID **G-BRD4T65GNK**,
@@ -97,7 +102,11 @@ Only approved route labels, origin-only referrers and event names are sent.
 Query strings, hashes, account IDs, team names and emails are not sent. League
 detail paths are grouped. The standings, Thai football calendar and news index
 use their main paths. News articles report `/news/detail` for each article
-navigation. Auth, unsubscribe and admin routes are excluded.
+navigation. The homepage and entry page use separate labels, `/` and
+`/start-fantasy`. The entry label carries consented Guest conversion events
+and omits the return query. Auth callback, unsubscribe and admin routes are
+excluded. Compare reports for the homepage across the release date with its
+change in content in mind.
 Google Signals and advertising personalisation are disabled. Cookies expire
 after 90 days and may renew on activity. GA4's own retention settings govern
 received data; withdrawing consent does not delete historical measurements.

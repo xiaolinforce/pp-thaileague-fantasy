@@ -31,6 +31,7 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       ...[
+        "start-fantasy",
         "team",
         "points",
         "leagues",

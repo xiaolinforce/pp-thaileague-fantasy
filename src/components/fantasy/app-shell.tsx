@@ -54,12 +54,13 @@ import {
 } from "@/components/ui/popover";
 import { toast } from "@/components/ui/sonner";
 import { authClient } from "@/lib/auth/client";
+import { START_FANTASY_PATH } from "@/lib/auth/return-to";
 import type { AppIdentity } from "@/lib/auth/types";
 import { commonMessages } from "@/lib/i18n/common";
 import styles from "./app-shell.module.css";
 
 const navigation = [
-  { label: commonMessages.homeNav, href: "/home", icon: House },
+  { label: commonMessages.homeNav, href: "/", icon: House },
   {
     label: commonMessages.thaiLeagueFixturesNav,
     href: "/fixtures",
@@ -428,6 +429,7 @@ function SidebarContent({
             }
 
             const isStartPlaying = showStartPlaying && href === "/team";
+            const destination = isStartPlaying ? START_FANTASY_PATH : href;
             const label = isStartPlaying
               ? commonMessages.startPlaying
               : itemLabel;
@@ -436,7 +438,10 @@ function SidebarContent({
               typeof label === "string" ? translate(label) : label[language];
             const active =
               pathname === href ||
-              (href !== "/admin/fantasy" && pathname.startsWith(`${href}/`));
+              pathname === destination ||
+              (href !== "/" &&
+                href !== "/admin/fantasy" &&
+                pathname.startsWith(`${href}/`));
             const disabled = identity && href === "/points" && !pointsEnabled;
 
             if (disabled) {
@@ -474,7 +479,7 @@ function SidebarContent({
                   </>
                 )}
                 {linkFor({
-                  href,
+                  href: destination,
                   className: active ? "active" : undefined,
                   ariaCurrent: active ? "page" : undefined,
                   children: (
