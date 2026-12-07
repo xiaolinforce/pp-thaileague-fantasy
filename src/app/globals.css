@@ -3337,8 +3337,14 @@ textarea:focus-visible {
   }
 }
 
-.team-squad-guidance {
+.team-squad-guidance-group {
+  display: grid;
+  gap: 4px;
   margin: 0 0 22px;
+}
+
+.team-squad-guidance {
+  margin: 0;
   padding: 9px 12px;
   border: 0;
   border-radius: 10px;
@@ -3348,6 +3354,11 @@ textarea:focus-visible {
   font-weight: 500;
   line-height: 1.5;
   text-align: center;
+}
+
+.team-squad-guidance--guest {
+  color: var(--navy);
+  background: var(--orange);
 }
 
 .compact-market-toolbar {

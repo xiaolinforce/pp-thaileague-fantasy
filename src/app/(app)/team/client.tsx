@@ -836,7 +836,7 @@ export default function TeamClient({
   showSquadGuidance: boolean;
 }) {
   const { language, message, translate } = useLanguage();
-  const identity = useAppIdentity();
+  const isGuest = useAppIdentity()?.isGuest;
   const { setNavigationBlocked } = useNavigationBlocker();
   const [selected, setSelected] = useState<CompetitionPlayerView | null>(null);
   const [playerDetailsOpen, setPlayerDetailsOpen] = useState(false);
@@ -1768,19 +1768,21 @@ export default function TeamClient({
             </AccordionItem>
           </Accordion>
         </section>
-        {showSquadGuidance ? (
-          <p className="team-squad-guidance">
-            {translate(
-              "ซื้อนักเตะจากตลาดนักเตะให้ครบ 15 คนแล้วจัด 11 ตัวจริงลงสนามกันเลย",
-            )}
-          </p>
-        ) : null}
-        {identity?.isGuest ? (
-          <p className="team-squad-guidance">
-            {translate(
-              "ทดลองเล่นได้ก่อนแต่แนะนำให้สมัครสมาชิกเพื่อป้องกันประวัติการเล่นสูญหาย",
-            )}
-          </p>
+        {showSquadGuidance || isGuest ? (
+          <div className="team-squad-guidance-group">
+            <p className="team-squad-guidance">
+              {translate(
+                "ซื้อนักเตะจากตลาดนักเตะให้ครบ 15 คนแล้วจัด 11 ตัวจริงลงสนามกันเลย",
+              )}
+            </p>
+            {isGuest ? (
+              <p className="team-squad-guidance team-squad-guidance--guest">
+                {translate(
+                  "ทดลองเล่นได้ก่อนแต่แนะนำให้สมัครสมาชิกเพื่อป้องกันประวัติการเล่นสูญหาย",
+                )}
+              </p>
+            ) : null}
+          </div>
         ) : null}
 
         <Tabs
