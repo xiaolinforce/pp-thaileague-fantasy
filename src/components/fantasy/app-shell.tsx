@@ -57,6 +57,23 @@ import { commonMessages } from "@/lib/i18n/common";
 import styles from "./app-shell.module.css";
 
 const navigation = [
+  {
+    label: commonMessages.thaiLeagueFixturesNav,
+    href: "/fixtures",
+    icon: CalendarDays,
+  },
+  {
+    label: commonMessages.thaiFootballFixturesNav,
+    href: "/thai-football",
+    icon: CalendarRange,
+  },
+  {
+    label: "ตารางคะแนน",
+    shortLabel: "ตาราง",
+    href: "/standings",
+    icon: ListOrdered,
+  },
+  { label: commonMessages.newsNav, href: "/news", icon: Newspaper },
   { label: "ทีมของฉัน", shortLabel: "ทีม", href: "/team", icon: Shirt },
   {
     label: "คะแนนทีมฉัน",
@@ -75,23 +92,6 @@ const navigation = [
     href: "/rules",
     icon: BookOpenText,
   },
-  {
-    label: commonMessages.thaiLeagueFixturesNav,
-    href: "/fixtures",
-    icon: CalendarDays,
-  },
-  {
-    label: commonMessages.thaiFootballFixturesNav,
-    href: "/thai-football",
-    icon: CalendarRange,
-  },
-  {
-    label: "ตารางคะแนน",
-    shortLabel: "ตาราง",
-    href: "/standings",
-    icon: ListOrdered,
-  },
-  { label: commonMessages.newsNav, href: "/news", icon: Newspaper },
 ];
 
 const showDevelopmentLanguageTester = process.env.NODE_ENV === "development";
@@ -446,7 +446,7 @@ function SidebarContent({
 
             return (
               <Fragment key={href}>
-                {!adminAccess && href === "/fixtures" && (
+                {!adminAccess && href === "/team" && (
                   <div
                     className={styles.navigationSeparator}
                     aria-hidden="true"
