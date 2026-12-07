@@ -28,6 +28,7 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import { AppShell, PageHeader } from "@/components/fantasy/app-shell";
+import { useAppIdentity } from "@/components/fantasy/identity";
 import { useNavigationBlocker } from "@/components/fantasy/navigation-blocker";
 import { PlayerKit } from "@/components/fantasy/player-kit";
 import { PlayerMetaBadges } from "@/components/fantasy/player-meta-badges";
@@ -835,6 +836,7 @@ export default function TeamClient({
   showSquadGuidance: boolean;
 }) {
   const { language, message, translate } = useLanguage();
+  const identity = useAppIdentity();
   const { setNavigationBlocked } = useNavigationBlocker();
   const [selected, setSelected] = useState<CompetitionPlayerView | null>(null);
   const [playerDetailsOpen, setPlayerDetailsOpen] = useState(false);
@@ -1770,6 +1772,13 @@ export default function TeamClient({
           <p className="team-squad-guidance">
             {translate(
               "ซื้อนักเตะจากตลาดนักเตะให้ครบ 15 คนแล้วจัด 11 ตัวจริงลงสนามกันเลย",
+            )}
+          </p>
+        ) : null}
+        {identity?.isGuest ? (
+          <p className="team-squad-guidance">
+            {translate(
+              "ทดลองเล่นได้ก่อนแต่แนะนำให้สมัครสมาชิกเพื่อป้องกันประวัติการเล่นสูญหาย",
             )}
           </p>
         ) : null}

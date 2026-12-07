@@ -382,6 +382,8 @@ const translations: Record<string, string> = {
     "Choose a squad player, then select a replacement in the same position",
   "ซื้อนักเตะจากตลาดนักเตะให้ครบ 15 คนแล้วจัด 11 ตัวจริงลงสนามกันเลย":
     "Buy 15 players from the Player Market, then choose your starting XI",
+  "ทดลองเล่นได้ก่อนแต่แนะนำให้สมัครสมาชิกเพื่อป้องกันประวัติการเล่นสูญหาย":
+    "You can try playing first, but we recommend signing up to protect your playing history",
   โควต้าผ่าน: "Quotas valid",
   เกินโควต้า: "Over quota",
   "คุณเพิ่มนักเตะระดับ 1 เข้าทีมอีกไม่ได้":
