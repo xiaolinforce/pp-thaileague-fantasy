@@ -51,6 +51,13 @@ body scrollable independently and keep persistent actions, such as the market
 filter's Done button, outside that scroller. The sheet slides down on dismissal
 and respects reduced-motion settings.
 
+Give a sheet whose content loads after it opens, such as the Top 100
+standings, its final height from the start. Otherwise the slide-up animates
+the short loading state and the full sheet appears to jump into place.
+
+Shared `Select` options keep a 44px minimum height below Desktop so they stay
+easy to tap; do not shrink them in route styles.
+
 Use `sheetOnTablet` when an interaction also needs the bottom-sheet layout on
 Tablet, as with the News filters. The handle and close button use the same
 behavior at both widths.

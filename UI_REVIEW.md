@@ -794,6 +794,22 @@ Do not promote a route to Reviewed or Reference without stating the exclusions.
   `e2e/start-fantasy.spec.ts` assertion; local browser check of the signed-out
   hero in Thai and English.
 
+### 2026-12-08 — League sheets and touch-sized select options
+
+- **Route and task:** `/leagues` and every shared `Select`; Create and Join
+  Private League open as Mobile bottom sheets, the Top 100 sheet slides up at
+  full height, and select options grow to 44px below Desktop. Leagues remains
+  In progress.
+- **Evidence:** signed-in local Chrome at 401px in Thai. Before the fix, the
+  Top 100 sheet slid up as a 154px loading state and jumped to 585px when
+  standings arrived about 1.4s later; it now measures 585px from the first
+  frame. Its orange header has 16px above and below the title. Create and
+  Join measured as full-width sheets with handle, close button and stacked
+  actions. The `max-desktop` option rules were present in the compiled CSS.
+- **Known exclusions:** Chrome stopped painting the background window, so the
+  slide-up and header were checked by measurement, not by eye. English mode,
+  the on-screen keyboard and Tablet widths were not rendered.
+
 ### 2026-12-07 — Home player portraits
 
 - **Route and task:** `/home`; the shared 50-image collection appears directly

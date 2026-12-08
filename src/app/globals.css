@@ -11641,6 +11641,21 @@ body {
     [data-slot="dialog-header"] {
     padding-top: 0;
   }
+
+  /* Open at full height so the slide-up is not spent on the short loading state. */
+  [data-mobile-layout="sheet"].league-overall-standings-dialog {
+    height: calc(100dvh - max(24px, env(safe-area-inset-top)));
+  }
+
+  [data-mobile-layout="sheet"].league-overall-standings-dialog
+    > [data-slot="dialog-sheet-body"] {
+    flex: 1 1 auto;
+  }
+
+  [data-mobile-layout="sheet"].league-overall-standings-dialog
+    [data-slot="dialog-header"] {
+    padding-top: 16px;
+  }
 }
 
 /* Fixtures: finished rows open the match detail dialog. */

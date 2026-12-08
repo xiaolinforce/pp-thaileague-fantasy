@@ -157,6 +157,7 @@ function CreateLeagueDialog({
     <Localized>
       <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent
+          mobileLayout="sheet"
           className="product-dialog league-dialog"
           closeLabel={translate("ปิด")}
         >
@@ -295,6 +296,7 @@ function JoinLeagueDialog({
     <Localized>
       <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent
+          mobileLayout="sheet"
           className="product-dialog league-dialog"
           closeLabel={translate("ปิด")}
         >
