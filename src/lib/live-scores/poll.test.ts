@@ -185,4 +185,43 @@ test("confirms League Cup extra time while the primary still reports second-half
     [timed?.source, timed?.phase, timed?.minute],
     ["sportscore", "extra-time", 95],
   );
+
+  primary.status_text = "Penalty shootout";
+  primary.live_minute = "PEN";
+  primary.home_score = 8;
+  primary.away_score = 9;
+  primary.incidents.push({
+    type: "Penalty shootout goal",
+    is_goal: true,
+    home_score: 3,
+    away_score: 3,
+  });
+  phase = 5;
+  explanation = "90,2-2;;2,2-2;5-5;";
+  const shootout = (await check()).score;
+  assert.deepEqual(
+    [
+      shootout?.source,
+      shootout?.phase,
+      shootout?.home,
+      shootout?.away,
+      shootout?.homePens,
+      shootout?.awayPens,
+    ],
+    ["thscore", "penalties", 2, 2, 5, 5],
+  );
+
+  explanation = "90,2-2;;2,2-2;5-2;";
+  assert.equal((await check()).score?.source, "sportscore");
+
+  phase = -1;
+  explanation = "90,2-2;;1,2-2;5-6;2";
+  const final = (await check()).score;
+  assert.deepEqual(
+    [final?.phase, final?.homePens, final?.awayPens],
+    ["finished", 5, 6],
+  );
+  primary.status = "finished";
+  primary.status_text = "Finished";
+  assert.equal((await check(["sportscore"])).score, undefined);
 });

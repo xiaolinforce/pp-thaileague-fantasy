@@ -32,7 +32,9 @@ paused match clock or an unchanged score can span several checks.
   running minutes from the period start in UTC. For the League Cup, Thscore
   supplies first-half, half-time, second-half and verified extra-time and
   shootout scores. Check for a verified phase transition near the end of
-  regulation or extra time. At full time read the match explanation separately
+  regulation or extra time. During the shootout, prefer verified advancing
+  kick totals if SportScore has yet to publish the latest attempts. At full
+  time read the match explanation separately
   from the headline for extra-time and shootout goals. Unsupported explanations,
   unknown phases and ambiguous matches are discarded.
   The open match dialog can also read Thscore's public incident snapshot at

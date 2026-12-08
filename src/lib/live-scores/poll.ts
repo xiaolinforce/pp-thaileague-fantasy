@@ -29,6 +29,27 @@ const readers: Record<LiveProvider, typeof readSportScore> = {
 export const POLL_INTERVAL_MS = 30_000;
 const budget = 12_000;
 
+function advancesCupShootout(
+  previous: ScoreObservation,
+  next: ScoreObservation,
+) {
+  return (
+    previous.phase === "penalties" &&
+    (next.phase === "penalties" || next.phase === "finished") &&
+    previous.home === next.home &&
+    previous.away === next.away &&
+    previous.homePens !== undefined &&
+    previous.awayPens !== undefined &&
+    next.homePens !== undefined &&
+    next.awayPens !== undefined &&
+    next.homePens >= previous.homePens &&
+    next.awayPens >= previous.awayPens &&
+    (next.phase === "finished" ||
+      next.homePens > previous.homePens ||
+      next.awayPens > previous.awayPens)
+  );
+}
+
 // Share each provider's signal across matches so a common URL is fetched once.
 export function createScorePoll(
   enabled: readonly LiveProvider[],
@@ -61,14 +82,20 @@ export function createScorePoll(
           if (details.length || report) providers[provider] = details;
           if (report) {
             observations.push(report);
+            const advancingShootout = advancesCupShootout(
+              lateCupReport,
+              report,
+            );
             if (
-              report.phase === "penalties" ||
+              advancingShootout ||
+              (report.phase === "penalties" &&
+                lateCupReport.phase !== "penalties") ||
               (report.phase === "extra-time" &&
                 lateCupReport.phase === "second-half")
             ) {
               const advanced = resolveLiveScore(
                 fixture,
-                [lateCupReport, report],
+                advancingShootout ? [report] : [lateCupReport, report],
                 Date.now(),
                 previous,
               );
@@ -104,7 +131,8 @@ export function createScorePoll(
               (score.phase === "extra-time" &&
                 (score.minute === undefined ||
                   score.minute >= 120 ||
-                  score.stoppageMinute?.startsWith("120+")))) &&
+                  score.stoppageMinute?.startsWith("120+"))) ||
+              score.phase === "penalties") &&
             competitionSlug(fixture) === "thai-league-cup"
           ) {
             // A provider can retain the preceding phase during a Cup transition.

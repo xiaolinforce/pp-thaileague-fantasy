@@ -376,7 +376,8 @@ function sportObservation(
       normalHome === undefined ||
       normalAway === undefined ||
       homePens === undefined ||
-      awayPens === undefined
+      awayPens === undefined ||
+      (phase === "finished" && homePens === awayPens)
     ) {
       diagnostics?.push({ stage: "match", reason: "invalid-score" });
       return null;
