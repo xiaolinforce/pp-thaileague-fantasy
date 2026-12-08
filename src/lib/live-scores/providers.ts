@@ -64,6 +64,8 @@ const teamAliases = new Map(
     "phrae-united": "phrae-united-fc",
     "pattaya-united": "pattaya-discovery-united-fc",
     "khon-kaen-united": "khonkaen-united",
+    "khon-kaen-fc": "khonkaen-fc",
+    "thapluang-united": "thap-luang-united",
     "nakhonratchasima-mazda-fc": "nakhon-ratchasima-mazda-fc",
     "chiangmai-united": "chiangmai-united-fc",
     "chainat-hornbill": "chainat-hornbill-fc",
@@ -491,6 +493,7 @@ const thaiAliases = new Map([
   ["พัทยาดิสคอฟเวอรี่ยูไนเต็ด", "พัทยายูไนเต็ด"],
   ["หนองบัวลําภู", "หนองบัวพิชญ"],
   ["นครราชสีมามาสด้า", "นครราชสีมา"],
+  ["บ้านบึงซิตี้", "บูรพายูไนเต็ด"],
   ["ทับหลวงยูไนเต็ด", "ทัพหลวงยูไนเต็ด"],
   ["พิจิตรยูไนเต็ด2021", "พิจิตรยูไนเต็ด2025"],
 ]);

@@ -110,6 +110,44 @@ test("retains stoppage clocks without guessing how many minutes have passed", as
   }
 });
 
+test("discovers League Cup fixtures under the home clubs' SportScore slugs", async (t) => {
+  const calls: string[] = [];
+  const clubs = new Map([
+    ["khonkaen-fc", { home: "Khonkaen FC", away: "Sukhothai" }],
+    [
+      "thap-luang-united",
+      { home: "Thap Luang United", away: "True Bangkok United" },
+    ],
+  ]);
+  let matchRow = row;
+  t.mock.method(globalThis, "fetch", (url: URL) => {
+    if (url.pathname.endsWith("/team/")) {
+      const slug = url.searchParams.get("slug") ?? "";
+      calls.push(slug);
+      const sides = clubs.get(slug);
+      if (!sides) return new Response(null, { status: 404 });
+      matchRow = { ...row, ...sides, competition: "Thai League Cup" };
+      return Response.json({ sport: "football", matches: [matchRow] });
+    }
+    return Response.json({
+      sport: "football",
+      updated: published,
+      match: { ...matchRow, id: "123abc" },
+    });
+  });
+  for (const [homeName, awayName] of [
+    ["Khon Kaen FC", "Sukhothai FC"],
+    ["Thapluang United", "True Bangkok United"],
+  ]) {
+    const score = await readSportScore(
+      { ...fixture, homeName, awayName, organizerTournamentId: "231" },
+      new AbortController().signal,
+    );
+    assert.equal(score?.phase, "live");
+  }
+  assert.deepEqual(calls, [...clubs.keys()]);
+});
+
 test("fails closed on ambiguous identities, wrong competition, kickoff, sides, status or scores", async (t) => {
   let matches: unknown[] = [];
   t.mock.method(globalThis, "fetch", () =>
@@ -293,6 +331,11 @@ test("reads League Cup live scores with matching club aliases and leaves cup fin
   assert.equal(
     await read({ ...cupFixture, kickoffAt: "2020-12-05T12:31:00Z" }),
     null,
+  );
+  rows = cupGame.replace("ทับหลวง ยูไนเต็ด", "บ้านบึง ซิตี้");
+  assert.equal(
+    (await read({ ...cupFixture, homeThai: "บูรพา ยูไนเต็ด" }))?.phase,
+    "live",
   );
   rows = cupGame.replace(",1,0,0,", ",0,0,0,");
   assert.equal(await read(), null);
