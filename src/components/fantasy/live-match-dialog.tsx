@@ -259,8 +259,12 @@ export function LiveMatchDialog({
                         (event.detail
                           ? eventDetailLabels[event.detail]
                           : eventLabels[event.kind])[language]
-                      }{" "}
-                      · {event.team === "home" ? home : away}
+                      }
+                      <span className="sr-only">
+                        {event.team === "home"
+                          ? text(" · ทีมเหย้า", " · Home team")
+                          : text(" · ทีมเยือน", " · Away team")}
+                      </span>
                     </small>
                   </span>
                 </li>
