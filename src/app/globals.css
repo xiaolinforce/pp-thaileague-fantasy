@@ -5787,6 +5787,14 @@ button.vacant-squad-slot {
   line-height: 1.3;
 }
 
+.fixture-match-state > .fixture-score-badge {
+  inset-block-end: calc(100% - 2px);
+}
+
+.fixture-row-mobile-state:has(> .fixture-score-badge) {
+  line-height: 1.25;
+}
+
 .fixture-score-badge ~ .fixture-score-penalties {
   inset-block-start: 100%;
   margin-top: 0;
