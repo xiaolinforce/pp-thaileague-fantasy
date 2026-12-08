@@ -1985,3 +1985,13 @@ the bar sat at the viewport bottom without hiding the last page links, and
 mobile scroll width matched the viewport. Allow stored the choice without
 loading the GA tag on localhost, and the editor exposed Decline. The Next.js
 development indicator overlaps the bar's right edge in `next dev` only.
+
+### 2026-12-09 consent bar redesign
+
+The bar now uses the shared `Button`, a cookie icon, white text on an
+`--orange-action` to `--orange-deep` gradient (both above 4.5:1), a white Allow
+button and a content-width inner row; it slides up once unless reduced motion
+is requested. Copy names analytics cookies and states the site works without
+consent. The in-app browser checked Thai at the pane's desktop width and
+375x812 (bar 165px, no horizontal overflow), the Privacy editor's Decline and
+Allow pair, and the English copy.

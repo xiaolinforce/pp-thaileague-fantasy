@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
+import { Cookie } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/components/fantasy/i18n";
 import { useAppIdentity } from "@/components/fantasy/identity";
 import {
@@ -164,25 +166,36 @@ export function AnalyticsConsent() {
       aria-label={th ? "คุกกี้วิเคราะห์" : "Analytics cookies"}
       data-localize="off"
     >
-      <p>
-        {th
-          ? "เว็บไซต์นี้ใช้คุกกี้ เพื่อพัฒนาประสบการณ์และเพิ่มประสิทธิภาพการใช้งานให้กับผู้ใช้ โปรดอนุญาตให้ใช้คุกกี้เพื่อเข้าชมเว็บต่อไป อ่าน "
-          : "This website uses cookies to improve your experience and make the site work better for users. Please allow cookies to continue browsing. Read our "}
-        <Link href="/privacy">
-          {th ? "นโยบายความเป็นส่วนตัว" : "Privacy Policy"}
-        </Link>
-        {th ? " เพิ่มเติมได้" : " for more details."}
-      </p>
-      <div className={styles.actions}>
-        {/* Withdrawal stays available from the Privacy/Settings editor. */}
-        {editing && (
-          <button className="secondary-button" onClick={() => choose("denied")}>
-            {th ? "ไม่อนุญาต" : "Decline"}
-          </button>
-        )}
-        <button className="secondary-button" onClick={() => choose("granted")}>
-          {th ? "อนุญาต" : "Allow"}
-        </button>
+      <div className={styles.consentInner}>
+        <span className={styles.consentIcon} aria-hidden="true">
+          <Cookie />
+        </span>
+        <p className={styles.consentText}>
+          {th
+            ? "เว็บไซต์นี้ใช้คุกกี้วิเคราะห์ เพื่อพัฒนาประสบการณ์และเพิ่มประสิทธิภาพการใช้งานให้กับผู้ใช้ คุณใช้งานเว็บได้ตามปกติแม้ไม่อนุญาต และเปลี่ยนการตั้งค่าได้ทุกเมื่อ อ่าน "
+            : "This website uses analytics cookies to improve your experience and make the site work better. You can keep using the site without allowing them and change your choice at any time. Read our "}
+          <Link href="/privacy">
+            {th ? "นโยบายความเป็นส่วนตัว" : "Privacy Policy"}
+          </Link>
+          {th ? " เพิ่มเติมได้" : " for more details."}
+        </p>
+        <div className={styles.consentActions}>
+          {/* Withdrawal stays available from the Privacy/Settings editor. */}
+          {editing && (
+            <Button
+              className={styles.consentDecline}
+              onClick={() => choose("denied")}
+            >
+              {th ? "ไม่อนุญาต" : "Decline"}
+            </Button>
+          )}
+          <Button
+            className={styles.consentAllow}
+            onClick={() => choose("granted")}
+          >
+            {th ? "อนุญาต" : "Allow"}
+          </Button>
+        </div>
       </div>
     </aside>
   );
