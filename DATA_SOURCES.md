@@ -14,6 +14,9 @@ paused match clock or an unchanged score can span several checks.
   endpoint supplies the score, phase, minute when available, update time and
   reported goals and cards. The match dialog lists the reported events and
   preserves a missing player name as unknown.
+  During League Cup extra time, verify a nonzero headline against the latest
+  cumulative goal incident before accepting it. SportScore can count the
+  regulation goals twice when its extra-time phase starts.
   The provider documents a 60-second edge cache and requires visible,
   crawlable [attribution](https://sportscore.com/developers/terms/) on each
   calendar. The home match previews show the same live scores without a

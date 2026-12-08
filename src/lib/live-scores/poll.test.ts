@@ -91,6 +91,7 @@ test("confirms League Cup extra time while the primary still reports second-half
     live_minute: "90+",
     home_score: 2,
     away_score: 2,
+    incidents: [{ type: "Goal", is_goal: true, home_score: 2, away_score: 2 }],
   };
   let explanation = ";|;|;|90,2-2;;3,2-2;;";
   let phase = 4;
@@ -140,4 +141,17 @@ test("confirms League Cup extra time while the primary still reports second-half
   calls.length = 0;
   assert.equal((await check(["sportscore"])).score?.phase, "second-half");
   assert.deepEqual(calls, ["sportscore.com", "sportscore.com"]);
+
+  primary.status_text = "Extra time";
+  primary.home_score = primary.away_score = 4;
+  phase = 4;
+  explanation = "90,2-2;;3,2-2;;";
+  const corrected = await check();
+  assert.equal(corrected.providers.sportscore?.at(-1)?.reason, "invalid-score");
+  assert.deepEqual(
+    [corrected.score?.phase, corrected.score?.home, corrected.score?.away],
+    ["extra-time", 2, 2],
+  );
+  primary.home_score = primary.away_score = 2;
+  assert.equal((await check()).score?.source, "sportscore");
 });

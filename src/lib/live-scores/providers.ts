@@ -392,11 +392,13 @@ function sportObservation(
       ...(events.length && { events, eventsSource: "sportscore" }),
     };
   }
-  if (
-    phase === "finished" &&
-    home + away > 0 &&
-    row.competition !== "Thai League 1"
-  ) {
+  const verifyCupExtraTime =
+    (phase === "extra-time" || phase === "extra-halftime") &&
+    slug(row.competition) === "thai-league-cup";
+  const verifyCupOrLeagueFinal =
+    phase === "finished" && row.competition !== "Thai League 1";
+  // SportScore can add the regulation totals to its cumulative extra-time score.
+  if (home + away > 0 && (verifyCupExtraTime || verifyCupOrLeagueFinal)) {
     const lastGoal = incidents.findLast((event) => event.is_goal === true);
     if (
       count(lastGoal?.home_score) !== home ||
