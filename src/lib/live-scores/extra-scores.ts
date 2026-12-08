@@ -321,8 +321,9 @@ export async function readFlashscoreEvents(
   const teams = /^([A-Z\d]{2,5})\s+\d{1,2}-\d{1,2}\s+([A-Z\d]{2,5})\s*$/.exec(
     match.title,
   );
+  // The separate shootout section uses the same ball icon as match goals.
   const summary =
-    /<div id="detail-tab-content">([\s\S]*?)(?=<h5\b|<\/body>)/i.exec(
+    /<div id="detail-tab-content">([\s\S]*?)(?=<h4\b[^>]*>\s*Penalties\s*:|<h5\b|<\/body>)/i.exec(
       match.html.slice(match.dateIndex),
     )?.[1];
   if (!teams || teams[1] === teams[2] || summary === undefined) return null;

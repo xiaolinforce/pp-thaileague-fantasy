@@ -54,7 +54,8 @@ Verify the current format and coverage with licensed access before rollout.
 2. [Flashscore Mobile](https://www.flashscore.com/terms-of-use/) supplies T1 and
    T2 live scores and can supplement reported goals and cards for T1, T2 and
    League Cup matches while the dialog is open. Check both teams and the exact
-   kickoff in Europe/Prague time.
+   kickoff in Europe/Prague time. The separate shootout section supplies kicks
+   rather than match incidents.
 3. [FotMob](https://www.fotmob.com/leagues/8984/overview/thai-league) embeds T1
    scores in the league page. Its League Cup listing can supply the displayed
    extra-time minute when the exact fixture and score match and its period
