@@ -17,6 +17,7 @@ import {
 
 const HOME_STANDINGS_LIMIT = 6;
 const HOME_NEWS_LIMIT = 3;
+const HOME_THAI_FOOTBALL_LIMIT = 5;
 
 type HomeFixture = FixturesDataset["fixtures"][number];
 
@@ -77,6 +78,16 @@ async function getHomeStandings(): Promise<HomeStandings> {
   };
 }
 
+/** The next match day's earliest kickoffs, capped for the preview. */
+async function getHomeThaiFootball(
+  now: Date,
+): Promise<ThaiFootballMatchDay | null> {
+  const day = await getNextThaiFootballMatchDay(now);
+  return day
+    ? { ...day, matches: day.matches.slice(0, HOME_THAI_FOOTBALL_LIMIT) }
+    : null;
+}
+
 async function getHomeNews(language: InterfaceLanguage) {
   const { articles } = await listPublishedNews({
     language,
@@ -100,7 +111,7 @@ export async function getHomeOverview(
     await Promise.allSettled([
       getHomeFixtures(),
       getHomeStandings(),
-      getNextThaiFootballMatchDay(now),
+      getHomeThaiFootball(now),
       getHomeNews(language),
       getLiveScoreSettings().then(({ enabled }) => enabled),
     ]);
