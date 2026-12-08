@@ -185,7 +185,7 @@ function CreateLeagueDialog({
                 messageRef={errorRef}
               />
             </label>
-            <DialogFooter className="league-dialog-footer">
+            <DialogFooter className="league-dialog-footer league-dialog-split-footer">
               <button
                 type="button"
                 className="secondary-button"
@@ -351,7 +351,7 @@ function JoinLeagueDialog({
                 </div>
               </section>
             ) : null}
-            <DialogFooter className="league-dialog-footer">
+            <DialogFooter className="league-dialog-footer league-dialog-split-footer">
               <button
                 type="button"
                 className="secondary-button"
