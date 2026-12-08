@@ -10515,6 +10515,10 @@ body {
     width: 100%;
     min-width: 0;
   }
+
+  .league-dialog-split-footer > .primary-button {
+    order: -1;
+  }
 }
 
 [data-slot="dialog-content"].league-standings-dialog {
