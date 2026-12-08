@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { isNewsUrl } from "@/lib/news";
-import { newsImageSrcSet } from "@/lib/news-image-sources";
+import { responsiveNewsImage } from "@/lib/responsive-news-image";
 import styles from "./news.module.css";
 
 type ImageProps = {
@@ -33,17 +33,20 @@ function ExternalNewsImage({
   const [display, setDisplay] = useState<"loading" | "loaded" | "cached">(
     "loading",
   );
-  const srcSet =
-    source === "responsive" && sizes ? newsImageSrcSet(src) : undefined;
+  const responsive =
+    source === "responsive" && sizes
+      ? responsiveNewsImage(src, sizes)
+      : undefined;
   if (source === "failed") return fallback ?? null;
 
   function handleError() {
-    if (srcSet) setDisplay("loading");
-    setSource(srcSet ? "original" : "failed");
+    if (responsive) setDisplay("loading");
+    setSource(responsive ? "original" : "failed");
   }
 
   const image = (
-    // The browser requests the publisher's original or responsive variants.
+    // Optimized or CDN variants come from getImageProps or newsImageSrcSet;
+    // the plain element keeps the original-file retry and skeleton state.
     // eslint-disable-next-line @next/next/no-img-element
     <img
       key={source}
@@ -54,9 +57,9 @@ function ExternalNewsImage({
           setDisplay((current) => (current === "loading" ? "cached" : current));
         }
       }}
-      sizes={srcSet ? sizes : undefined}
-      srcSet={srcSet}
-      src={src}
+      sizes={responsive ? sizes : undefined}
+      srcSet={responsive?.srcSet}
+      src={responsive?.src ?? src}
       alt={alt}
       className={className}
       loading={eager ? "eager" : "lazy"}

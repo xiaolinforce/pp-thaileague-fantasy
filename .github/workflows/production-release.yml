@@ -40,6 +40,7 @@ jobs:
       - run: npm run test:i18n
       - run: node --test scripts/tests/seo.test.ts
       - run: node --conditions react-server --import tsx --test scripts/tests/news-image-upload.test.ts
+      - run: node --import tsx --test scripts/tests/responsive-news-image.test.ts
       - run: npm run test:readiness
       - run: npm run types
       - run: npm run lint

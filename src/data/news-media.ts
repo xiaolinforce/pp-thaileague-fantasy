@@ -10,19 +10,13 @@ import {
   unreferencedNewsImagePaths,
 } from "@/lib/media/news-image-path";
 
+export { newsMediaStoreId } from "@/lib/media/news-image-path";
+
 type Transaction = Parameters<
   Parameters<typeof transactionDb.transaction>[0]
 >[0];
 
 const uploadGracePeriodMs = 60 * 60 * 1_000;
-
-export function newsMediaStoreId() {
-  return (
-    process.env.BLOB_STORE_ID?.trim().replace(/^store_/, "") ||
-    process.env.BLOB_READ_WRITE_TOKEN?.trim().split("_")[3] ||
-    null
-  );
-}
 
 export async function lockNewsMedia(tx: Transaction) {
   await tx.execute(

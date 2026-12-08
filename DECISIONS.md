@@ -1,5 +1,14 @@
 # Decision log
 
+## 2026-12-08 — Optimize only uploaded news images
+
+News uploads in the app's linked Vercel Blob store use the Next.js image
+optimizer so phones do not download the 1600-pixel file. Remote patterns allow
+only that store's news paths. External news images keep their direct browser
+load and original-file retry because the optimizer would otherwise fetch any
+author-supplied host at the app's expense. The shared component keeps its own
+`<img>` and uses `getImageProps` for the optimized source set.
+
 ## 2026-12-06 — Control browser score providers from the admin workspace
 
 Both calendars use a single ordered allowlist saved by an authenticated

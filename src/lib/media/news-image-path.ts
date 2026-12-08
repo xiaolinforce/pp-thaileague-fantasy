@@ -5,6 +5,20 @@ export const newsImagePrefix = "images/news/";
 const newsImagePath =
   /^images\/news\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\/image-[a-z0-9]+\.webp$/i;
 
+export function newsMediaStoreId(
+  env: Record<string, string | undefined> = process.env,
+): string | null {
+  return (
+    env.BLOB_STORE_ID?.trim().replace(/^store_/, "") ||
+    env.BLOB_READ_WRITE_TOKEN?.trim().split("_")[3] ||
+    null
+  );
+}
+
+export function newsMediaHost(storeId: string) {
+  return `${storeId.toLowerCase()}.public.blob.vercel-storage.com`;
+}
+
 export function managedNewsImagePath(
   value: string | null,
   storeId: string,
@@ -12,7 +26,7 @@ export function managedNewsImagePath(
   if (!value) return null;
   try {
     const url = new URL(value);
-    const host = `${storeId.toLowerCase()}.public.blob.vercel-storage.com`;
+    const host = newsMediaHost(storeId);
     if (
       (url.protocol !== "https:" && url.protocol !== "http:") ||
       url.host !== host ||

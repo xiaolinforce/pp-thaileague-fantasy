@@ -1,7 +1,14 @@
 import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
+import {
+  newsImagePrefix,
+  newsMediaHost,
+  newsMediaStoreId,
+} from "./src/lib/media/news-image-path";
 
 const isDevelopment = process.env.NODE_ENV === "development";
+// Only uploads in the linked Blob store pass through the image optimizer.
+const newsMediaStore = newsMediaStoreId();
 // Next's inline hydration scripts need unsafe-inline without per-request nonces.
 // Per-request nonces would require request-specific CSP plumbing across the app.
 const contentSecurityPolicy = [
@@ -28,6 +35,21 @@ const nextConfig: NextConfig = {
     isDevelopment && process.env.PP_FANTASY_E2E === "1"
       ? ".next-e2e"
       : undefined,
+  // The store ID is already public in every uploaded image URL.
+  env: { NEWS_MEDIA_STORE_ID: newsMediaStore ?? "" },
+  images: {
+    remotePatterns: newsMediaStore
+      ? [
+          {
+            protocol: "https",
+            hostname: newsMediaHost(newsMediaStore),
+            port: "",
+            pathname: `/${newsImagePrefix}**`,
+            search: "",
+          },
+        ]
+      : [],
+  },
   async headers() {
     return [
       ...[

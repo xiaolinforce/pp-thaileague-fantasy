@@ -58,6 +58,9 @@ store to Development. The SDK uses the linked store's `BLOB_STORE_ID` and
 short-lived `VERCEL_OIDC_TOKEN`, or a development-only
 `BLOB_READ_WRITE_TOKEN`. Keep credentials in the local environment. The URL
 option works without a Blob connection.
+`next.config.ts` reads the store ID when the server starts or builds, so restart
+`npm run dev` after linking a store. Without one, uploaded images load at their
+original size instead of through the image optimizer.
 
 Better Auth 1.7.3 and later look up accounts by provider ID and account ID.
 Migration `0025_auth_account_provider_identity` makes the legacy `issuer`

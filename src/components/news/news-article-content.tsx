@@ -8,6 +8,9 @@ import { NewsImage } from "./news-image";
 import { newsHref } from "./news-urls";
 import styles from "./news.module.css";
 
+// The article column is at most 52rem wide, including its panel padding.
+const articleImageSizes = "(width < 52rem) 100vw, 52rem";
+
 export function NewsDate({
   date,
   language,
@@ -134,6 +137,7 @@ export function NewsArticleContent({
         showLoading
         allowLocalPreview={preview}
         eager
+        sizes={articleImageSizes}
       />
       {body && (
         <div className={styles.articleBody}>

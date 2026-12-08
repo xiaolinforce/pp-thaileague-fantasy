@@ -703,7 +703,8 @@ publication state. Club tags reference existing club
 identities. Articles can also carry the men's or women's Thailand national
 team categories. Other teams is a standalone article tag for stories with no
 applicable club or national team tag. The old `tag=thailand` URL selects both
-national-team categories. The browser loads optional HTTPS images directly.
+national-team categories. The browser loads optional HTTPS images directly,
+except uploads in the app's linked Blob store, described below.
 The authoring workflow requires admin authorization for reads and writes.
 Article, tag, revision, and audit writes commit together.
 
@@ -715,6 +716,13 @@ same upload at the same quality. Only the smaller result is stored. Feature
 code selects the collection and owner ID. The first collection stores public
 news images in Vercel Blob under `images/news/<article-id>/` with a unique name
 per upload.
+Pages request those uploads through the Next.js image optimizer at the width
+the layout needs. `next.config.ts` reads the linked store ID at build time and
+allows only that store's `images/news/` paths without a query string. Other
+hosts stay on direct browser loads, because an open optimizer would fetch
+arbitrary URLs at the app's cost. Wikimedia, Pexels, and Unsplash images use
+those CDNs' own resized variants. If an optimized request fails, the browser
+retries the original file once before the fallback.
 News stores the resulting HTTPS URL in its existing image field. The Blob
 upload runs outside the database transaction. A definitive validation or
 revision rejection triggers cleanup of the new upload. After an edit commits,
