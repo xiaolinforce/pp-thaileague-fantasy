@@ -1995,3 +1995,11 @@ is requested. Copy names analytics cookies and states the site works without
 consent. The in-app browser checked Thai at the pane's desktop width and
 375x812 (bar 165px, no horizontal overflow), the Privacy editor's Decline and
 Allow pair, and the English copy.
+
+### 2026-12-09 consent bar Decline
+
+The first-visit bar shows Decline beside Allow at the same size: a translucent
+white outline button next to the solid white Allow. On 375x812 the pair splits
+the full width below the copy without adding height (bar 165px, no horizontal
+overflow). Decline in the in-app browser removed the bar, stored `denied` and
+loaded no tag.

@@ -180,15 +180,12 @@ export function AnalyticsConsent() {
           {th ? " เพิ่มเติมได้" : " for more details."}
         </p>
         <div className={styles.consentActions}>
-          {/* Withdrawal stays available from the Privacy/Settings editor. */}
-          {editing && (
-            <Button
-              className={styles.consentDecline}
-              onClick={() => choose("denied")}
-            >
-              {th ? "ไม่อนุญาต" : "Decline"}
-            </Button>
-          )}
+          <Button
+            className={styles.consentDecline}
+            onClick={() => choose("denied")}
+          >
+            {th ? "ไม่อนุญาต" : "Decline"}
+          </Button>
           <Button
             className={styles.consentAllow}
             onClick={() => choose("granted")}

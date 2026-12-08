@@ -100,9 +100,9 @@ not for an administrator. Local and preview visits do not pollute production.
 `next dev` still shows the consent banner on any origin so its design can be
 reviewed locally; choices are stored but the tag never loads there.
 The first-visit bar, sticky to the bottom edge across the full width, offers
-only Allow; its copy states the site works without consent, and ignoring it
-leaves analytics off and gameplay available.
-Privacy/Settings expose a choice editor with Decline and Allow.
+equally sized Decline and Allow buttons; its copy states the site works
+without consent, and ignoring it leaves analytics off and gameplay available.
+Privacy/Settings reopen the same choice as an editor.
 Withdrawal removes host-only GA cookies and reloads to unload the library.
 Consent is local to each origin. Visitors arriving from the old site must
 choose again. Update the existing stream's website URL and review its Search
