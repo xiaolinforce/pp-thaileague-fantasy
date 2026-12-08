@@ -540,6 +540,8 @@ export function AppShell({
     Boolean(identity || adminAccess) ||
     pathname === START_FANTASY_PATH ||
     pathname === "/help" ||
+    pathname === "/privacy" ||
+    pathname === "/terms" ||
     navigation.some(
       ({ href }) => pathname === href || pathname.startsWith(`${href}/`),
     );

@@ -429,7 +429,9 @@ areas. Internal bot counts and labels appear only within authorized admin pages.
 Reading pages share the game layout, request language and manager identity. Their
 shell exposes the same Profile, Settings, upgrade and sign-out controls as the
 rest of the application when a manager identity exists. Visitors without a
-session use the public shell without the sidebar or compact menu. Shared shell
+session keep the sidebar and compact menu on Help, Privacy and Terms (and on
+the routes listed in the navigation); other reading pages use the public shell
+without them. Shared shell
 messages use explicit common keys instead of traversing the page, while document
 content selects its Thai or English copy
 from the common request language. Game and admin compatibility translations remain
