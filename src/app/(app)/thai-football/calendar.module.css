@@ -97,14 +97,6 @@
   overflow-wrap: anywhere;
 }
 
-.penalties {
-  grid-column: 3;
-  grid-row: 2;
-  justify-self: center;
-  color: var(--orange-deep);
-  font-weight: 400;
-}
-
 .pending {
   padding: 10px 18px;
   color: var(--muted);
@@ -150,10 +142,5 @@
   .row :global(.fixture-row-mobile-state) {
     overflow-wrap: anywhere;
     line-height: 1.25;
-  }
-
-  .penalties {
-    grid-column: 1;
-    grid-row: 3;
   }
 }

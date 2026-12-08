@@ -264,9 +264,27 @@ type MatchStateView = {
   /** Omitted when `content` carries its own written phase and score. */
   accessibleLabel?: string;
   tone?: "score" | "muted";
-  /** A finished shootout, shown under the score like the calendar. */
+  /** A finished shootout, hung under the score like the calendar. */
   penaltyLabel?: string;
 };
+
+function stateContent(state: MatchStateView) {
+  return (
+    state.content ?? (
+      <>
+        {state.label}
+        {state.penaltyLabel && (
+          <span
+            className="fixture-score-penalties fixture-score-shootout"
+            aria-hidden="true"
+          >
+            {state.penaltyLabel}
+          </span>
+        )}
+      </>
+    )
+  );
+}
 
 type MatchTeamView = {
   name: string;
@@ -337,7 +355,7 @@ function MatchRow({
           toneClassName={stateTone}
           accessibleLabel={state.accessibleLabel}
         >
-          {state.content ?? state.label}
+          {stateContent(state)}
         </LiveMatchState>
         <span className="fixture-club home">
           <strong>{home.name}</strong>
@@ -350,17 +368,12 @@ function MatchRow({
           toneClassName={stateTone}
           accessibleLabel={state.accessibleLabel}
         >
-          {state.content ?? state.label}
+          {stateContent(state)}
         </LiveMatchState>
         <MatchMarker team={away} language={language} side="away" />
         <span className="fixture-club">
           <strong>{away.name}</strong>
         </span>
-        {state.penaltyLabel && (
-          <span className={cn(styles.penalties, "fixture-score-penalties")}>
-            {state.penaltyLabel}
-          </span>
-        )}
       </HomeLiveMatchRow>
     </li>
   );
@@ -553,22 +566,22 @@ function thaiFootballState(
   ) {
     const score = `${match.homeScore}–${match.awayScore}`;
     const { homePenalties, awayPenalties } = match;
+    const hasPenalties = homePenalties !== null && awayPenalties !== null;
     return {
       label: score,
       accessibleLabel: pick(
         language,
-        `ผลการแข่งขัน ${score}`,
-        `Result ${score}`,
+        `ผลการแข่งขัน ${score}${hasPenalties ? ` จุดโทษ ${homePenalties}–${awayPenalties}` : ""}`,
+        `Result ${score}${hasPenalties ? `, penalties ${homePenalties}–${awayPenalties}` : ""}`,
       ),
       tone: "score",
-      penaltyLabel:
-        homePenalties !== null && awayPenalties !== null
-          ? pick(
-              language,
-              `จุดโทษ ${homePenalties}-${awayPenalties}`,
-              `PEN ${homePenalties}-${awayPenalties}`,
-            )
-          : undefined,
+      penaltyLabel: hasPenalties
+        ? pick(
+            language,
+            `จุดโทษ ${homePenalties}-${awayPenalties}`,
+            `PEN ${homePenalties}-${awayPenalties}`,
+          )
+        : undefined,
     };
   }
   if (match.status === "finished") {

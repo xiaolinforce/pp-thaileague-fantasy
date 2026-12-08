@@ -5837,6 +5837,29 @@ button.vacant-squad-slot {
   margin-top: 3px;
 }
 
+/* A stored shootout result hangs 2px under its score pill on both layouts. */
+:is(.fixture-match-state, .fixture-row-mobile-state):has(
+  > .fixture-score-shootout
+) {
+  position: relative;
+}
+
+.fixture-row .fixture-score-shootout {
+  position: absolute;
+  inset-block-start: calc(100% + 2px);
+  left: 50%;
+  translate: -50%;
+  color: var(--orange-deep);
+  font-weight: 400;
+}
+
+/* Desktop centres the pill in a single row, so reserve the line under it. */
+@media (width >= 48rem) {
+  .fixture-row:has(.fixture-score-shootout) {
+    padding-block-end: 22px;
+  }
+}
+
 .product-content .fixture-score-source {
   margin-block: 12px 0;
   color: var(--muted);

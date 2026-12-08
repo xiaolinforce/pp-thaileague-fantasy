@@ -503,7 +503,17 @@ function MatchRow({
   const stateContent = displayScore ? (
     <LiveScoreDisplay score={displayScore} language={language} />
   ) : (
-    state.label
+    <>
+      {state.label}
+      {penaltyLabel && (
+        <span
+          className="fixture-score-penalties fixture-score-shootout"
+          aria-hidden="true"
+        >
+          {penaltyLabel}
+        </span>
+      )}
+    </>
   );
 
   const content = (
@@ -538,11 +548,6 @@ function MatchRow({
         <span className="fixture-club">
           <MatchTeamName team={match.away} name={away} language={language} />
         </span>
-        {penaltyLabel && (
-          <span className={cn(styles.penalties, "fixture-score-penalties")}>
-            {penaltyLabel}
-          </span>
-        )}
       </span>
     </>
   );
