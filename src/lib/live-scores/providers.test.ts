@@ -300,7 +300,7 @@ test("rejects ambiguous, mismatched, malformed and pre-kickoff fallback rows", a
   assert.equal((await read())?.phase, "finished");
 });
 
-test("reads League Cup live scores with matching club aliases and leaves cup finals to other sources", async (t) => {
+test("reads League Cup live scores with matching club aliases", async (t) => {
   const cupFixture = {
     ...fixture,
     kickoffAt: "2020-12-05T12:30:00Z",
@@ -341,6 +341,65 @@ test("reads League Cup live scores with matching club aliases and leaves cup fin
   assert.equal(await read(), null);
   rows = cupGame.replace(",1,0,0,", ",-1,4,3,");
   assert.equal(await read(), null);
+});
+
+test("verifies League Cup finals and keeps shootout kicks separate from match goals", async (t) => {
+  const cupFixture = {
+    ...fixture,
+    organizerTournamentId: "231",
+    homeThai: "ขอนแก่น เอฟซี",
+    awayThai: "สุโขทัย เอฟซี",
+  };
+  let goals = "1,1";
+  let explanation = "";
+  t.mock.method(globalThis, "fetch", () =>
+    snapshot(
+      `A[1]=[123,50,12,34,'ขอนแก่น เอฟซี','สุโขทัย เอฟซี','2020-12-05 11:30:00','',-1,${goals},,,0,0,0,0,'THA L3NE-3','THA PR-11',,'',,'',100,'${explanation}',0];`,
+      "B[50]=[1119,'THA LC','Thailand League Cup'];",
+    ),
+  );
+  const read = () => readThscore(cupFixture, new AbortController().signal);
+  assert.equal(await read(), null);
+
+  goals = "2,0";
+  explanation = ";|1;|;|;;;;";
+  const regular = await read();
+  assert.deepEqual(
+    [regular?.phase, regular?.home, regular?.away],
+    ["finished", 2, 0],
+  );
+
+  goals = "1,1";
+  explanation = ";|;|;|90,1-1;;1,3-2;;1";
+  const extraTime = await read();
+  assert.deepEqual(
+    [extraTime?.phase, extraTime?.home, extraTime?.away],
+    ["finished", 3, 2],
+  );
+
+  explanation = "90,1-1;;1,1-1;5-4;1";
+  const shootout = await read();
+  assert.deepEqual(shootout, {
+    source: "thscore",
+    phase: "finished",
+    home: 1,
+    away: 1,
+    homePens: 5,
+    awayPens: 4,
+    minute: undefined,
+    observedAt: Date.parse("2020-12-05T12:35:00Z"),
+  });
+
+  for (explanation of [
+    "90,1-1;4-4;1,2-1;;1",
+    "90,2-2;;1,4-3;;1",
+    "90,1-1;;1,0-0;4-5;2",
+    "90,1-1;;1,1-1;4-4;1",
+    "90,1-1;;1,1-1;4-5;1",
+    "90,1-1;;1,3-2;4-5;2",
+  ]) {
+    assert.equal(await read(), null);
+  }
 });
 
 test("reports safe request failures to every reader of a shared request", async (t) => {

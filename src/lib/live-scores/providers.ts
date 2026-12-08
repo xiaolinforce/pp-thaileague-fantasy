@@ -521,7 +521,7 @@ function parseThscore(text: string) {
   }
   const games = [];
   const pattern =
-    /^A\[\d+\]=\[\d+,(\d+),\d+,\d+,'([^'\r\n]+)','([^'\r\n]+)','([\d-]+ [\d:]+)','([\d: -]*)',(-?\d+),(\d+),(\d+),/gm;
+    /^A\[\d+\]=\[\d+,(\d+),\d+,\d+,'([^'\r\n]+)','([^'\r\n]+)','([\d-]+ [\d:]+)','([\d: -]*)',(-?\d+),(\d+),(\d+),([^\r\n]*)/gm;
   for (const [
     ,
     index,
@@ -532,6 +532,7 @@ function parseThscore(text: string) {
     status,
     homeGoals,
     awayGoals,
+    tail,
   ] of text.matchAll(pattern)) {
     const league = leagues.get(index);
     if (!league) continue;
@@ -544,9 +545,51 @@ function parseThscore(text: string) {
       status,
       homeScore: count(homeGoals),
       awayScore: count(awayGoals),
+      // Column 24 is a quoted explanation with separate match and shootout goals.
+      cupDetails:
+        league === thscoreLeagueCupId && status === "-1"
+          ? /^(?:(?:[^,'\r\n]*|'[^'\r\n]*'),){13}'([^'\r\n]*)',/.exec(tail)?.[1]
+          : undefined,
     });
   }
   return { observedAt, games };
+}
+
+function thscoreCupFinal(home: number, away: number, details?: string) {
+  const explanation = details?.split("|").at(-1);
+  if (explanation === undefined) return null;
+  if (/^;*$/.test(explanation)) return home === away ? null : { home, away };
+
+  const result = /^90,(\d+-\d+);;1,(\d+)-(\d+);(?:(\d+)-(\d+))?;([12])$/.exec(
+    explanation,
+  );
+  if (!result || result[1] !== `${home}-${away}` || home !== away) return null;
+  const extraHome = count(result[2]);
+  const extraAway = count(result[3]);
+  if (
+    extraHome === undefined ||
+    extraAway === undefined ||
+    extraHome < home ||
+    extraAway < away
+  )
+    return null;
+
+  const winner = result[6];
+  if (extraHome !== extraAway) {
+    return !result[4] && winner === (extraHome > extraAway ? "1" : "2")
+      ? { home: extraHome, away: extraAway }
+      : null;
+  }
+  const homePens = count(result[4]);
+  const awayPens = count(result[5]);
+  if (
+    homePens === undefined ||
+    awayPens === undefined ||
+    homePens === awayPens ||
+    winner !== (homePens > awayPens ? "1" : "2")
+  )
+    return null;
+  return { home: extraHome, away: extraAway, homePens, awayPens };
 }
 
 export async function readThscore(
@@ -591,8 +634,11 @@ export async function readThscore(
     diagnostics?.push({ stage: "match", reason: "no-playing-phase" });
     return null;
   }
-  // A cup final needs a verified distinction between match and shootout goals.
-  if (league === thscoreLeagueCupId && phase === "finished") {
+  const score =
+    league === thscoreLeagueCupId && phase === "finished"
+      ? thscoreCupFinal(game.homeScore, game.awayScore, game.cupDetails)
+      : { home: game.homeScore, away: game.awayScore };
+  if (!score) {
     diagnostics?.push({ stage: "match", reason: "invalid-score" });
     return null;
   }
@@ -606,8 +652,7 @@ export async function readThscore(
   return {
     source: "thscore",
     phase,
-    home: game.homeScore,
-    away: game.awayScore,
+    ...score,
     observedAt,
     minute,
   };
