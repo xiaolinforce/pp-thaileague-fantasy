@@ -228,6 +228,16 @@
   color: var(--muted);
 }
 
+/* Matches the Thai football calendar: under the score, or under the time
+   column on Mobile. */
+.penalties {
+  grid-column: 3;
+  grid-row: 2;
+  justify-self: center;
+  color: var(--orange-deep);
+  font-weight: 400;
+}
+
 .clubName {
   min-width: 0;
   overflow-wrap: anywhere;
@@ -438,6 +448,11 @@
 /* Mobile keeps View all beside the heading as an icon; its text stays the
    accessible name. */
 @media (width < 48rem) {
+  .penalties {
+    grid-column: 1;
+    grid-row: 3;
+  }
+
   .sectionLink {
     width: 44px;
     justify-content: center;

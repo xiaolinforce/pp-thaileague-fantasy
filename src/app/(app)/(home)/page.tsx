@@ -264,6 +264,8 @@ type MatchStateView = {
   /** Omitted when `content` carries its own written phase and score. */
   accessibleLabel?: string;
   tone?: "score" | "muted";
+  /** A finished shootout, shown under the score like the calendar. */
+  penaltyLabel?: string;
 };
 
 type MatchTeamView = {
@@ -354,6 +356,11 @@ function MatchRow({
         <span className="fixture-club">
           <strong>{away.name}</strong>
         </span>
+        {state.penaltyLabel && (
+          <span className={cn(styles.penalties, "fixture-score-penalties")}>
+            {state.penaltyLabel}
+          </span>
+        )}
       </HomeLiveMatchRow>
     </li>
   );
@@ -545,22 +552,23 @@ function thaiFootballState(
     match.awayScore !== null
   ) {
     const score = `${match.homeScore}–${match.awayScore}`;
-    const penalties =
-      match.homePenalties !== null && match.awayPenalties !== null
-        ? pick(
-            language,
-            ` จุดโทษ ${match.homePenalties}–${match.awayPenalties}`,
-            `, penalties ${match.homePenalties}–${match.awayPenalties}`,
-          )
-        : "";
+    const { homePenalties, awayPenalties } = match;
     return {
       label: score,
       accessibleLabel: pick(
         language,
-        `ผลการแข่งขัน ${score}${penalties}`,
-        `Result ${score}${penalties}`,
+        `ผลการแข่งขัน ${score}`,
+        `Result ${score}`,
       ),
       tone: "score",
+      penaltyLabel:
+        homePenalties !== null && awayPenalties !== null
+          ? pick(
+              language,
+              `จุดโทษ ${homePenalties}-${awayPenalties}`,
+              `PEN ${homePenalties}-${awayPenalties}`,
+            )
+          : undefined,
     };
   }
   if (match.status === "finished") {
