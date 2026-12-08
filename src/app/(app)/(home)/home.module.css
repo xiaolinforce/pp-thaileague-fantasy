@@ -196,12 +196,13 @@
   border-top: 1px solid var(--line);
 }
 
+/* Day and competition headings share the Start playing button's orange. */
 .page .fixtureDate {
   margin: 0;
   padding: 12px 18px 2px;
-  color: var(--orange-deep);
-  font-size: 0.875rem;
-  font-weight: 500;
+  color: var(--orange);
+  font-size: 12px;
+  font-weight: 400;
 }
 
 .fixtureList {
