@@ -81,13 +81,19 @@ function FormMessage({
   message,
   error,
   messageRef,
+  reserveSpace,
 }: {
   id?: string;
   message: string;
   error?: boolean;
   messageRef?: React.RefObject<HTMLParagraphElement | null>;
+  reserveSpace?: boolean;
 }) {
-  if (!message) return null;
+  if (!message) {
+    return reserveSpace ? (
+      <span className="league-form-message-slot" aria-hidden="true" />
+    ) : null;
+  }
   return (
     <p
       id={id}
@@ -183,6 +189,7 @@ function CreateLeagueDialog({
                 message={translate(error)}
                 error
                 messageRef={errorRef}
+                reserveSpace
               />
             </label>
             <DialogFooter className="league-dialog-footer league-dialog-split-footer">
@@ -331,6 +338,7 @@ function JoinLeagueDialog({
                 message={translate(error)}
                 error
                 messageRef={errorRef}
+                reserveSpace
               />
             </label>
             {preview ? (

@@ -10684,6 +10684,20 @@ body {
   background: transparent;
 }
 
+/* Keep the field's error row allocated so an error never shifts the dialog. */
+.league-dialog .league-field > .league-form-message-slot,
+.league-dialog .league-field > .league-form-message.error {
+  display: block;
+  min-height: calc(13px * 1.55);
+}
+
+@media (width < 48rem) {
+  .league-dialog .league-field > .league-form-message-slot,
+  .league-dialog .league-field > .league-form-message.error {
+    min-height: calc(13px * 1.55 * 2);
+  }
+}
+
 .league-invite-preview {
   display: flex;
   align-items: flex-start;
