@@ -97,6 +97,8 @@ views are explicit to avoid duplicate SPA events, form contents and URL secrets.
 `NEXT_PUBLIC_GA4_MEASUREMENT_ID` optionally overrides the public ID. The tag
 loads only on `https://ppthaileague.com`, after explicit analytics consent, and
 not for an administrator. Local and preview visits do not pollute production.
+`next dev` still shows the consent banner on any origin so its design can be
+reviewed locally; choices are stored but the tag never loads there.
 Decline leaves gameplay available. Privacy/Settings expose a choice editor.
 Withdrawal removes host-only GA cookies and reloads to unload the library.
 Consent is local to each origin. Visitors arriving from the old site must

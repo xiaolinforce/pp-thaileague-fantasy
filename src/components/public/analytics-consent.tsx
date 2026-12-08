@@ -17,8 +17,11 @@ import { SITE_URL } from "@/lib/seo";
 import styles from "./public.module.css";
 
 function consentSnapshot() {
+  // Development shows the banner on any origin for design work; analyticsPage
+  // still rejects non-production origins, so GA never loads locally.
   if (
-    window.location.origin !== SITE_URL ||
+    (process.env.NODE_ENV !== "development" &&
+      window.location.origin !== SITE_URL) ||
     !/^G-[A-Z0-9]+$/.test(ANALYTICS_ID)
   )
     return "unavailable";
