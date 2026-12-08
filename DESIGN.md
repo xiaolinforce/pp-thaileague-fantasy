@@ -208,17 +208,18 @@ was opened with the keyboard. Touch activation restores the scroll position
 without focusing the card link.
 News images use a muted skeleton while loading, then fade in over 200 ms.
 Images already available when the component mounts display immediately. Reduced
-motion keeps the skeleton still and removes the fade. Card images reserve a 16:9
-slot and use the orange floodlit stadium artwork when an image is missing or
+motion keeps the skeleton still and removes the fade. Card and article images
+display at 16:9 and fill the frame from the image center, so a taller source
+loses equal amounts from its top and bottom and a wider source from its sides.
+Card images use the orange floodlit stadium artwork when an image is missing or
 fails to load. Cards share a height and reserve two lines for headlines, with an
 ellipsis when a headline exceeds that space. Each card shows up to two short
 team names as text badges and a count badge when more teams are tagged. Hover
 highlights the card border in light orange and lifts the card slightly when
 motion is enabled.
 News articles use a single reading column with a clear heading, publication
-date, linked team tags, and named source links. Article images reserve a 16:9
-slot until the browser knows the original aspect ratio. When the external image
-is absent or fails, the article reads continuously.
+date, linked team tags, and named source links. When the external image is
+absent or fails, the article reads continuously.
 
 The public home route at `/` is a summary surface, not a dashboard of equal cards.
 A navy hero shows every visitor, signed in or not, the same invitation to build

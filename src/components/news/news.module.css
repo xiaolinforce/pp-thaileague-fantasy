@@ -105,6 +105,7 @@ header.newsHeader {
   width: 100%;
   aspect-ratio: 16 / 9;
   object-fit: cover;
+  object-position: center;
 }
 
 .imageFrame {
@@ -290,10 +291,10 @@ a.tag:hover {
 
 .articleImage {
   width: 100%;
-  max-height: 34rem;
-  aspect-ratio: auto 16 / 9;
+  aspect-ratio: 16 / 9;
   border-radius: 12px;
-  object-fit: contain;
+  object-fit: cover;
+  object-position: center;
 }
 
 .articleImage + .imageSkeleton {
