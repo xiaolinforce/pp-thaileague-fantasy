@@ -70,3 +70,74 @@ test("a cancelled poll cannot start new fallback requests", async (t) => {
   assert.equal((await poll({ ...fixture })).score, undefined);
   assert.deepEqual(calls, ["sportscore.com"]);
 });
+
+test("confirms League Cup extra time while the primary still reports second-half stoppage", async (t) => {
+  const now = Date.parse("2020-12-05T13:15:00Z");
+  t.mock.timers.enable({ apis: ["Date"], now });
+  const cup = {
+    ...fixture,
+    kickoffAt: "2020-12-05T11:30:00Z",
+    competition: "Thai League Cup",
+  };
+  const primary = {
+    id: "verified",
+    home: "Buriram United",
+    away: "Port FC",
+    time: cup.kickoffAt,
+    competition: cup.competition,
+    url: "/football/match/buriram-united-vs-port-fc/verified/",
+    status: "live",
+    status_text: "2nd half",
+    live_minute: "90+",
+    home_score: 2,
+    away_score: 2,
+  };
+  let explanation = ";|;|;|90,2-2;;3,2-2;;";
+  let phase = 4;
+  const calls: string[] = [];
+  t.mock.method(globalThis, "fetch", (url: URL) => {
+    calls.push(url.hostname);
+    return url.hostname === "sportscore.com"
+      ? Response.json({
+          sport: "football",
+          updated: "2020-12-05T13:14:59Z",
+          matches: [primary],
+          match: primary,
+        })
+      : new Response(
+          [
+            'var lastCreateTime_bfIndex="2020-12-05 21:14:58";',
+            "B[50]=[1119,'THA LC','Thailand League Cup'];",
+            `A[1]=[123,50,12,34,'บุรีรัมย์ ยูไนเต็ด','การท่าเรือ เอฟซี','2020-12-05 11:30:00','2020-12-05 12:30:00',${phase},2,2,,,0,0,0,0,'T1','T1',,'',,'',100,'${explanation}',0];`,
+          ].join("\n"),
+        );
+  });
+  const check = (enabled = defaultProviders) =>
+    createScorePoll(
+      enabled,
+      new AbortController().signal,
+      Date.now(),
+    )({ ...cup });
+  const extraTime = (await check()).score;
+  assert.deepEqual(
+    [extraTime?.phase, extraTime?.home, extraTime?.away, extraTime?.minute],
+    ["extra-time", 2, 2, undefined],
+  );
+  assert.equal(extraTime?.phaseSource, "thscore");
+
+  explanation = "90,2-2;;3,2-3;;";
+  const extraGoal = (await check()).score;
+  assert.deepEqual(
+    [extraGoal?.phase, extraGoal?.home, extraGoal?.away],
+    ["extra-time", 2, 3],
+  );
+
+  for (explanation of ["", "90,2-2;;3,1-2;;", "90,2-2;4-4;3,2-2;;"]) {
+    assert.equal((await check()).score?.phase, "second-half");
+  }
+  phase = 3;
+  assert.equal((await check()).score?.phase, "second-half");
+  calls.length = 0;
+  assert.equal((await check(["sportscore"])).score?.phase, "second-half");
+  assert.deepEqual(calls, ["sportscore.com", "sportscore.com"]);
+});

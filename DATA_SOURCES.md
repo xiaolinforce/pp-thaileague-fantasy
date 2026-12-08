@@ -27,10 +27,11 @@ paused match clock or an unchanged score can span several checks.
   (Thai League 1), 1048 (Thai League 2) or 1119 (Thai League Cup), both Thai
   club names and exact UTC kickoff. The file timestamp uses UTC+8. Estimate
   running minutes from the period start in UTC. For the League Cup, Thscore
-  supplies first-half, half-time and second-half scores. At full time it reads
-  the match explanation separately from the headline, including verified
-  extra-time goals and the separate shootout score. Unsupported explanations,
-  unknown phases and ambiguous matches are discarded.
+  supplies first-half, half-time, second-half and verified extra-time scores.
+  Check for a verified extra-time transition while SportScore still shows a
+  League Cup match in second-half stoppage time. At full time read the match
+  explanation separately from the headline for extra-time and shootout goals.
+  Unsupported explanations, unknown phases and ambiguous matches are discarded.
   Thscore supplies scores only.
   Review [Thscore's terms](https://www.thscore99.com/policy) before commercial use.
 

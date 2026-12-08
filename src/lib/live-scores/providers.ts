@@ -589,12 +589,28 @@ function parseThscore(text: string) {
       awayScore: count(awayGoals),
       // Column 24 is a quoted explanation with separate match and shootout goals.
       cupDetails:
-        league === thscoreLeagueCupId && status === "-1"
+        league === thscoreLeagueCupId && (status === "-1" || status === "4")
           ? /^(?:(?:[^,'\r\n]*|'[^'\r\n]*'),){13}'([^'\r\n]*)',/.exec(tail)?.[1]
           : undefined,
     });
   }
   return { observedAt, games };
+}
+
+function thscoreCupExtraTime(home: number, away: number, details?: string) {
+  const explanation = details?.split("|").at(-1);
+  const ongoing =
+    explanation && /^90,(\d+-\d+);;3,(\d+)-(\d+);;$/.exec(explanation);
+  if (!ongoing || home !== away || ongoing[1] !== `${home}-${away}`)
+    return null;
+  const extraHome = count(ongoing[2]);
+  const extraAway = count(ongoing[3]);
+  return extraHome !== undefined &&
+    extraAway !== undefined &&
+    extraHome >= home &&
+    extraAway >= away
+    ? { home: extraHome, away: extraAway }
+    : null;
 }
 
 function thscoreCupFinal(home: number, away: number, details?: string) {
@@ -671,15 +687,19 @@ export async function readThscore(
     return null;
   }
   const game = matching[0];
-  const phase = thscorePhases.get(game.status);
+  const cup = league === thscoreLeagueCupId;
+  const phase =
+    cup && game.status === "4" ? "extra-time" : thscorePhases.get(game.status);
   if (!phase || game.homeScore === undefined || game.awayScore === undefined) {
     diagnostics?.push({ stage: "match", reason: "no-playing-phase" });
     return null;
   }
   const score =
-    league === thscoreLeagueCupId && phase === "finished"
+    cup && phase === "finished"
       ? thscoreCupFinal(game.homeScore, game.awayScore, game.cupDetails)
-      : { home: game.homeScore, away: game.awayScore };
+      : phase === "extra-time"
+        ? thscoreCupExtraTime(game.homeScore, game.awayScore, game.cupDetails)
+        : { home: game.homeScore, away: game.awayScore };
   if (!score) {
     diagnostics?.push({ stage: "match", reason: "invalid-score" });
     return null;
