@@ -74,7 +74,7 @@
 /* Every row is tall enough for a shootout line under a centred result pill,
    so rows with and without one match. */
 .row > :global(.fixture-row) {
-  min-height: 62px;
+  min-height: 70px;
   border-bottom: 0;
 }
 
