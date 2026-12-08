@@ -203,6 +203,13 @@ test("public pages have unique titles and canonical URLs in both languages", () 
   assert.equal(websiteSchema.url, SITE_URL);
   assert.equal(websiteSchema["@id"], `${SITE_URL}/#website`);
   assert.equal(websiteSchema.publisher.url, "https://www.ppfootball.net/");
+  const shareImage = {
+    url: `${SITE_URL}/og-pp-thai-league.jpg`,
+    width: 1200,
+    height: 630,
+    type: "image/jpeg",
+    alt: "PP Thai League",
+  };
   for (const language of ["th", "en"] as const) {
     const titles = PUBLIC_PATHS.map((path) => {
       const metadata = publicMetadata(path, language);
@@ -212,15 +219,8 @@ test("public pages have unique titles and canonical URLs in both languages", () 
       );
       assert.ok(metadata.description);
       assert.equal(metadata.openGraph?.url, metadata.alternates?.canonical);
-      assert.deepEqual(metadata.openGraph?.images, [
-        {
-          url: `${SITE_URL}/og.png`,
-          width: 1728,
-          height: 910,
-          alt: websiteSchema.name,
-        },
-      ]);
-      assert.deepEqual(metadata.twitter?.images, [`${SITE_URL}/og.png`]);
+      assert.deepEqual(metadata.openGraph?.images, [shareImage]);
+      assert.deepEqual(metadata.twitter?.images, [shareImage]);
       return metadata.title;
     });
     assert.equal(new Set(titles).size, PUBLIC_PATHS.length);

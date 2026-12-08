@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Mitr } from "next/font/google";
 import "@/app/globals.css";
+import { DEFAULT_SHARE_IMAGE } from "@/lib/seo";
 
 const mitr = Mitr({
   variable: "--font-mitr",
@@ -28,13 +29,13 @@ export const metadata: Metadata = {
     description: "จัดทีมไทยลีกในฝันของคุณ วางแผน และท้าทายเพื่อนตลอดฤดูกาล",
     type: "website",
     locale: "th_TH",
-    images: [{ url: "/og.png", width: 1728, height: 910 }],
+    images: [DEFAULT_SHARE_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
     title: "PP Thai League Fantasy",
     description: "จัดทีมไทยลีกในฝันของคุณ",
-    images: ["/og.png"],
+    images: [DEFAULT_SHARE_IMAGE],
   },
 };
 

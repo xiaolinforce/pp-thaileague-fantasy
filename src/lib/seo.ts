@@ -2,6 +2,13 @@ import type { Metadata } from "next";
 
 export const SITE_URL = "https://ppthaileague.com";
 export const SITE_NAME = "PP Thai League Fantasy";
+export const DEFAULT_SHARE_IMAGE = {
+  url: "/og-pp-thai-league.jpg",
+  width: 1200,
+  height: 630,
+  type: "image/jpeg",
+  alt: "PP Thai League",
+};
 export const PUBLIC_PATHS = [
   "/",
   "/rules",
@@ -118,6 +125,10 @@ export function publicMetadata(
   const [heading, description] = pageCopy;
   const title = `${heading} | ${SITE_NAME}`;
   const url = new URL(path, SITE_URL).href;
+  const shareImage = {
+    ...DEFAULT_SHARE_IMAGE,
+    url: new URL(DEFAULT_SHARE_IMAGE.url, SITE_URL).href,
+  };
   return {
     title,
     description,
@@ -130,15 +141,13 @@ export function publicMetadata(
       siteName: SITE_NAME,
       type: "website",
       locale: language === "th" ? "th_TH" : "en_GB",
-      images: [
-        { url: `${SITE_URL}/og.png`, width: 1728, height: 910, alt: SITE_NAME },
-      ],
+      images: [shareImage],
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
-      images: [`${SITE_URL}/og.png`],
+      images: [shareImage],
     },
   };
 }

@@ -15,6 +15,11 @@ canonical, Open Graph and Twitter metadata. The home page includes a WebSite
 schema with the real PP Football publisher. No invented ratings, FAQ rich-result
 promises, injury news or automatic mass-generated player pages.
 
+The default Open Graph and Twitter image is `/og-pp-thai-league.jpg`, a
+1200 × 630 JPEG based on the PP Thai League Facebook cover. Use a new image URL
+when replacing the artwork so social crawlers can fetch it independently of the
+previous cached asset.
+
 Rules includes a short beginner introduction followed by the executable-rule
 reference. `/how-to-play` and `/thai-league/2026-27/fixtures` permanently redirect
 to `/rules` and `/fixtures`, respectively. The home page at `/` renders the
