@@ -51,7 +51,7 @@ Verify the current format and coverage with licensed access before rollout.
    T2 live scores and can supplement reported goals and cards for T1, T2 and
    League Cup matches while the dialog is open. Check both teams and the exact
    kickoff in Europe/Prague time. When both incident reports are available,
-   choose the better-covered source for each type and credit each contributor.
+   choose the better-covered source for each type.
 3. [FotMob](https://www.fotmob.com/leagues/8984/overview/thai-league) embeds T1 scores in the league page.
 4. [SoccerVista](https://www.soccervista.com/terms/) links T1 matches through structured event data. The match header and kickoff must agree.
 

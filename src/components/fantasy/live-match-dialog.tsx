@@ -18,7 +18,6 @@ import {
 } from "@/lib/live-scores/model";
 import { POLL_INTERVAL_MS } from "@/lib/live-scores/poll";
 import type { ProviderFixture } from "@/lib/live-scores/providers";
-import { providerNames, providerSites } from "@/lib/live-scores/sources";
 import { cn } from "@/lib/utils";
 
 const eventLabels = {
@@ -117,7 +116,6 @@ function chooseEvents(
   const primary =
     score.eventsSource === "sportscore" ? (score.events ?? []) : [];
   const events: LiveMatchEvent[] = [];
-  const sources = new Set<"sportscore" | "flashscore">();
 
   // Keep a single report per kind so differences in player or minute spelling
   // cannot duplicate an incident from the two sources.
@@ -138,18 +136,10 @@ function chooseEvents(
       event.player.trim(),
     ).length;
     const useFlashscore = flashscore.length > namedPrimary;
-    const chosen = useFlashscore ? flashscore : sportscore;
-    if (!chosen.length) continue;
-    events.push(...chosen);
-    sources.add(useFlashscore ? "flashscore" : "sportscore");
+    events.push(...(useFlashscore ? flashscore : sportscore));
   }
 
-  return {
-    events: events.sort((a, b) => eventMinute(a) - eventMinute(b)),
-    providers: (["sportscore", "flashscore"] as const).filter((source) =>
-      sources.has(source),
-    ),
-  };
+  return events.sort((a, b) => eventMinute(a) - eventMinute(b));
 }
 
 export function LiveMatchDialog({
@@ -177,7 +167,7 @@ export function LiveMatchDialog({
   const scoreline = `${home} ${score.home}–${score.away} ${away}`;
   const [open, setOpen] = useState(false);
   const fallback = useFlashscoreEvents(flashscoreFixture, open);
-  const { events, providers } = chooseEvents(score, fallback?.events ?? []);
+  const events = chooseEvents(score, fallback?.events ?? []);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -286,19 +276,6 @@ export function LiveMatchDialog({
                 "ยังไม่มีรายงานผู้ทำประตูหรือผู้ได้รับใบเหลืองและใบแดงสำหรับคู่นี้",
                 "No goalscorers or card recipients have been reported for this match yet.",
               )}
-            </p>
-          )}
-          {providers.length > 0 && (
-            <p className="fixture-score-source text-xs text-[var(--muted)]">
-              {text("ข้อมูลเหตุการณ์จาก ", "Match events from ")}
-              {providers.map((provider, index) => (
-                <span key={provider}>
-                  {index > 0 && " · "}
-                  <a href={providerSites[provider]}>
-                    {providerNames[provider]}
-                  </a>
-                </span>
-              ))}
             </p>
           )}
         </section>

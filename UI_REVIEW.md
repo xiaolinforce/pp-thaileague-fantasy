@@ -790,7 +790,7 @@ Do not promote a route to Reviewed or Reference without stating the exclusions.
   the two teams aligned to their respective sides.
 - **Evidence:** local Chrome showed today's live League Cup goals and cards
   on the home preview and Thai football calendar. Calendar checks at 390px in
-  Thai and 1440px in English confirmed alignment, source credits and focus
+  Thai and 1440px in English confirmed alignment and focus
   restoration. `/fixtures` used the real Gameweek schedule and intercepted
   provider responses to exercise goals, cards and empty and unavailable data.
 

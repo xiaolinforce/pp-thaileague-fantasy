@@ -124,8 +124,8 @@ On the home previews and both calendars, a row with an in-progress score
 opens a live match dialog. Show the score and reported goals and cards with
 their minute, team and player when supplied. Place each event on a separate
 chronological row, with the home side on the left and the away side on the
-right. Identify the incident sources and show an explicit empty state if there
-are no reported events. Scheduled rows remain static. Published results keep
+right. Show an explicit empty state if there are no reported events. Scheduled
+rows remain static. Published results keep
 their own match-detail dialog.
 
 On entry, open the Gameweek of a fixture marked live. Otherwise, keep the
