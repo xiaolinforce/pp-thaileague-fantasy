@@ -1971,3 +1971,17 @@ formatting and production build. Development database regressions exercised
 fresh-club save/restore, unavailable save rejection and audited deadline-club
 refresh while preserving revisions; all test writes rolled back. Production
 correction and independent all-player audit evidence are in `PRODUCTION.md`.
+
+## 2026-12-09 consent bar and signed-out legal navigation
+
+The analytics consent prompt is now a full-width orange bar, sticky to the
+bottom edge, with ink text on the left and a single Allow button on the right;
+Decline appears only in the Privacy/Settings choice editor. Signed-out
+`/privacy` and `/terms` keep the sidebar and compact menu, like `/help`.
+
+The in-app browser checked signed-out `/privacy` at 1440x900 and `/terms` at
+375x812 in Thai, plus the English bar copy. The sidebar or hamburger rendered,
+the bar sat at the viewport bottom without hiding the last page links, and
+mobile scroll width matched the viewport. Allow stored the choice without
+loading the GA tag on localhost, and the editor exposed Decline. The Next.js
+development indicator overlaps the bar's right edge in `next dev` only.

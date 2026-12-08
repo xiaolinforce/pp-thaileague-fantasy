@@ -166,14 +166,20 @@ export function AnalyticsConsent() {
     >
       <p>
         {th
-          ? "อนุญาตคุกกี้ Google Analytics เพื่อช่วยปรับปรุงเว็บและวัดการเริ่มเล่นหรือไม่? คุณเล่นได้ตามปกติแม้ไม่อนุญาต และเปลี่ยนใจได้ที่หน้าความเป็นส่วนตัว"
-          : "Allow Google Analytics cookies to help improve the site and measure how people start playing? You can play without accepting and change your choice on the Privacy page."}{" "}
-        <Link href="/privacy">{th ? "รายละเอียด" : "Details"}</Link>
+          ? "เว็บไซต์นี้ใช้คุกกี้ เพื่อพัฒนาประสบการณ์และเพิ่มประสิทธิภาพการใช้งานให้กับผู้ใช้ โปรดอนุญาตให้ใช้คุกกี้เพื่อเข้าชมเว็บต่อไป อ่าน "
+          : "This website uses cookies to improve your experience and make the site work better for users. Please allow cookies to continue browsing. Read our "}
+        <Link href="/privacy">
+          {th ? "นโยบายความเป็นส่วนตัว" : "Privacy Policy"}
+        </Link>
+        {th ? " เพิ่มเติมได้" : " for more details."}
       </p>
       <div className={styles.actions}>
-        <button className="secondary-button" onClick={() => choose("denied")}>
-          {th ? "ไม่อนุญาต" : "Decline"}
-        </button>
+        {/* Withdrawal stays available from the Privacy/Settings editor. */}
+        {editing && (
+          <button className="secondary-button" onClick={() => choose("denied")}>
+            {th ? "ไม่อนุญาต" : "Decline"}
+          </button>
+        )}
         <button className="secondary-button" onClick={() => choose("granted")}>
           {th ? "อนุญาต" : "Allow"}
         </button>
