@@ -539,7 +539,9 @@ function MatchRow({
           <MatchTeamName team={match.away} name={away} language={language} />
         </span>
         {penaltyLabel && (
-          <span className={styles.penalties}>{penaltyLabel}</span>
+          <span className={cn(styles.penalties, "fixture-score-penalties")}>
+            {penaltyLabel}
+          </span>
         )}
       </span>
     </>
