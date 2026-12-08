@@ -37,6 +37,7 @@ export function createScorePoll(
 ) {
   const deadline = AbortSignal.any([signal, AbortSignal.timeout(budget)]);
   const thscoreEnabled = enabled.includes("thscore");
+  const fotMobEnabled = enabled.includes("fotmob");
   const steps = enabled.map((provider, index) => {
     const remaining = enabled.length - index - 1;
     const timeout =
@@ -50,25 +51,28 @@ export function createScorePoll(
     const providers: Partial<Record<LiveProvider, ProviderDiagnostic[]>> = {};
     const observations: ScoreObservation[] = [];
     let score: LiveScore | null = null;
-    let regulationReport: ScoreObservation | undefined;
+    let lateCupReport: ScoreObservation | undefined;
     for (const { provider, request } of steps) {
-      if (deadline.aborted || (regulationReport && provider !== "thscore"))
-        break;
+      if (deadline.aborted || (lateCupReport && provider !== "thscore")) break;
       const details: ProviderDiagnostic[] = [];
       try {
         const report = await readers[provider](fixture, request, details);
-        if (regulationReport) {
+        if (lateCupReport) {
           if (details.length || report) providers[provider] = details;
           if (report) {
             observations.push(report);
-            if (report.phase === "extra-time") {
+            if (
+              report.phase === "penalties" ||
+              (report.phase === "extra-time" &&
+                lateCupReport.phase === "second-half")
+            ) {
               const advanced = resolveLiveScore(
                 fixture,
-                [regulationReport, report],
+                [lateCupReport, report],
                 Date.now(),
                 previous,
               );
-              if (advanced?.phase === "extra-time") score = advanced;
+              if (advanced?.phase === report.phase) score = advanced;
             }
           }
           break;
@@ -94,13 +98,17 @@ export function createScorePoll(
           if (
             thscoreEnabled &&
             provider === "sportscore" &&
-            score.phase === "second-half" &&
-            ((score.minute ?? 0) >= 90 ||
-              score.stoppageMinute?.startsWith("90+")) &&
+            ((score.phase === "second-half" &&
+              ((score.minute ?? 0) >= 90 ||
+                score.stoppageMinute?.startsWith("90+"))) ||
+              (score.phase === "extra-time" &&
+                (score.minute === undefined ||
+                  score.minute >= 120 ||
+                  score.stoppageMinute?.startsWith("120+")))) &&
             competitionSlug(fixture) === "thai-league-cup"
           ) {
-            // SportScore can retain the regulation clock after extra time begins.
-            regulationReport = report;
+            // A provider can retain the preceding phase during a Cup transition.
+            lateCupReport = report;
             continue;
           }
           break;
@@ -108,6 +116,26 @@ export function createScorePoll(
       } catch {
         details.push({ stage: "provider", reason: "unexpected-error" });
         providers[provider] = details;
+      }
+    }
+    if (
+      fotMobEnabled &&
+      !deadline.aborted &&
+      score?.phase === "extra-time" &&
+      score.minute === undefined &&
+      !score.stoppageMinute &&
+      competitionSlug(fixture) === "thai-league-cup"
+    ) {
+      try {
+        const { readFotMobCupClock } = await import("./extra-pages");
+        const clock = await readFotMobCupClock(
+          fixture,
+          score,
+          AbortSignal.any([deadline, AbortSignal.timeout(2000)]),
+        );
+        if (clock) score = { ...score, ...clock };
+      } catch {
+        // A supplemental clock must not prevent the verified score from appearing.
       }
     }
     return { fixture, observations, providers, score: score ?? undefined };

@@ -9,9 +9,10 @@ import {
   type ProviderFixture,
 } from "./providers";
 
-// These page formats were observed only for Thai League 1. The caller must
+// Full score reading works only for Thai League 1. The caller must
 // obtain permission for automated access before enabling either reader.
 const fotMobLeague = "https://www.fotmob.com/leagues/8984/overview/thai-league";
+const fotMobCup = "https://www.fotmob.com/leagues/11024/overview/league-cup";
 const vistaOrigin = "https://www.soccervista.com";
 const vistaLeague = vistaOrigin + "/thailand/thai-league-1/hOlyBdW0/";
 const pageAliases = new Map([
@@ -20,6 +21,10 @@ const pageAliases = new Map([
   ["buriram-united-f-c", "buriram-united"],
   ["ratchaburi", "ratchaburi-fc"],
   ["uthai-thani", "uthai-thani-forest"],
+]);
+const fotMobCupAliases = new Map([
+  ["bangkok-united", "true-bangkok-united"],
+  ["phichit-united", "phichit-united-2025"],
 ]);
 
 function club(name: unknown) {
@@ -32,12 +37,13 @@ function matches(
   home: unknown,
   away: unknown,
   kickoff: unknown,
+  normalizeClub = club,
 ) {
   return (
-    !!club(home) &&
-    !!club(away) &&
-    club(home) === club(fixture.homeName) &&
-    club(away) === club(fixture.awayName) &&
+    !!normalizeClub(home) &&
+    !!normalizeClub(away) &&
+    normalizeClub(home) === normalizeClub(fixture.homeName) &&
+    normalizeClub(away) === normalizeClub(fixture.awayName) &&
     typeof kickoff === "string" &&
     /(?:Z|[+-]\d{2}:?\d{2})$/.test(kickoff) &&
     Date.parse(kickoff) === Date.parse(fixture.kickoffAt ?? "")
@@ -64,6 +70,15 @@ function* pageData(html: string, attribute: RegExp) {
       // One malformed structured-data block need not invalidate another.
     }
   }
+}
+
+function fotMobGames(html: string) {
+  const [data] = pageData(html, /\bid=["']__NEXT_DATA__["']/i);
+  const props = record(data) && record(data.props) && data.props.pageProps;
+  const fixtures = record(props) && props.fixtures;
+  return record(fixtures) && Array.isArray(fixtures.allMatches)
+    ? (fixtures.allMatches as unknown[])
+    : null;
 }
 
 function scoreFromClock(
@@ -105,13 +120,10 @@ export async function readFotMob(
   if (competitionSlug(fixture) !== "thai-league-1") return null;
   const html = await readText(new URL(fotMobLeague), signal, diagnostics);
   if (html === null) return null;
-  const [data] = pageData(html, /\bid=["']__NEXT_DATA__["']/i);
-  const props = record(data) && record(data.props) && data.props.pageProps;
-  const fixtures = record(props) && props.fixtures;
-  if (!record(fixtures) || !Array.isArray(fixtures.allMatches))
-    return reject(diagnostics, "invalid-payload");
+  const games = fotMobGames(html);
+  if (!games) return reject(diagnostics, "invalid-payload");
   const found = [];
-  for (const row of fixtures.allMatches) {
+  for (const row of games) {
     if (!record(row)) continue;
     const { home, away, status } = row;
     if (
@@ -143,6 +155,121 @@ export async function readFotMob(
     typeof raw === "string" ? raw.replace(/[\u200e\u200f]/g, "") : "";
   if (clock === "FT") return reject(diagnostics, "no-playing-phase");
   return scoreFromClock("fotmob", home.score, away.score, clock, diagnostics);
+}
+
+function fotMobLocalTimestamp(value: unknown) {
+  const parts =
+    typeof value === "string" &&
+    /^(\d{2})\.(\d{2})\.(\d{4}) (\d{2}:\d{2}:\d{2})$/.exec(value);
+  if (!parts) return NaN;
+  const iso =
+    [parts[3], parts[2], parts[1]].join("-") + "T" + parts[4] + ".000Z";
+  const time = Date.parse(iso);
+  return Number.isFinite(time) && new Date(time).toISOString() === iso
+    ? time
+    : NaN;
+}
+
+function freshFotMobClock(
+  kickoffAt: string | null,
+  halfs: Record<string, unknown>,
+  basePeriod: 105 | 120,
+  long: unknown,
+) {
+  const elapsed =
+    typeof long === "string" && /^(\d{2,3}):([0-5]\d)$/.exec(long);
+  if (!elapsed) return false;
+  const kickoff = Date.parse(kickoffAt ?? "");
+  const first = fotMobLocalTimestamp(halfs.firstHalfStarted);
+  const offsetHours = Math.round((first - kickoff) / 3_600_000);
+  if (
+    !Number.isFinite(offsetHours) ||
+    Math.abs(offsetHours) > 14 ||
+    Math.abs(first - kickoff - offsetHours * 3_600_000) > 300_000
+  )
+    return false;
+
+  // FotMob's period anchors have no zone. The first-half anchor establishes
+  // their offset. Use the native long clock only to check the report's age.
+  const start = fotMobLocalTimestamp(
+    basePeriod === 105
+      ? halfs.firstExtraHalfStarted
+      : halfs.secondExtraHalfStarted,
+  );
+  const played =
+    (Number(elapsed[1]) - basePeriod + 15) * 60 + Number(elapsed[2]);
+  if (!Number.isFinite(start) || played < 0 || played > 45 * 60) return false;
+  const age = Date.now() - (start - offsetHours * 3_600_000 + played * 1000);
+  return age >= -5000 && age <= 120_000;
+}
+
+export async function readFotMobCupClock(
+  fixture: ProviderFixture,
+  score: { home: number; away: number },
+  signal: AbortSignal,
+): Promise<{ minute?: number; stoppageMinute?: string } | null> {
+  if (competitionSlug(fixture) !== "thai-league-cup") return null;
+  const html = await readText(new URL(fotMobCup), signal);
+  if (html === null) return null;
+  const cupClub = (name: unknown) => {
+    const slug = club(name);
+    return fotMobCupAliases.get(slug) ?? slug;
+  };
+  const found = (fotMobGames(html) ?? []).filter(
+    (row) =>
+      record(row) &&
+      record(row.home) &&
+      record(row.away) &&
+      record(row.status) &&
+      matches(
+        fixture,
+        row.home.name,
+        row.away.name,
+        row.status.utcTime,
+        cupClub,
+      ),
+  );
+  if (found.length !== 1 || !record(found[0]) || !record(found[0].status))
+    return null;
+  const { status } = found[0];
+  const scoreline =
+    typeof status.scoreStr === "string" &&
+    /^(\d{1,2})\s*-\s*(\d{1,2})$/.exec(status.scoreStr);
+  if (
+    !scoreline ||
+    Number(scoreline[1]) !== score.home ||
+    Number(scoreline[2]) !== score.away ||
+    status.started !== true ||
+    status.cancelled !== false ||
+    status.finished !== false ||
+    status.ongoing !== true ||
+    !record(status.halfs) ||
+    !status.halfs.firstExtraHalfStarted ||
+    status.halfs.gameEnded ||
+    !record(status.liveTime) ||
+    status.liveTime.penalties != null
+  )
+    return null;
+  const { basePeriod, short, long } = status.liveTime;
+  if (
+    (basePeriod !== 105 && basePeriod !== 120) ||
+    !!status.halfs.secondExtraHalfStarted !== (basePeriod === 120) ||
+    typeof short !== "string" ||
+    !freshFotMobClock(fixture.kickoffAt, status.halfs, basePeriod, long)
+  )
+    return null;
+  const clock = /^(\d{2,3})(?:\+(\d{1,2}))?['’′]$/.exec(
+    short.replace(/[\u200e\u200f]/g, ""),
+  );
+  if (!clock) return null;
+  const minute = Number(clock[1]);
+  if (clock[2]) {
+    const addedTime = Number(clock[2]);
+    return minute === basePeriod && addedTime >= 1 && addedTime <= 30
+      ? { stoppageMinute: minute + "+" + addedTime }
+      : null;
+  }
+  return minute > basePeriod - 15 && minute <= basePeriod ? { minute } : null;
 }
 
 function vistaEvents(html: string, fixture: ProviderFixture) {

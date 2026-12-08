@@ -529,6 +529,10 @@ const thscorePhases = new Map<string, LivePhase>([
   ["3", "second-half"],
   ["-1", "finished"],
 ]);
+const thscoreCupLivePhases = new Map<string, LivePhase>([
+  ["4", "extra-time"],
+  ["5", "penalties"],
+]);
 
 const thaiAliases = new Map([
   ["ราชบุรีมิตรผล", "ราชบุรี"],
@@ -593,7 +597,8 @@ function parseThscore(text: string) {
       awayScore: count(awayGoals),
       // Column 24 is a quoted explanation with separate match and shootout goals.
       cupDetails:
-        league === thscoreLeagueCupId && (status === "-1" || status === "4")
+        league === thscoreLeagueCupId &&
+        (status === "-1" || thscoreCupLivePhases.has(status))
           ? /^(?:(?:[^,'\r\n]*|'[^'\r\n]*'),){13}'([^'\r\n]*)',/.exec(tail)?.[1]
           : undefined,
     });
@@ -615,6 +620,29 @@ function thscoreCupExtraTime(home: number, away: number, details?: string) {
     extraAway >= away
     ? { home: extraHome, away: extraAway }
     : null;
+}
+
+function thscoreCupShootout(home: number, away: number, details?: string) {
+  const explanation = details?.split("|").at(-1);
+  const shootout =
+    explanation &&
+    /^90,(\d+-\d+);;2,(\d+)-(\d+);(\d+)-(\d+);$/.exec(explanation);
+  if (!shootout || home !== away || shootout[1] !== `${home}-${away}`)
+    return null;
+  const extraHome = count(shootout[2]);
+  const extraAway = count(shootout[3]);
+  const homePens = count(shootout[4]);
+  const awayPens = count(shootout[5]);
+  if (
+    extraHome === undefined ||
+    extraAway === undefined ||
+    extraHome !== extraAway ||
+    extraHome < home ||
+    homePens === undefined ||
+    awayPens === undefined
+  )
+    return null;
+  return { home: extraHome, away: extraAway, homePens, awayPens };
 }
 
 function thscoreCupFinal(home: number, away: number, details?: string) {
@@ -710,7 +738,8 @@ export async function readThscore(
   const { game, observedAt } = matched;
   const cup = game.league === thscoreLeagueCupId;
   const phase =
-    cup && game.status === "4" ? "extra-time" : thscorePhases.get(game.status);
+    thscorePhases.get(game.status) ??
+    (cup ? thscoreCupLivePhases.get(game.status) : undefined);
   if (!phase || game.homeScore === undefined || game.awayScore === undefined) {
     diagnostics?.push({ stage: "match", reason: "no-playing-phase" });
     return null;
@@ -720,7 +749,9 @@ export async function readThscore(
       ? thscoreCupFinal(game.homeScore, game.awayScore, game.cupDetails)
       : phase === "extra-time"
         ? thscoreCupExtraTime(game.homeScore, game.awayScore, game.cupDetails)
-        : { home: game.homeScore, away: game.awayScore };
+        : phase === "penalties"
+          ? thscoreCupShootout(game.homeScore, game.awayScore, game.cupDetails)
+          : { home: game.homeScore, away: game.awayScore };
   if (!score) {
     diagnostics?.push({ stage: "match", reason: "invalid-score" });
     return null;

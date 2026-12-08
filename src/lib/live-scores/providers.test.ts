@@ -408,6 +408,50 @@ test("reads League Cup live scores with matching club aliases", async (t) => {
   assert.equal(await read(), null);
 });
 
+test("reads a live League Cup shootout without adding kicks to match goals", async (t) => {
+  const cupFixture = {
+    ...fixture,
+    organizerTournamentId: "231",
+    homeThai: "ขอนแก่น เอฟซี",
+    awayThai: "สุโขทัย เอฟซี",
+  };
+  let explanation = ";|;|;|90,2-2;;2,2-2;0-0;";
+  t.mock.method(globalThis, "fetch", () =>
+    snapshot(
+      `A[1]=[123,50,12,34,'ขอนแก่น เอฟซี','สุโขทัย เอฟซี','2020-12-05 11:30:00','',5,2,2,0,2,0,0,3,3,'THA L3NE-3','THA PR-11',,'',,'',100,'${explanation}',0];`,
+      "B[50]=[1119,'THA LC','Thailand League Cup'];",
+    ),
+  );
+  const read = () => readThscore(cupFixture, new AbortController().signal);
+  assert.deepEqual(await read(), {
+    source: "thscore",
+    phase: "penalties",
+    home: 2,
+    away: 2,
+    homePens: 0,
+    awayPens: 0,
+    observedAt: Date.parse("2020-12-05T12:35:00Z"),
+    minute: undefined,
+  });
+  explanation = "90,2-2;;2,3-3;1-2;";
+  const ongoing = await read();
+  assert.deepEqual(
+    [ongoing?.home, ongoing?.away, ongoing?.homePens, ongoing?.awayPens],
+    [3, 3, 1, 2],
+  );
+  for (explanation of [
+    "90,1-1;;2,2-2;0-0;",
+    "90,2-2;4-4;2,2-2;0-0;",
+    "90,2-2;;2,1-1;0-0;",
+    "90,2-2;;2,3-2;0-0;",
+    "90,2-2;;2,2-2;;",
+    "90,2-2;;2,2-2;3-2;1",
+    "90,2-2;;3,2-2;0-0;",
+  ]) {
+    assert.equal(await read(), null);
+  }
+});
+
 test("verifies League Cup finals and keeps shootout kicks separate from match goals", async (t) => {
   const cupFixture = {
     ...fixture,

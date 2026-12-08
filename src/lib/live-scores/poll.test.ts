@@ -98,6 +98,31 @@ test("confirms League Cup extra time while the primary still reports second-half
   const calls: string[] = [];
   t.mock.method(globalThis, "fetch", (url: URL) => {
     calls.push(url.hostname);
+    if (url.hostname === "www.fotmob.com") {
+      const fixtureData = {
+        home: { name: "Buriram United" },
+        away: { name: "Port FC" },
+        status: {
+          utcTime: cup.kickoffAt,
+          scoreStr: "2 - 2",
+          started: true,
+          cancelled: false,
+          ongoing: true,
+          finished: false,
+          halfs: {
+            firstHalfStarted: "05.12.2020 12:30:02",
+            firstExtraHalfStarted: "05.12.2020 14:10:00",
+          },
+          liveTime: { short: "95′", long: "94:59", basePeriod: 105 },
+        },
+      };
+      const data = {
+        props: { pageProps: { fixtures: { allMatches: [fixtureData] } } },
+      };
+      return new Response(
+        `<script id="__NEXT_DATA__" type="application/json">${JSON.stringify(data)}</script>`,
+      );
+    }
     return url.hostname === "sportscore.com"
       ? Response.json({
           sport: "football",
@@ -154,4 +179,10 @@ test("confirms League Cup extra time while the primary still reports second-half
   );
   primary.home_score = primary.away_score = 2;
   assert.equal((await check()).score?.source, "sportscore");
+  primary.live_minute = "ET";
+  const timed = (await check(["sportscore", "thscore", "fotmob"])).score;
+  assert.deepEqual(
+    [timed?.source, timed?.phase, timed?.minute],
+    ["sportscore", "extra-time", 95],
+  );
 });

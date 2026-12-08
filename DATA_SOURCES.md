@@ -30,11 +30,11 @@ paused match clock or an unchanged score can span several checks.
   (Thai League 1), 1048 (Thai League 2) or 1119 (Thai League Cup), both Thai
   club names and exact UTC kickoff. The file timestamp uses UTC+8. Estimate
   running minutes from the period start in UTC. For the League Cup, Thscore
-  supplies first-half, half-time, second-half and verified extra-time scores.
-  Check for a verified extra-time transition while SportScore still shows a
-  League Cup match in second-half stoppage time. At full time read the match
-  explanation separately from the headline for extra-time and shootout goals.
-  Unsupported explanations, unknown phases and ambiguous matches are discarded.
+  supplies first-half, half-time, second-half and verified extra-time and
+  shootout scores. Check for a verified phase transition near the end of
+  regulation or extra time. At full time read the match explanation separately
+  from the headline for extra-time and shootout goals. Unsupported explanations,
+  unknown phases and ambiguous matches are discarded.
   The open match dialog can also read Thscore's public incident snapshot at
   `https://th.thscore.today/gf/data/detailIn_th.js`. It parses only the event
   literals for the exact provider match ID discovered from the score snapshot.
@@ -55,7 +55,11 @@ Verify the current format and coverage with licensed access before rollout.
    T2 live scores and can supplement reported goals and cards for T1, T2 and
    League Cup matches while the dialog is open. Check both teams and the exact
    kickoff in Europe/Prague time.
-3. [FotMob](https://www.fotmob.com/leagues/8984/overview/thai-league) embeds T1 scores in the league page.
+3. [FotMob](https://www.fotmob.com/leagues/8984/overview/thai-league) embeds T1
+   scores in the league page. Its League Cup listing can supply the displayed
+   extra-time minute when the exact fixture and score match and its period
+   timestamps corroborate a fresh report. Keep the confirmed phase label
+   when the clock is missing or stale.
 4. [SoccerVista](https://www.soccervista.com/terms/) links T1 matches through structured event data. The match header and kickoff must agree.
 
 Match events use a separate fixed priority among enabled sources: SportScore,
