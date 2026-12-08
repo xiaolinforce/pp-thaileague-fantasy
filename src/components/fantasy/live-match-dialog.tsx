@@ -1,7 +1,7 @@
 "use client";
 
-import { Goal } from "lucide-react";
 import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
+import { FootballIcon } from "@/components/fantasy/football-icon";
 import {
   Dialog,
   DialogContent,
@@ -248,7 +248,7 @@ export function LiveMatchDialog({
                   }
                 >
                   {event.kind === "goal" ? (
-                    <Goal size={15} aria-hidden="true" />
+                    <FootballIcon size={15} aria-hidden="true" />
                   ) : (
                     <span className="fixture-match-cards" aria-hidden="true">
                       <span

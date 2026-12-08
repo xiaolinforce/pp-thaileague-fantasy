@@ -5,12 +5,12 @@ import {
   CircleAlert,
   CirclePlay,
   Clock3,
-  Goal,
   MapPin,
 } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 
 import { ClubColor } from "@/components/fantasy/club-colors";
+import { FootballIcon } from "@/components/fantasy/football-icon";
 import { useLanguage } from "@/components/fantasy/i18n";
 import { PositionBadge } from "@/components/fantasy/position-badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -266,7 +266,7 @@ export function FixtureMatchDialog({
                     >
                       {summary.goals[side].map((entry) => (
                         <li key={`${entry.fantasyPlayerId}-${entry.ownGoal}`}>
-                          <Goal size={15} aria-hidden="true" />
+                          <FootballIcon size={15} aria-hidden="true" />
                           <span>
                             {localize(entry.name, language)}
                             {entry.count > 1 ? <b> ×{entry.count}</b> : null}
