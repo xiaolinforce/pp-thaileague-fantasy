@@ -1,10 +1,7 @@
 "use client";
 
 import { createContext, useContext, type ReactNode } from "react";
-import {
-  LiveScoreDisplay,
-  LiveScoreSource,
-} from "@/components/fantasy/live-score-display";
+import { LiveScoreDisplay } from "@/components/fantasy/live-score-display";
 import type { AppLanguage } from "@/lib/competition-types";
 import type { LiveScore } from "@/lib/live-scores/model";
 import type { ProviderFixture } from "@/lib/live-scores/providers";
@@ -19,7 +16,7 @@ const LiveScoresContext = createContext<{
 
 /**
  * Polls the same live-score sources as the fixture calendars for one home
- * card, and credits the sources below it while a running score is shown.
+ * card. The source credit appears only on the calendars.
  */
 export function HomeLiveScores({
   fixtures,
@@ -36,7 +33,6 @@ export function HomeLiveScores({
   return (
     <LiveScoresContext value={{ language, scores }}>
       {children}
-      <LiveScoreSource language={language} scores={scores} showLabel={false} />
     </LiveScoresContext>
   );
 }

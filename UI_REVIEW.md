@@ -772,7 +772,8 @@ Do not promote a route to Reviewed or Reference without stating the exclusions.
 - **Route and task:** `/`; the Thai League and Thai football previews overlay
   the calendars' live scores. Each card runs the shared `useLiveScores` poll
   with the admin-enabled sources, swaps a row's time for the phase badge and
-  score, and credits the sources below the card while a running score shows.
+  score. A later change removed the source credit from the home cards; it stays
+  on the calendars.
   A stored Thai football "live" score uses the same display. Home remains In
   progress.
 - **Evidence:** type check and lint. Local Chrome at 400px and 1440px with
