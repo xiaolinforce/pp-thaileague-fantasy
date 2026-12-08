@@ -228,8 +228,10 @@ Below it, every fixture in the current Thai League Gameweek (grouped by day)
 shares a row with the top six of the featured table on Desktop. The Thai
 football match day follows at full width: today's Bangkok date while it has a
 match, finished results included, otherwise the first later date that still
-has a scheduled or live match. It shows the day's first five kickoffs at
-most, grouped by competition, with the full
+has a scheduled or live match. It shows five of the day's matches at most:
+those with a live score first, then kickoffs still to come, then results,
+each in kickoff order and re-sorted as live scores arrive, grouped by
+competition, with the full
 date and its Buddhist (Thai) or Common Era (English) year. Thai copy calls a
 Gameweek เกมวีค. Day and competition headings are orange. Match rows reuse the
 calendars' `fixture-row` layout, so Mobile shows the time or score on the left

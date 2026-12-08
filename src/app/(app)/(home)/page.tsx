@@ -42,6 +42,7 @@ import {
 import { cn } from "@/lib/utils";
 import styles from "./home.module.css";
 import {
+  HomeLiveFirstMatches,
   HomeLiveMatchRow,
   HomeLiveScores,
   LiveMatchState,
@@ -56,6 +57,8 @@ type Fixture = HomeFixtures["fixtures"][number];
 
 const pick = (language: Language, th: string, en: string) =>
   language === "th" ? th : en;
+
+const HOME_THAI_FOOTBALL_LIMIT = 5;
 
 // Thumbnail on Mobile, then one third of the content column.
 const newsImageSizes =
@@ -628,15 +631,6 @@ function ThaiFootballPreview({
   /** `undefined` when the read failed; `null` when no match day is today or ahead. */
   data: ThaiFootballMatchDay | null | undefined;
 }) {
-  const groups = new Map<string, ThaiFootballMatch[]>();
-  for (const match of data?.matches ?? []) {
-    const competition = thaiText(
-      match.competition,
-      match.competitionEn,
-      language,
-    );
-    groups.set(competition, [...(groups.get(competition) ?? []), match]);
-  }
   const meta = data ? formatMatchDate(data.date, language) : null;
   const month = data?.date.slice(0, 7);
   const href =
@@ -659,7 +653,7 @@ function ThaiFootballPreview({
       />
       {data === undefined ? (
         <SectionError language={language} />
-      ) : groups.size === 0 ? (
+      ) : !data?.matches.length ? (
         <SectionState
           icon={CalendarRange}
           title={pick(
@@ -677,7 +671,7 @@ function ThaiFootballPreview({
         <HomeLiveScores
           language={language}
           enabled={liveProviders}
-          fixtures={(data?.matches ?? []).map((match): ProviderFixture => ({
+          fixtures={data.matches.map((match): ProviderFixture => ({
             id: match.id,
             kickoffAt: match.kickoffAt,
             status: match.status,
@@ -690,25 +684,25 @@ function ThaiFootballPreview({
             organizerTournamentId: match.organizerTournamentId,
           }))}
         >
-          <div className={styles.fixtureBody} aria-live="polite">
-            {[...groups.entries()].map(([competition, matches]) => (
-              <div key={competition} className={styles.fixtureDay}>
-                <h3 className={styles.fixtureDate}>{competition}</h3>
-                <ul className={styles.fixtureList}>
-                  {matches.map((match) => (
-                    <MatchRow
-                      key={match.id}
-                      id={match.id}
-                      home={thaiFootballTeam(match.home, language)}
-                      away={thaiFootballTeam(match.away, language)}
-                      state={thaiFootballState(match, language)}
-                      language={language}
-                    />
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
+          <HomeLiveFirstMatches
+            limit={HOME_THAI_FOOTBALL_LIMIT}
+            matches={data.matches.map((match) => ({
+              id: match.id,
+              group: thaiText(match.competition, match.competitionEn, language),
+              live: match.status === "live",
+              settled:
+                match.status === "finished" || match.status === "postponed",
+              row: (
+                <MatchRow
+                  id={match.id}
+                  home={thaiFootballTeam(match.home, language)}
+                  away={thaiFootballTeam(match.away, language)}
+                  state={thaiFootballState(match, language)}
+                  language={language}
+                />
+              ),
+            }))}
+          />
         </HomeLiveScores>
       )}
     </section>

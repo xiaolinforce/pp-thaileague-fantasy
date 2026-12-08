@@ -1,14 +1,19 @@
 "use client";
 
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, Fragment, useContext, type ReactNode } from "react";
 import { LiveMatchDialog } from "@/components/fantasy/live-match-dialog";
 import { LiveScoreDisplay } from "@/components/fantasy/live-score-display";
 import type { AppLanguage } from "@/lib/competition-types";
+import {
+  liveFirstMatches,
+  type LiveFirstMatch,
+} from "@/lib/live-scores/live-first";
 import type { LiveScore } from "@/lib/live-scores/model";
 import type { ProviderFixture } from "@/lib/live-scores/providers";
 import type { LiveProvider } from "@/lib/live-scores/sources";
 import { useLiveScores } from "@/lib/live-scores/use-live-scores";
 import { cn } from "@/lib/utils";
+import styles from "./home.module.css";
 
 const LiveScoresContext = createContext<{
   language: AppLanguage;
@@ -37,6 +42,46 @@ export function HomeLiveScores({
     <LiveScoresContext value={{ language, scores, fixtures, enabled }}>
       {children}
     </LiveScoresContext>
+  );
+}
+
+export type HomeMatchEntry = LiveFirstMatch & {
+  /** The competition heading the row is listed under. */
+  group: string;
+  row: ReactNode;
+};
+
+/**
+ * Shows at most `limit` matches: those with a live score first, then
+ * kickoffs still to come, then results, each in kickoff order, grouped by
+ * competition in that order. Reorders as the card's live-score poll reports.
+ */
+export function HomeLiveFirstMatches({
+  matches,
+  limit,
+}: {
+  /** In kickoff order. */
+  matches: readonly HomeMatchEntry[];
+  limit: number;
+}) {
+  const { scores } = useContext(LiveScoresContext);
+  const groups = new Map<string, HomeMatchEntry[]>();
+  for (const match of liveFirstMatches(matches, scores, limit))
+    groups.set(match.group, [...(groups.get(match.group) ?? []), match]);
+
+  return (
+    <div className={styles.fixtureBody} aria-live="polite">
+      {[...groups.entries()].map(([group, entries]) => (
+        <div key={group} className={styles.fixtureDay}>
+          <h3 className={styles.fixtureDate}>{group}</h3>
+          <ul className={styles.fixtureList}>
+            {entries.map((entry) => (
+              <Fragment key={entry.id}>{entry.row}</Fragment>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
   );
 }
 
