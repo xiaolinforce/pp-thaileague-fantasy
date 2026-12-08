@@ -767,6 +767,20 @@ Do not promote a route to Reviewed or Reference without stating the exclusions.
   source inspection only. Previews show stored scores; in-progress live scores
   remain on the fixture calendars.
 
+### 2026-12-08 — Home live scores
+
+- **Route and task:** `/`; the Thai League and Thai football previews overlay
+  the calendars' live scores. Each card runs the shared `useLiveScores` poll
+  with the admin-enabled sources, swaps a row's time for the phase badge and
+  score, and credits the sources below the card while a running score shows.
+  A stored Thai football "live" score uses the same display. Home remains In
+  progress.
+- **Evidence:** type check and lint. Local Chrome at 400px and 1440px with
+  temporarily injected scores (67′ 2–1 and half-time 0–0) showed the badge
+  above the score pill and the credit under each card; the injection was
+  removed before commit. No real match was live, so provider polling during
+  play was not observed.
+
 ### 2026-12-08 — Home hero for every visitor
 
 - **Route and task:** `/`; the hero no longer varies by sign-in or Gameweek

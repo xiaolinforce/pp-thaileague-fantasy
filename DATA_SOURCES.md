@@ -3,7 +3,8 @@
 ## Public live scores
 
 The browser overlays provisional scores on scheduled fixtures in the selected
-Gameweek or month. Kickoff opens the lookup window. A provider must identify
+Gameweek or month, and on the home page's current-Gameweek and next Thai
+football match-day previews. Kickoff opens the lookup window. A provider must identify
 the exact match and supply evidence of play before a live score appears. The
 page checks the enabled sources every 30 seconds while visible. A
 paused match clock or an unchanged score can span several checks.
@@ -13,7 +14,7 @@ paused match clock or an unchanged score can span several checks.
   endpoint supplies the score, phase, minute when available and update time.
   The provider documents a 60-second edge cache and requires visible,
   crawlable [attribution](https://sportscore.com/developers/terms/) on each
-  calendar.
+  calendar and home preview that shows its scores.
 - [Thscore](https://th.thscore.today/gf/data/bf_th_nt.js) supplies a shared
   fallback when SportScore fails, lacks an acceptable update, or its live
   report will expire by the next 30-second check. With the default pair,
@@ -26,8 +27,8 @@ paused match clock or an unchanged score can span several checks.
 
 Admins manage the six sources in the order listed here at
 `/admin/fantasy/live-scores`. The first two start enabled. The remaining four
-require rights confirmation when added. Changes apply on the next calendar
-load. An empty selection disables polling. Each additional source shares the
+require rights confirmation when added. Changes apply on the next calendar or
+home load. An empty selection disables polling. Each additional source shares the
 same twelve-second deadline. The browser reads only text and JSON. These
 optional readers use retrieval time because publication time is unavailable.
 Verify the current format and coverage with licensed access before rollout.

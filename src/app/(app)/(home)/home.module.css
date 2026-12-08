@@ -224,6 +224,13 @@
   background: var(--orange-soft);
 }
 
+/* Live-score source credit, shown below a card while a running score is on. */
+.page .section > :global(.fixture-score-source) {
+  margin: 0;
+  padding: 10px 18px 14px;
+  border-top: 1px solid var(--line);
+}
+
 .page .stateMuted {
   color: var(--muted);
 }

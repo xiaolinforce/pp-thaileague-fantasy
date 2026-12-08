@@ -231,7 +231,9 @@ that still has a scheduled or live match, grouped by competition, with the full
 date and its Buddhist (Thai) or Common Era (English) year. Thai copy calls a
 Gameweek เกมวีค. Day and competition headings are orange. Match rows reuse the
 calendars' `fixture-row` layout, so Mobile shows the time or score on the left
-beside two stacked team rows. The standings preview matches the full table's
+beside two stacked team rows. Both match previews poll the calendars' live-score
+sources while a match is in progress and show the same phase badge and score,
+with the source credit below the card. The standings preview matches the full table's
 type sizes: 14px rows, 12px headings and 16px points. The three latest
 articles follow as a compact thumbnail list on Mobile and a three-card row from
 Tablet. Each preview links to its full page with a "View all" link at the end

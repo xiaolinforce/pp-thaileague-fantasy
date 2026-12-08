@@ -12,7 +12,7 @@ import {
   type LiveProvider as Provider,
 } from "./sources";
 
-export type LiveScorePage = "/fixtures" | "/thai-football";
+export type LiveScorePage = "/" | "/fixtures" | "/thai-football";
 
 type ProviderResults = Partial<Record<Provider, ProviderDiagnostic[]>>;
 type Poll = {

@@ -25,10 +25,13 @@ import type {
   ThaiFootballMatch,
   ThaiFootballMatchDay,
 } from "@/data/thai-football";
+import { LiveScoreDisplay } from "@/components/fantasy/live-score-display";
 import type { InterfaceLanguage } from "@/lib/auth/preferences";
 import { START_FANTASY_PATH } from "@/lib/auth/return-to";
 import { localize, type CompetitionClubView } from "@/lib/competition-types";
 import { getRequestLanguage } from "@/lib/i18n/server";
+import type { ProviderFixture } from "@/lib/live-scores/providers";
+import type { LiveProvider } from "@/lib/live-scores/sources";
 import type { NewsFeedCard } from "@/lib/news";
 import { websiteSchema } from "@/lib/seo";
 import { pageMetadata } from "@/lib/seo-server";
@@ -38,6 +41,7 @@ import {
 } from "@/lib/thai-football-month";
 import { cn } from "@/lib/utils";
 import styles from "./home.module.css";
+import { HomeLiveScores, LiveMatchState } from "./live-scores";
 import { PlayerGallery } from "./player-gallery";
 import { getShuffledPlayerPortraits } from "./player-portraits";
 
@@ -82,6 +86,10 @@ export default async function HomePage() {
   const overview = await getHomeOverview(language);
   const fixtures =
     overview.fixtures.status === "fulfilled" ? overview.fixtures.value : null;
+  const liveProviders =
+    overview.liveProviders.status === "fulfilled"
+      ? overview.liveProviders.value
+      : [];
 
   return (
     <AppShell localizeContent={false}>
@@ -100,7 +108,11 @@ export default async function HomePage() {
         </h1>
         <HomeHero language={language} />
         <div className={styles.columns}>
-          <FixturesPreview language={language} data={fixtures} />
+          <FixturesPreview
+            language={language}
+            data={fixtures}
+            liveProviders={liveProviders}
+          />
           <div className={styles.standingsColumn}>
             <StandingsPreview
               language={language}
@@ -117,6 +129,7 @@ export default async function HomePage() {
           </div>
           <ThaiFootballPreview
             language={language}
+            liveProviders={liveProviders}
             data={
               overview.thaiFootball.status === "fulfilled"
                 ? overview.thaiFootball.value
@@ -240,8 +253,11 @@ function SectionError({ language }: { language: Language }) {
 }
 
 type MatchStateView = {
+  /** Visible state; `content` replaces it with a rendered live score. */
   label: string;
-  accessibleLabel: string;
+  content?: ReactNode;
+  /** Omitted when `content` carries its own written phase and score. */
+  accessibleLabel?: string;
   tone?: "score" | "muted";
 };
 
@@ -281,11 +297,14 @@ function MatchMarker({
  * teams on wider screens, and beside two stacked team rows on Mobile.
  */
 function MatchRow({
+  id,
   home,
   away,
   state,
   language,
 }: {
+  /** The fixture id the card's live-score poll reports under. */
+  id: string;
   home: MatchTeamView;
   away: MatchTeamView;
   state: MatchStateView;
@@ -297,22 +316,28 @@ function MatchRow({
   );
   return (
     <li className={cn("fixture-row", styles.matchRow)}>
-      <span
+      <LiveMatchState
+        fixtureId={id}
+        as="span"
         className={cn("fixture-row-mobile-state", stateTone)}
-        aria-label={state.accessibleLabel}
+        liveClassName={styles.stateScore}
+        accessibleLabel={state.accessibleLabel}
       >
-        {state.label}
-      </span>
+        {state.content ?? state.label}
+      </LiveMatchState>
       <span className="fixture-club home">
         <strong>{home.name}</strong>
       </span>
       <MatchMarker team={home} language={language} side="home" />
-      <b
+      <LiveMatchState
+        fixtureId={id}
+        as="b"
         className={cn("fixture-match-state", stateTone)}
-        aria-label={state.accessibleLabel}
+        liveClassName={styles.stateScore}
+        accessibleLabel={state.accessibleLabel}
       >
-        {state.label}
-      </b>
+        {state.content ?? state.label}
+      </LiveMatchState>
       <MatchMarker team={away} language={language} side="away" />
       <span className="fixture-club">
         <strong>{away.name}</strong>
@@ -362,9 +387,11 @@ function clubTeam(
 function FixturesPreview({
   language,
   data,
+  liveProviders,
 }: {
   language: Language;
   data: HomeFixtures | null;
+  liveProviders: LiveProvider[];
 }) {
   const groups = new Map<string, Fixture[]>();
   for (const fixture of data?.fixtures ?? []) {
@@ -406,24 +433,42 @@ function FixturesPreview({
           )}
         />
       ) : (
-        <div className={styles.fixtureBody}>
-          {[...groups.entries()].map(([day, fixtures]) => (
-            <div key={day} className={styles.fixtureDay}>
-              <h3 className={styles.fixtureDate}>{day}</h3>
-              <ul className={styles.fixtureList}>
-                {fixtures.map((fixture) => (
-                  <MatchRow
-                    key={fixture.id}
-                    home={clubTeam(fixture.home, language)}
-                    away={clubTeam(fixture.away, language)}
-                    state={fixtureState(fixture, language)}
-                    language={language}
-                  />
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
+        <HomeLiveScores
+          language={language}
+          enabled={liveProviders}
+          fixtures={data.fixtures.map((fixture): ProviderFixture => ({
+            id: fixture.id,
+            kickoffAt: fixture.kickoffAt,
+            status: fixture.status,
+            homeThai: fixture.home.name.th,
+            awayThai: fixture.away.name.th,
+            homeName: fixture.home.name.en,
+            awayName: fixture.away.name.en,
+            competition: "Thai League 1",
+            organizerMatchId: fixture.organizerMatchId,
+            organizerTournamentId: data.organizerTournamentId,
+          }))}
+        >
+          <div className={styles.fixtureBody} aria-live="polite">
+            {[...groups.entries()].map(([day, fixtures]) => (
+              <div key={day} className={styles.fixtureDay}>
+                <h3 className={styles.fixtureDate}>{day}</h3>
+                <ul className={styles.fixtureList}>
+                  {fixtures.map((fixture) => (
+                    <MatchRow
+                      key={fixture.id}
+                      id={fixture.id}
+                      home={clubTeam(fixture.home, language)}
+                      away={clubTeam(fixture.away, language)}
+                      state={fixtureState(fixture, language)}
+                      language={language}
+                    />
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </HomeLiveScores>
       )}
     </section>
   );
@@ -464,9 +509,25 @@ function thaiFootballState(
         ? `${match.homeScore}–${match.awayScore}`
         : null;
     const live = pick(language, "กำลังแข่ง", "Live");
+    if (score && match.homeScore !== null && match.awayScore !== null) {
+      return {
+        label: score,
+        content: (
+          <LiveScoreDisplay
+            score={{
+              phase: "live",
+              home: match.homeScore,
+              away: match.awayScore,
+            }}
+            language={language}
+          />
+        ),
+        tone: "score",
+      };
+    }
     return {
-      label: score ?? pick(language, "สด", "Live"),
-      accessibleLabel: score ? `${live} ${score}` : live,
+      label: pick(language, "สด", "Live"),
+      accessibleLabel: live,
       tone: "score",
     };
   }
@@ -494,8 +555,10 @@ function thaiFootballState(
 function ThaiFootballPreview({
   language,
   data,
+  liveProviders,
 }: {
   language: Language;
+  liveProviders: LiveProvider[];
   /** `undefined` when the read failed; `null` when no match day is ahead. */
   data: ThaiFootballMatchDay | null | undefined;
 }) {
@@ -545,24 +608,42 @@ function ThaiFootballPreview({
           )}
         />
       ) : (
-        <div className={styles.fixtureBody}>
-          {[...groups.entries()].map(([competition, matches]) => (
-            <div key={competition} className={styles.fixtureDay}>
-              <h3 className={styles.fixtureDate}>{competition}</h3>
-              <ul className={styles.fixtureList}>
-                {matches.map((match) => (
-                  <MatchRow
-                    key={match.id}
-                    home={thaiFootballTeam(match.home, language)}
-                    away={thaiFootballTeam(match.away, language)}
-                    state={thaiFootballState(match, language)}
-                    language={language}
-                  />
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
+        <HomeLiveScores
+          language={language}
+          enabled={liveProviders}
+          fixtures={(data?.matches ?? []).map((match): ProviderFixture => ({
+            id: match.id,
+            kickoffAt: match.kickoffAt,
+            status: match.status,
+            homeThai: match.home.name,
+            awayThai: match.away.name,
+            homeName: match.home.nameEn || match.home.name || "",
+            awayName: match.away.nameEn || match.away.name || "",
+            competition: match.competitionEn || match.competition,
+            organizerMatchId: match.organizerMatchId,
+            organizerTournamentId: match.organizerTournamentId,
+          }))}
+        >
+          <div className={styles.fixtureBody} aria-live="polite">
+            {[...groups.entries()].map(([competition, matches]) => (
+              <div key={competition} className={styles.fixtureDay}>
+                <h3 className={styles.fixtureDate}>{competition}</h3>
+                <ul className={styles.fixtureList}>
+                  {matches.map((match) => (
+                    <MatchRow
+                      key={match.id}
+                      id={match.id}
+                      home={thaiFootballTeam(match.home, language)}
+                      away={thaiFootballTeam(match.away, language)}
+                      state={thaiFootballState(match, language)}
+                      language={language}
+                    />
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </HomeLiveScores>
       )}
     </section>
   );

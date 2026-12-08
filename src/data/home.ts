@@ -5,7 +5,9 @@ import { connection } from "next/server";
 
 import type { InterfaceLanguage } from "@/lib/auth/preferences";
 import type { NewsFeedCard } from "@/lib/news";
+import type { LiveProvider } from "@/lib/live-scores/sources";
 import { getFixturesDataset, type FixturesDataset } from "./fixtures";
+import { getLiveScoreSettings } from "./live-score-settings";
 import { listPublishedNews } from "./news";
 import { getLeagueTable, type LeagueTableData } from "./standings";
 import {
@@ -20,6 +22,7 @@ type HomeFixture = FixturesDataset["fixtures"][number];
 
 export type HomeFixtures = {
   gameweek: number | null;
+  organizerTournamentId: string;
   fixtures: HomeFixture[];
 };
 
@@ -35,6 +38,8 @@ export type HomeOverview = {
   standings: PromiseSettledResult<HomeStandings>;
   thaiFootball: PromiseSettledResult<ThaiFootballMatchDay | null>;
   news: PromiseSettledResult<NewsFeedCard[]>;
+  /** Live-score sources the admin enabled for the public calendars. */
+  liveProviders: PromiseSettledResult<LiveProvider[]>;
 };
 
 function kickoffTime(fixture: HomeFixture) {
@@ -47,7 +52,11 @@ async function getHomeFixtures(): Promise<HomeFixtures> {
   const fixtures = data.fixtures
     .filter((fixture) => fixture.matchweek === gameweek)
     .sort((a, b) => kickoffTime(a) - kickoffTime(b));
-  return { gameweek, fixtures };
+  return {
+    gameweek,
+    organizerTournamentId: data.organizerTournamentId,
+    fixtures,
+  };
 }
 
 async function getHomeStandings(): Promise<HomeStandings> {
@@ -87,13 +96,21 @@ export async function getHomeOverview(
 ): Promise<HomeOverview> {
   await connection();
   const now = new Date();
-  const [fixtures, standings, thaiFootball, news] = await Promise.allSettled([
-    getHomeFixtures(),
-    getHomeStandings(),
-    getNextThaiFootballMatchDay(now),
-    getHomeNews(language),
-  ]);
-  const sections = { fixtures, standings, thaiFootball, news };
+  const [fixtures, standings, thaiFootball, news, liveProviders] =
+    await Promise.allSettled([
+      getHomeFixtures(),
+      getHomeStandings(),
+      getNextThaiFootballMatchDay(now),
+      getHomeNews(language),
+      getLiveScoreSettings().then(({ enabled }) => enabled),
+    ]);
+  const sections = {
+    fixtures,
+    standings,
+    thaiFootball,
+    news,
+    liveProviders,
+  };
   for (const [section, result] of Object.entries(sections)) {
     if (result.status === "rejected") {
       Sentry.captureException(result.reason, {
