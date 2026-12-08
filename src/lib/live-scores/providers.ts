@@ -565,9 +565,10 @@ function parseThscore(text: string) {
   }
   const games = [];
   const pattern =
-    /^A\[\d+\]=\[\d+,(\d+),\d+,\d+,'([^'\r\n]+)','([^'\r\n]+)','([\d-]+ [\d:]+)','([\d: -]*)',(-?\d+),(\d+),(\d+),([^\r\n]*)/gm;
+    /^A\[\d+\]=\[(\d+),(\d+),\d+,\d+,'([^'\r\n]+)','([^'\r\n]+)','([\d-]+ [\d:]+)','([\d: -]*)',(-?\d+),(\d+),(\d+),([^\r\n]*)/gm;
   for (const [
     ,
+    matchId,
     index,
     home,
     away,
@@ -581,6 +582,7 @@ function parseThscore(text: string) {
     const league = leagues.get(index);
     if (!league) continue;
     games.push({
+      matchId,
       league,
       home: thaiClub(home),
       away: thaiClub(away),
@@ -652,11 +654,11 @@ function thscoreCupFinal(home: number, away: number, details?: string) {
   return { home: extraHome, away: extraAway, homePens, awayPens };
 }
 
-export async function readThscore(
+async function findThscoreGame(
   fixture: ProviderFixture,
   signal: AbortSignal,
   diagnostics?: ProviderDiagnostic[],
-): Promise<ScoreObservation | null> {
+) {
   const league = thscoreLeagues.get(competitionSlug(fixture));
   const home = thaiClub(fixture.homeThai);
   const away = thaiClub(fixture.awayThai);
@@ -688,8 +690,25 @@ export async function readThscore(
     });
     return null;
   }
-  const game = matching[0];
-  const cup = league === thscoreLeagueCupId;
+  return { game: matching[0], observedAt };
+}
+
+export async function findThscoreMatchId(
+  fixture: ProviderFixture,
+  signal: AbortSignal,
+) {
+  return (await findThscoreGame(fixture, signal))?.game.matchId;
+}
+
+export async function readThscore(
+  fixture: ProviderFixture,
+  signal: AbortSignal,
+  diagnostics?: ProviderDiagnostic[],
+): Promise<ScoreObservation | null> {
+  const matched = await findThscoreGame(fixture, signal, diagnostics);
+  if (!matched) return null;
+  const { game, observedAt } = matched;
+  const cup = game.league === thscoreLeagueCupId;
   const phase =
     cup && game.status === "4" ? "extra-time" : thscorePhases.get(game.status);
   if (!phase || game.homeScore === undefined || game.awayScore === undefined) {

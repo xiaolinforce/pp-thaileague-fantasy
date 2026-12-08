@@ -94,6 +94,7 @@ export function FixturesBrowser({
   );
   const scores = useLiveScores(scoreFixtures, "/fixtures", enabled);
   const flashscoreEnabled = enabled.includes("flashscore");
+  const thscoreEnabled = enabled.includes("thscore");
   const fixturesByDate = weekFixtures.reduce<Map<string, typeof weekFixtures>>(
     (groups, fixture) => {
       const label = formatMatchDate(fixture.kickoffAt, language);
@@ -197,6 +198,9 @@ export function FixturesBrowser({
                   );
                 }
                 if (score && score.phase !== "finished") {
+                  const providerFixture = scoreFixtures.find(
+                    ({ id }) => id === fixture.id,
+                  );
                   return (
                     <LiveMatchDialog
                       key={fixture.id}
@@ -206,9 +210,10 @@ export function FixturesBrowser({
                       away={localize(fixture.away.name, language)}
                       score={score}
                       flashscoreFixture={
-                        flashscoreEnabled
-                          ? scoreFixtures.find(({ id }) => id === fixture.id)
-                          : undefined
+                        flashscoreEnabled ? providerFixture : undefined
+                      }
+                      thscoreFixture={
+                        thscoreEnabled ? providerFixture : undefined
                       }
                     >
                       {rowContent}

@@ -35,7 +35,11 @@ paused match clock or an unchanged score can span several checks.
   League Cup match in second-half stoppage time. At full time read the match
   explanation separately from the headline for extra-time and shootout goals.
   Unsupported explanations, unknown phases and ambiguous matches are discarded.
-  Thscore supplies scores only.
+  The open match dialog can also read Thscore's public incident snapshot at
+  `https://th.thscore.today/gf/data/detailIn_th.js`. It parses only the event
+  literals for the exact provider match ID discovered from the score snapshot.
+  Thscore player `242259` can arrive as `ยุทธกรบูรพา`. Use `ยศกร บูรพา` when
+  both the ID and that spelling agree, verified by the [Chonburi FC player profile](https://chonburifootballclub.com/player/%E0%B8%A2%E0%B8%A8%E0%B8%81%E0%B8%A3-%E0%B8%9A%E0%B8%B9%E0%B8%A3%E0%B8%9E%E0%B8%B2/).
   Review [Thscore's terms](https://www.thscore99.com/policy) before commercial use.
 
 Admins manage the six sources in the order listed here at
@@ -50,10 +54,15 @@ Verify the current format and coverage with licensed access before rollout.
 2. [Flashscore Mobile](https://www.flashscore.com/terms-of-use/) supplies T1 and
    T2 live scores and can supplement reported goals and cards for T1, T2 and
    League Cup matches while the dialog is open. Check both teams and the exact
-   kickoff in Europe/Prague time. When both incident reports are available,
-   choose the better-covered source for each type.
+   kickoff in Europe/Prague time.
 3. [FotMob](https://www.fotmob.com/leagues/8984/overview/thai-league) embeds T1 scores in the league page.
 4. [SoccerVista](https://www.soccervista.com/terms/) links T1 matches through structured event data. The match header and kickoff must agree.
+
+Match events use a separate fixed priority among enabled sources: SportScore,
+then Flashscore Mobile, then Thscore. For goals, yellow cards and red cards,
+choose the first source with a reported name for that kind. If no source names
+a player, choose the first that reports the incident kind. Use a single report
+per kind to avoid duplicate events with different names or minute formats.
 
 The sources can disagree during a goal review. Track match progress and
 the source of corrections, and render shootout goals separately. If usable

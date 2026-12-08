@@ -13,8 +13,9 @@ import { cn } from "@/lib/utils";
 const LiveScoresContext = createContext<{
   language: AppLanguage;
   scores: ReadonlyMap<string, LiveScore>;
-  flashscoreFixtures: readonly ProviderFixture[];
-}>({ language: "th", scores: new Map(), flashscoreFixtures: [] });
+  fixtures: readonly ProviderFixture[];
+  enabled: readonly LiveProvider[];
+}>({ language: "th", scores: new Map(), fixtures: [], enabled: [] });
 
 /**
  * Polls the same live-score sources as the fixture calendars for one home
@@ -33,13 +34,7 @@ export function HomeLiveScores({
 }) {
   const scores = useLiveScores(fixtures, "/", enabled);
   return (
-    <LiveScoresContext
-      value={{
-        language,
-        scores,
-        flashscoreFixtures: enabled.includes("flashscore") ? fixtures : [],
-      }}
-    >
+    <LiveScoresContext value={{ language, scores, fixtures, enabled }}>
       {children}
     </LiveScoresContext>
   );
@@ -96,12 +91,12 @@ export function HomeLiveMatchRow({
   storedScore?: { phase: "live"; home: number; away: number };
   children: ReactNode;
 }) {
-  const { language, scores, flashscoreFixtures } =
-    useContext(LiveScoresContext);
+  const { language, scores, fixtures, enabled } = useContext(LiveScoresContext);
   const score = scores.get(fixtureId) ?? storedScore;
   if (!score || score.phase === "finished") {
     return <div className={className}>{children}</div>;
   }
+  const fixture = fixtures.find(({ id }) => id === fixtureId);
   return (
     <LiveMatchDialog
       className={className}
@@ -109,7 +104,8 @@ export function HomeLiveMatchRow({
       home={home}
       away={away}
       score={score}
-      flashscoreFixture={flashscoreFixtures.find(({ id }) => id === fixtureId)}
+      flashscoreFixture={enabled.includes("flashscore") ? fixture : undefined}
+      thscoreFixture={enabled.includes("thscore") ? fixture : undefined}
     >
       {children}
     </LiveMatchDialog>

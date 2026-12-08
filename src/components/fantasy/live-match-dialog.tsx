@@ -11,13 +11,17 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import type { AppLanguage, LocalizedText } from "@/lib/competition-types";
+import { selectLiveMatchEvents } from "@/lib/live-scores/event-priority";
 import {
   fixtureKey,
   type LiveMatchEvent,
   type LiveScore,
 } from "@/lib/live-scores/model";
 import { POLL_INTERVAL_MS } from "@/lib/live-scores/poll";
-import type { ProviderFixture } from "@/lib/live-scores/providers";
+import {
+  findThscoreMatchId,
+  type ProviderFixture,
+} from "@/lib/live-scores/providers";
 import { cn } from "@/lib/utils";
 
 const eventLabels = {
@@ -44,25 +48,48 @@ type DialogScore = Pick<
 >;
 
 type EventResult = {
-  fixtureKey: string;
-  events: readonly LiveMatchEvent[] | null;
+  flashscoreKey: string | undefined;
+  thscoreKey: string | undefined;
+  flashscore?: readonly LiveMatchEvent[];
+  thscore?: readonly LiveMatchEvent[];
 };
 
-function useFlashscoreEvents(
-  fixture: ProviderFixture | undefined,
+function useSupplementalEvents(
+  flashscoreFixture: ProviderFixture | undefined,
+  thscoreFixture: ProviderFixture | undefined,
   open: boolean,
 ) {
-  const key = fixture ? fixtureKey(fixture) : undefined;
+  const flashscoreKey = flashscoreFixture
+    ? fixtureKey(flashscoreFixture)
+    : undefined;
+  const thscoreKey = thscoreFixture ? fixtureKey(thscoreFixture) : undefined;
   const [result, setResult] = useState<EventResult>();
-  const readEvents = useEffectEvent(async (signal: AbortSignal) => {
-    if (!fixture) return null;
+  const readFlashscore = useEffectEvent(async (signal: AbortSignal) => {
+    if (!flashscoreFixture) return null;
     const { readFlashscoreEvents } =
       await import("@/lib/live-scores/extra-scores");
-    return signal.aborted ? null : readFlashscoreEvents(fixture, signal);
+    return signal.aborted
+      ? null
+      : readFlashscoreEvents(flashscoreFixture, signal);
   });
+  const readThscore = useEffectEvent(
+    async (signal: AbortSignal, knownId: string | undefined) => {
+      if (!thscoreFixture) return;
+      const matchId =
+        knownId ?? (await findThscoreMatchId(thscoreFixture, signal));
+      if (!matchId || signal.aborted) return;
+      const { readThscoreEvents } =
+        await import("@/lib/live-scores/thscore-events");
+      const events = signal.aborted
+        ? null
+        : await readThscoreEvents(matchId, signal);
+      return { matchId, events };
+    },
+  );
 
   useEffect(() => {
-    if (!key || !open) return;
+    if (!open || (!flashscoreKey && !thscoreKey)) return;
+    let thscoreMatchId: string | undefined;
     let active: AbortController | undefined;
     let nextPoll: ReturnType<typeof setTimeout> | undefined;
 
@@ -70,16 +97,27 @@ function useFlashscoreEvents(
       if (document.hidden) return;
       const controller = new AbortController();
       active = controller;
-      let events: EventResult["events"] = null;
-      try {
-        events = await readEvents(
-          AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]),
-        );
-      } catch {
-        // A failed lookup can be retried on the next poll.
-      }
+      const signal = AbortSignal.any([
+        controller.signal,
+        AbortSignal.timeout(8000),
+      ]);
+      const [flashscore, thscore] = await Promise.allSettled([
+        readFlashscore(signal),
+        readThscore(signal, thscoreMatchId),
+      ]);
       if (controller.signal.aborted) return;
-      setResult({ fixtureKey: key, events });
+      const thscoreReport =
+        thscore.status === "fulfilled" ? thscore.value : undefined;
+      thscoreMatchId ??= thscoreReport?.matchId;
+      setResult({
+        flashscoreKey,
+        thscoreKey,
+        flashscore:
+          flashscore.status === "fulfilled"
+            ? (flashscore.value ?? undefined)
+            : undefined,
+        thscore: thscoreReport?.events ?? undefined,
+      });
       nextPoll = setTimeout(poll, POLL_INTERVAL_MS);
     };
 
@@ -98,48 +136,12 @@ function useFlashscoreEvents(
       document.removeEventListener("visibilitychange", handleVisibility);
       stop();
     };
-  }, [key, open]);
+  }, [flashscoreKey, thscoreKey, open]);
 
-  return result?.fixtureKey === key ? result : undefined;
-}
-
-function eventMinute(event: LiveMatchEvent) {
-  if (!event.minute) return Infinity;
-  const [minute, stoppage = "0"] = event.minute.split("+");
-  return Number(minute) * 100 + Number(stoppage);
-}
-
-function chooseEvents(
-  score: DialogScore,
-  supplemental: readonly LiveMatchEvent[],
-) {
-  const primary =
-    score.eventsSource === "sportscore" ? (score.events ?? []) : [];
-  const events: LiveMatchEvent[] = [];
-
-  // Keep a single report per kind so differences in player or minute spelling
-  // cannot duplicate an incident from the two sources.
-  for (const kind of Object.keys(eventLabels)) {
-    const sportscore = primary.filter((event) => event.kind === kind);
-    const flashscore = supplemental.filter(
-      (event) => event.kind === kind && event.player.trim(),
-    );
-    if (
-      kind === "goal" &&
-      (flashscore.filter((event) => event.team === "home").length >
-        score.home ||
-        flashscore.filter((event) => event.team === "away").length > score.away)
-    ) {
-      flashscore.length = 0;
-    }
-    const namedPrimary = sportscore.filter((event) =>
-      event.player.trim(),
-    ).length;
-    const useFlashscore = flashscore.length > namedPrimary;
-    events.push(...(useFlashscore ? flashscore : sportscore));
-  }
-
-  return events.sort((a, b) => eventMinute(a) - eventMinute(b));
+  return result?.flashscoreKey === flashscoreKey &&
+    result?.thscoreKey === thscoreKey
+    ? result
+    : undefined;
 }
 
 export function LiveMatchDialog({
@@ -150,6 +152,7 @@ export function LiveMatchDialog({
   language,
   score,
   flashscoreFixture,
+  thscoreFixture,
 }: {
   children: ReactNode;
   className: string;
@@ -158,6 +161,7 @@ export function LiveMatchDialog({
   language: AppLanguage;
   score: DialogScore;
   flashscoreFixture?: ProviderFixture;
+  thscoreFixture?: ProviderFixture;
 }) {
   const text = (th: string, en: string) => (language === "th" ? th : en);
   const title =
@@ -166,8 +170,15 @@ export function LiveMatchDialog({
       : text("เหตุการณ์สด", "Live match events");
   const scoreline = `${home} ${score.home}–${score.away} ${away}`;
   const [open, setOpen] = useState(false);
-  const fallback = useFlashscoreEvents(flashscoreFixture, open);
-  const events = chooseEvents(score, fallback?.events ?? []);
+  const fallback = useSupplementalEvents(
+    flashscoreFixture,
+    thscoreFixture,
+    open,
+  );
+  const events = selectLiveMatchEvents(score, {
+    flashscore: fallback?.flashscore,
+    thscore: fallback?.thscore,
+  });
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -270,7 +281,8 @@ export function LiveMatchDialog({
                 </li>
               ))}
             </ol>
-          ) : flashscoreFixture && fallback === undefined ? (
+          ) : (flashscoreFixture || thscoreFixture) &&
+            fallback === undefined ? (
             <p className="fixture-match-empty">
               {text("กำลังโหลดเหตุการณ์…", "Loading match events…")}
             </p>

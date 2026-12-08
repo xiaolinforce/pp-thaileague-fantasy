@@ -466,10 +466,12 @@ function MatchRow({
   match,
   liveScore,
   flashscoreFixture,
+  thscoreFixture,
 }: {
   match: ThaiFootballMatch;
   liveScore?: LiveScore;
   flashscoreFixture?: ProviderFixture;
+  thscoreFixture?: ProviderFixture;
 }) {
   const { language } = useLanguage();
   const home = pickText(match.home.name, match.home.nameEn, language);
@@ -561,6 +563,7 @@ function MatchRow({
       away={away}
       score={displayScore}
       flashscoreFixture={flashscoreFixture}
+      thscoreFixture={thscoreFixture}
     >
       {content}
     </LiveMatchDialog>
@@ -618,9 +621,12 @@ function MonthMatches({
     [visibleMatches, pending],
   );
   const scores = useLiveScores(scoreFixtures, "/thai-football", enabled);
-  const flashscoreFixtures = enabled.includes("flashscore")
-    ? new Map(scoreFixtures.map((fixture) => [fixture.id, fixture]))
-    : null;
+  const flashscoreEnabled = enabled.includes("flashscore");
+  const thscoreEnabled = enabled.includes("thscore");
+  const eventFixtures =
+    flashscoreEnabled || thscoreEnabled
+      ? new Map(scoreFixtures.map((fixture) => [fixture.id, fixture]))
+      : null;
   const matchesByDate = new Map<string, ThaiFootballMatch[]>();
   for (const match of visibleMatches) {
     const day = matchesByDate.get(match.matchDate);
@@ -686,7 +692,12 @@ function MonthMatches({
                   key={match.id}
                   match={match}
                   liveScore={scores.get(match.id)}
-                  flashscoreFixture={flashscoreFixtures?.get(match.id)}
+                  flashscoreFixture={
+                    flashscoreEnabled ? eventFixtures?.get(match.id) : undefined
+                  }
+                  thscoreFixture={
+                    thscoreEnabled ? eventFixtures?.get(match.id) : undefined
+                  }
                 />
               ))}
             </div>
