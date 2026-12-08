@@ -539,6 +539,37 @@ function thaiFootballState(
       tone: "muted",
     };
   }
+  if (
+    match.status === "finished" &&
+    match.homeScore !== null &&
+    match.awayScore !== null
+  ) {
+    const score = `${match.homeScore}–${match.awayScore}`;
+    const penalties =
+      match.homePenalties !== null && match.awayPenalties !== null
+        ? pick(
+            language,
+            ` จุดโทษ ${match.homePenalties}–${match.awayPenalties}`,
+            `, penalties ${match.homePenalties}–${match.awayPenalties}`,
+          )
+        : "";
+    return {
+      label: score,
+      accessibleLabel: pick(
+        language,
+        `ผลการแข่งขัน ${score}${penalties}`,
+        `Result ${score}${penalties}`,
+      ),
+      tone: "score",
+    };
+  }
+  if (match.status === "finished") {
+    return {
+      label: pick(language, "จบ", "FT"),
+      accessibleLabel: pick(language, "จบการแข่งขัน", "Full time"),
+      tone: "muted",
+    };
+  }
   if (match.kickoffAt) {
     const time = thaiKickoff.format(new Date(match.kickoffAt));
     return {
@@ -573,7 +604,7 @@ function ThaiFootballPreview({
 }: {
   language: Language;
   liveProviders: LiveProvider[];
-  /** `undefined` when the read failed; `null` when no match day is ahead. */
+  /** `undefined` when the read failed; `null` when no match day is today or ahead. */
   data: ThaiFootballMatchDay | null | undefined;
 }) {
   const groups = new Map<string, ThaiFootballMatch[]>();

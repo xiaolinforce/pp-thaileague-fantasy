@@ -225,9 +225,10 @@ A navy hero shows every visitor, signed in or not, the same invitation to build
 a Fantasy team, a short description, and a single Start playing action; the
 Start playing route sends a manager who already has a team to `/team`.
 Below it, every fixture in the current Thai League Gameweek (grouped by day)
-shares a row with the top six of the featured table on Desktop. The next Thai
-football match day follows at full width: the first Bangkok date from today
-that still has a scheduled or live match, showing its first five kickoffs at
+shares a row with the top six of the featured table on Desktop. The Thai
+football match day follows at full width: today's Bangkok date while it has a
+match, finished results included, otherwise the first later date that still
+has a scheduled or live match. It shows the day's first five kickoffs at
 most, grouped by competition, with the full
 date and its Buddhist (Thai) or Common Era (English) year. Thai copy calls a
 Gameweek เกมวีค. Day and competition headings are orange. Match rows reuse the

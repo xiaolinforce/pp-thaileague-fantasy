@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, eq, gte, inArray, lt, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, lt, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import {
   clubs,
@@ -102,8 +102,9 @@ export async function getThaiFootballMatches(
 const upcomingStatuses = ["scheduled", "time_tbc", "live"] as const;
 
 /**
- * The first Bangkok date, from today on, that still has a scheduled or live
- * match, with that day's scheduled, live and postponed matches.
+ * Today's Bangkok date while it has a match, even once every match has
+ * finished; otherwise the first later date that still has a scheduled or live
+ * match. Returns that day's scheduled, live, finished and postponed matches.
  */
 export async function getNextThaiFootballMatchDay(
   now = new Date(),
@@ -120,7 +121,13 @@ export async function getNextThaiFootballMatchDay(
     .where(
       and(
         gte(thaiFootballMatches.matchDate, today),
-        inArray(thaiFootballMatches.status, [...upcomingStatuses]),
+        or(
+          inArray(thaiFootballMatches.status, [...upcomingStatuses]),
+          and(
+            eq(thaiFootballMatches.matchDate, today),
+            eq(thaiFootballMatches.status, "finished"),
+          ),
+        ),
       ),
     )
     .orderBy(asc(thaiFootballMatches.matchDate))
@@ -130,7 +137,11 @@ export async function getNextThaiFootballMatchDay(
   const matches = await readThaiFootballMatches(
     and(
       eq(thaiFootballMatches.matchDate, next.matchDate),
-      inArray(thaiFootballMatches.status, [...upcomingStatuses, "postponed"]),
+      inArray(thaiFootballMatches.status, [
+        ...upcomingStatuses,
+        "finished",
+        "postponed",
+      ]),
     )!,
   );
   return { date: next.matchDate, matches };

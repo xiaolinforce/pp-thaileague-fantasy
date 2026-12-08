@@ -78,7 +78,7 @@ async function getHomeStandings(): Promise<HomeStandings> {
   };
 }
 
-/** The next match day's earliest kickoffs, capped for the preview. */
+/** Today's or the next match day's earliest kickoffs, capped for the preview. */
 async function getHomeThaiFootball(
   now: Date,
 ): Promise<ThaiFootballMatchDay | null> {
