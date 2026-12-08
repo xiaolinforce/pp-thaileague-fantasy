@@ -22,9 +22,12 @@ paused match clock or an unchanged score can span several checks.
   report will expire by the next 30-second check. With the default pair,
   SportScore has eight seconds within a twelve-second poll budget. Read the
   snapshot as text only. Match the file's league index to competition 700
-  (Thai League 1) or 1048 (Thai League 2), both Thai club names and exact UTC
-  kickoff. The file timestamp uses UTC+8. Estimate running minutes from the
-  period start in UTC. Unknown phases and ambiguous matches are discarded.
+  (Thai League 1), 1048 (Thai League 2) or 1119 (Thai League Cup), both Thai
+  club names and exact UTC kickoff. The file timestamp uses UTC+8. Estimate
+  running minutes from the period start in UTC. For the League Cup, Thscore
+  supplies first-half, half-time and second-half scores. Full time requires a
+  source that distinguishes match goals from shootout goals. Unknown phases
+  and ambiguous matches are discarded.
   Review [Thscore's terms](https://www.thscore99.com/policy) before commercial use.
 
 Admins manage the six sources in the order listed here at

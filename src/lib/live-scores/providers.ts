@@ -469,10 +469,13 @@ export async function readSportScore(
 
 // The feed is JavaScript. Parse only the expected literal fields as text.
 // B indices change with each snapshot, whereas the competition IDs are stable.
+const thscoreLeagueCupId = "1119";
 const thscoreLeagues = new Map([
   ["thai-league-1", "700"],
   ["thai-league-2", "1048"],
+  ["thai-league-cup", thscoreLeagueCupId],
 ]);
+const thscoreLeagueIds = new Set(thscoreLeagues.values());
 
 const thscorePhases = new Map<string, LivePhase>([
   ["1", "live"],
@@ -488,6 +491,8 @@ const thaiAliases = new Map([
   ["พัทยาดิสคอฟเวอรี่ยูไนเต็ด", "พัทยายูไนเต็ด"],
   ["หนองบัวลําภู", "หนองบัวพิชญ"],
   ["นครราชสีมามาสด้า", "นครราชสีมา"],
+  ["ทับหลวงยูไนเต็ด", "ทัพหลวงยูไนเต็ด"],
+  ["พิจิตรยูไนเต็ด2021", "พิจิตรยูไนเต็ด2025"],
 ]);
 
 function thaiClub(name: string | null | undefined) {
@@ -508,8 +513,9 @@ function parseThscore(text: string) {
   const observedAt = Date.parse(created[1] + "T" + created[2] + "+08:00");
   if (!Number.isFinite(observedAt)) return null;
   const leagues = new Map<string, string>();
-  for (const [, index, id] of text.matchAll(/^B\[(\d+)\]=\[(700|1048),/gm))
-    leagues.set(index, id);
+  for (const [, index, id] of text.matchAll(/^B\[(\d+)\]=\[(\d+),/gm)) {
+    if (thscoreLeagueIds.has(id)) leagues.set(index, id);
+  }
   const games = [];
   const pattern =
     /^A\[\d+\]=\[\d+,(\d+),\d+,\d+,'([^'\r\n]+)','([^'\r\n]+)','([\d-]+ [\d:]+)','([\d: -]*)',(-?\d+),(\d+),(\d+),/gm;
@@ -580,6 +586,11 @@ export async function readThscore(
   const phase = thscorePhases.get(game.status);
   if (!phase || game.homeScore === undefined || game.awayScore === undefined) {
     diagnostics?.push({ stage: "match", reason: "no-playing-phase" });
+    return null;
+  }
+  // A cup final needs a verified distinction between match and shootout goals.
+  if (league === thscoreLeagueCupId && phase === "finished") {
+    diagnostics?.push({ stage: "match", reason: "invalid-score" });
     return null;
   }
   const elapsed = Math.floor((observedAt - game.period) / 60000);

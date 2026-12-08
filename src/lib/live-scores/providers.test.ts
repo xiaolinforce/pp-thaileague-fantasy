@@ -38,11 +38,13 @@ const thaiFixture = {
 const league = "B[7]=[1048,'THA L2','Thai League 2'];";
 const game =
   "A[1]=[123,7,12,34,'เมืองทอง ยูไนเต็ด','ขอนแก่น ยูไนเต็ด','2020-12-05 11:30:00','2020-12-05 12:30:00',3,2,1,0,0];";
-const snapshot = (rows: string) =>
+const snapshot = (rows: string, competition = league) =>
   new Response(
-    ['var lastCreateTime_bfIndex="2020-12-05 20:35:00";', rows, league].join(
-      "\r\n",
-    ),
+    [
+      'var lastCreateTime_bfIndex="2020-12-05 20:35:00";',
+      rows,
+      competition,
+    ].join("\r\n"),
   );
 
 test("discovers a T2 fixture using both club identities, then polls its exact match ID", async (t) => {
@@ -258,6 +260,44 @@ test("rejects ambiguous, mismatched, malformed and pre-kickoff fallback rows", a
   }
   rows = game.replace(",3,2,1,", ",-1,2,1,");
   assert.equal((await read())?.phase, "finished");
+});
+
+test("reads League Cup live scores with matching club aliases and leaves cup finals to other sources", async (t) => {
+  const cupFixture = {
+    ...fixture,
+    kickoffAt: "2020-12-05T12:30:00Z",
+    competition: "League Cup",
+    organizerTournamentId: "231",
+    homeThai: "ทัพหลวง ยูไนเต็ด",
+    awayThai: "ทรู แบงค็อก ยูไนเต็ด",
+  };
+  const cupLeague = "B[50]=[1119,'THA LC','Thailand League Cup'];";
+  const cupGame =
+    "A[1]=[123,50,12,34,'ทับหลวง ยูไนเต็ด','ทรู แบงค็อก ยูไนเต็ด','2020-12-05 12:30:00','2020-12-05 12:34:00',1,0,0,,,0,0];";
+  let rows = cupGame;
+  t.mock.method(globalThis, "fetch", () => snapshot(rows, cupLeague));
+  const read = (match = cupFixture) =>
+    readThscore(match, new AbortController().signal);
+  assert.deepEqual(await read(), {
+    source: "thscore",
+    phase: "live",
+    home: 0,
+    away: 0,
+    minute: 2,
+    observedAt: Date.parse("2020-12-05T12:35:00Z"),
+  });
+  assert.equal(
+    await read({ ...cupFixture, organizerTournamentId: "226" }),
+    null,
+  );
+  assert.equal(
+    await read({ ...cupFixture, kickoffAt: "2020-12-05T12:31:00Z" }),
+    null,
+  );
+  rows = cupGame.replace(",1,0,0,", ",0,0,0,");
+  assert.equal(await read(), null);
+  rows = cupGame.replace(",1,0,0,", ",-1,4,3,");
+  assert.equal(await read(), null);
 });
 
 test("reports safe request failures to every reader of a shared request", async (t) => {
