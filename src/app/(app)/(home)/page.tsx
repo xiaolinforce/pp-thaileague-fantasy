@@ -319,8 +319,8 @@ function MatchRow({
       <LiveMatchState
         fixtureId={id}
         as="span"
-        className={cn("fixture-row-mobile-state", stateTone)}
-        liveClassName={styles.stateScore}
+        className="fixture-row-mobile-state"
+        toneClassName={stateTone}
         accessibleLabel={state.accessibleLabel}
       >
         {state.content ?? state.label}
@@ -332,8 +332,8 @@ function MatchRow({
       <LiveMatchState
         fixtureId={id}
         as="b"
-        className={cn("fixture-match-state", stateTone)}
-        liveClassName={styles.stateScore}
+        className="fixture-match-state"
+        toneClassName={stateTone}
         accessibleLabel={state.accessibleLabel}
       >
         {state.content ?? state.label}
@@ -522,7 +522,6 @@ function thaiFootballState(
             language={language}
           />
         ),
-        tone: "score",
       };
     }
     return {

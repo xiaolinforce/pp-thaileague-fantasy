@@ -37,19 +37,23 @@ export function HomeLiveScores({
   );
 }
 
-/** A match-state cell that swaps the server label for a live score. */
+/**
+ * A match-state cell that swaps the server label for a live score. Like the
+ * fixture calendars, a live score has no pill: `toneClassName` styles only
+ * the server label.
+ */
 export function LiveMatchState({
   fixtureId,
   as: Tag,
   className,
-  liveClassName,
+  toneClassName,
   accessibleLabel,
   children,
 }: {
   fixtureId: string;
   as: "span" | "b";
   className: string;
-  liveClassName: string;
+  toneClassName?: string;
   accessibleLabel?: string;
   children: ReactNode;
 }) {
@@ -57,13 +61,13 @@ export function LiveMatchState({
   const score = scores.get(fixtureId);
   if (score) {
     return (
-      <Tag className={cn(className, liveClassName)}>
+      <Tag className={className}>
         <LiveScoreDisplay score={score} language={language} />
       </Tag>
     );
   }
   return (
-    <Tag className={className} aria-label={accessibleLabel}>
+    <Tag className={cn(className, toneClassName)} aria-label={accessibleLabel}>
       {children}
     </Tag>
   );

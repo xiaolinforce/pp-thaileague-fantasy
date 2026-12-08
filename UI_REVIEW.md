@@ -773,7 +773,8 @@ Do not promote a route to Reviewed or Reference without stating the exclusions.
   the calendars' live scores. Each card runs the shared `useLiveScores` poll
   with the admin-enabled sources, swaps a row's time for the phase badge and
   score. A later change removed the source credit from the home cards; it stays
-  on the calendars.
+  on the calendars. A later change also dropped the soft orange pill behind a
+  live score so it matches the calendars; finished scores keep the pill.
   A stored Thai football "live" score uses the same display. Home remains In
   progress.
 - **Evidence:** type check and lint. Local Chrome at 400px and 1440px with
