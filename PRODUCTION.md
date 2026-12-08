@@ -39,8 +39,11 @@ while the old one still forwards. Keep DNS verification and both API hosts.
 Connect the public `pp-thaileague-media-production` Vercel Blob store in
 Singapore (`sin1`) to the application's Production environment with OIDC.
 Vercel supplies `BLOB_STORE_ID` and the runtime OIDC token to new deployments.
-Use separate stores for nonproduction news uploads. Public news pages load
-saved image URLs directly.
+Use separate stores for nonproduction news uploads. The build reads the same
+`BLOB_STORE_ID` to let the Next.js image optimizer serve that store's
+`images/news/` uploads; no extra variable is needed. A deployment built without
+it loads uploads at their original size. Public news pages load other saved
+image URLs directly.
 
 The Home player portraits are curated release assets in this public store
 under `images/home-players-2026-27-v1/`. Development, Preview, and Production
