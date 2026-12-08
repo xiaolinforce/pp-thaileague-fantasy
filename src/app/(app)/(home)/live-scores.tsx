@@ -36,7 +36,7 @@ export function HomeLiveScores({
   return (
     <LiveScoresContext value={{ language, scores }}>
       {children}
-      <LiveScoreSource language={language} scores={scores} />
+      <LiveScoreSource language={language} scores={scores} showLabel={false} />
     </LiveScoresContext>
   );
 }

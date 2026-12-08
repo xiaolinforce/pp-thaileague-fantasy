@@ -14,7 +14,8 @@ paused match clock or an unchanged score can span several checks.
   endpoint supplies the score, phase, minute when available and update time.
   The provider documents a 60-second edge cache and requires visible,
   crawlable [attribution](https://sportscore.com/developers/terms/) on each
-  calendar and home preview that shows its scores.
+  calendar and home preview that shows its scores. Home cards name the sources
+  as links without the calendars' "Live scores from" label.
 - [Thscore](https://th.thscore.today/gf/data/bf_th_nt.js) supplies a shared
   fallback when SportScore fails, lacks an acceptable update, or its live
   report will expire by the next 30-second check. With the default pair,

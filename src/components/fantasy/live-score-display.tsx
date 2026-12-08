@@ -74,9 +74,12 @@ export function LiveScoreDisplay({
 export function LiveScoreSource({
   language,
   scores,
+  showLabel = true,
 }: {
   language: AppLanguage;
   scores: ReadonlyMap<string, LiveScore>;
+  /** Home cards credit the sources by name alone. */
+  showLabel?: boolean;
 }) {
   const sources = new Set(
     Array.from(scores.values())
@@ -87,7 +90,8 @@ export function LiveScoreSource({
 
   return (
     <p className="fixture-score-source">
-      {language === "th" ? "ข้อมูลสกอร์สดจาก " : "Live scores from "}
+      {showLabel &&
+        (language === "th" ? "ข้อมูลสกอร์สดจาก " : "Live scores from ")}
       {liveProviders
         .filter((key) => sources.has(key))
         .map((key, index) => (

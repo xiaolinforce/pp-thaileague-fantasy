@@ -233,7 +233,7 @@ Gameweek เกมวีค. Day and competition headings are orange. Match rows
 calendars' `fixture-row` layout, so Mobile shows the time or score on the left
 beside two stacked team rows. Both match previews poll the calendars' live-score
 sources while a match is in progress and show the same phase badge and score,
-with the source credit below the card. The standings preview matches the full table's
+with the source names (without a "Live scores from" label) below the card. The standings preview matches the full table's
 type sizes: 14px rows, 12px headings and 16px points. The three latest
 articles follow as a compact thumbnail list on Mobile and a three-card row from
 Tablet. Each preview links to its full page with a "View all" link at the end
