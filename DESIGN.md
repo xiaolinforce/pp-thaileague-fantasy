@@ -224,7 +224,8 @@ The public home route at `/` is a summary surface, not a dashboard of equal card
 A navy hero shows every visitor, signed in or not, the same invitation to build
 a Fantasy team, a short description, and a single Start playing action; the
 Start playing route sends a manager who already has a team to `/team`.
-Below it, every fixture in the current Thai League Gameweek (grouped by day)
+Below it, every fixture in the current Thai League Gameweek (grouped by day,
+each day heading with its Buddhist or Common Era year)
 shares a row with the top six of the featured table on Desktop. The Thai
 football match day follows at full width: today's Bangkok date while it has a
 match, finished results included, otherwise the first later date that still

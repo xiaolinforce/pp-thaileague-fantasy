@@ -70,7 +70,8 @@ function formatDay(kickoffAt: string | null, language: Language) {
     weekday: "long",
     day: "numeric",
     month: "long",
-    timeZone: "Asia/Bangkok",
+    year: "numeric",
+    timeZone: BANGKOK_TIME_ZONE,
   }).format(new Date(kickoffAt));
 }
 
