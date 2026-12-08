@@ -210,8 +210,10 @@
   list-style: none;
 }
 
+/* Every row is tall enough for a shootout line under a centred result pill,
+   so rows with and without one match. */
 .page .matchRow {
-  min-height: 60px;
+  min-height: 63px;
 }
 
 .page .fixtureList > li:last-child .matchRow {

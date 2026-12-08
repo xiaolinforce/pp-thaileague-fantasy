@@ -71,8 +71,10 @@
   border-bottom: 1px solid var(--line);
 }
 
+/* Every row is tall enough for a shootout line under a centred result pill,
+   so rows with and without one match. */
 .row > :global(.fixture-row) {
-  min-height: 49px;
+  min-height: 62px;
   border-bottom: 0;
 }
 

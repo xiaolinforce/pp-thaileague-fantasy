@@ -5853,13 +5853,6 @@ button.vacant-squad-slot {
   font-weight: 400;
 }
 
-/* Desktop centres the pill in a single row, so reserve the line under it. */
-@media (width >= 48rem) {
-  .fixture-row:has(.fixture-score-shootout) {
-    padding-block-end: 22px;
-  }
-}
-
 .product-content .fixture-score-source {
   margin-block: 12px 0;
   color: var(--muted);
