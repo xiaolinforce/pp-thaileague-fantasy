@@ -13,6 +13,15 @@ export type LivePhase =
   | "penalties"
   | "finished";
 
+export type LiveMatchEvent = {
+  id: string;
+  kind: "goal" | "yellow-card" | "red-card";
+  team: "home" | "away";
+  minute?: string;
+  player: string;
+  detail?: "own-goal" | "penalty" | "second-yellow";
+};
+
 export type ScoreObservation = {
   source: string;
   phase: LivePhase;
@@ -25,6 +34,8 @@ export type ScoreObservation = {
   observedAt: number;
   corrected?: boolean;
   scoreOnly?: boolean;
+  events?: readonly LiveMatchEvent[];
+  eventsSource?: string;
 };
 
 export type LiveScore = ScoreObservation & {

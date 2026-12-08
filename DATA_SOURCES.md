@@ -11,7 +11,9 @@ paused match clock or an unchanged score can span several checks.
 
 - [SportScore](https://sportscore.com/developers/) publishes a credential-free
   JSON API. Its team fixture lists identify individual meetings. Its match
-  endpoint supplies the score, phase, minute when available and update time.
+  endpoint supplies the score, phase, minute when available, update time and
+  reported goals and cards. The match dialog lists the reported events and
+  preserves a missing player name as unknown.
   The provider documents a 60-second edge cache and requires visible,
   crawlable [attribution](https://sportscore.com/developers/terms/) on each
   calendar. The home match previews show the same live scores without a
@@ -29,6 +31,7 @@ paused match clock or an unchanged score can span several checks.
   the match explanation separately from the headline, including verified
   extra-time goals and the separate shootout score. Unsupported explanations,
   unknown phases and ambiguous matches are discarded.
+  Thscore supplies scores only.
   Review [Thscore's terms](https://www.thscore99.com/policy) before commercial use.
 
 Admins manage the six sources in the order listed here at
@@ -40,7 +43,11 @@ optional readers use retrieval time because publication time is unavailable.
 Verify the current format and coverage with licensed access before rollout.
 
 1. [365Scores](https://www.365scores.com/pages/terms) lists T1 games under competition 475.
-2. [Flashscore Mobile](https://www.flashscore.com/terms-of-use/) lists T1 and T2. Check the individual match kickoff in Europe/Prague time.
+2. [Flashscore Mobile](https://www.flashscore.com/terms-of-use/) supplies T1 and
+   T2 live scores and can supplement reported goals and cards for T1, T2 and
+   League Cup matches while the dialog is open. Check both teams and the exact
+   kickoff in Europe/Prague time. When both incident reports are available,
+   choose the better-covered source for each type and credit each contributor.
 3. [FotMob](https://www.fotmob.com/leagues/8984/overview/thai-league) embeds T1 scores in the league page.
 4. [SoccerVista](https://www.soccervista.com/terms/) links T1 matches through structured event data. The match header and kickoff must agree.
 

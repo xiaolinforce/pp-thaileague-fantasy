@@ -41,7 +41,11 @@ import {
 } from "@/lib/thai-football-month";
 import { cn } from "@/lib/utils";
 import styles from "./home.module.css";
-import { HomeLiveScores, LiveMatchState } from "./live-scores";
+import {
+  HomeLiveMatchRow,
+  HomeLiveScores,
+  LiveMatchState,
+} from "./live-scores";
 import { PlayerGallery } from "./player-gallery";
 import { getShuffledPlayerPortraits } from "./player-portraits";
 
@@ -256,6 +260,7 @@ type MatchStateView = {
   /** Visible state; `content` replaces it with a rendered live score. */
   label: string;
   content?: ReactNode;
+  liveScore?: { phase: "live"; home: number; away: number };
   /** Omitted when `content` carries its own written phase and score. */
   accessibleLabel?: string;
   tone?: "score" | "muted";
@@ -315,33 +320,41 @@ function MatchRow({
     state.tone === "muted" && styles.stateMuted,
   );
   return (
-    <li className={cn("fixture-row", styles.matchRow)}>
-      <LiveMatchState
+    <li>
+      <HomeLiveMatchRow
         fixtureId={id}
-        as="span"
-        className="fixture-row-mobile-state"
-        toneClassName={stateTone}
-        accessibleLabel={state.accessibleLabel}
+        className={cn("fixture-row", styles.matchRow)}
+        home={home.name}
+        away={away.name}
+        storedScore={state.liveScore}
       >
-        {state.content ?? state.label}
-      </LiveMatchState>
-      <span className="fixture-club home">
-        <strong>{home.name}</strong>
-      </span>
-      <MatchMarker team={home} language={language} side="home" />
-      <LiveMatchState
-        fixtureId={id}
-        as="b"
-        className="fixture-match-state"
-        toneClassName={stateTone}
-        accessibleLabel={state.accessibleLabel}
-      >
-        {state.content ?? state.label}
-      </LiveMatchState>
-      <MatchMarker team={away} language={language} side="away" />
-      <span className="fixture-club">
-        <strong>{away.name}</strong>
-      </span>
+        <LiveMatchState
+          fixtureId={id}
+          as="span"
+          className="fixture-row-mobile-state"
+          toneClassName={stateTone}
+          accessibleLabel={state.accessibleLabel}
+        >
+          {state.content ?? state.label}
+        </LiveMatchState>
+        <span className="fixture-club home">
+          <strong>{home.name}</strong>
+        </span>
+        <MatchMarker team={home} language={language} side="home" />
+        <LiveMatchState
+          fixtureId={id}
+          as="b"
+          className="fixture-match-state"
+          toneClassName={stateTone}
+          accessibleLabel={state.accessibleLabel}
+        >
+          {state.content ?? state.label}
+        </LiveMatchState>
+        <MatchMarker team={away} language={language} side="away" />
+        <span className="fixture-club">
+          <strong>{away.name}</strong>
+        </span>
+      </HomeLiveMatchRow>
     </li>
   );
 }
@@ -356,6 +369,12 @@ function fixtureState(fixture: Fixture, language: Language): MatchStateView {
   }
   if (fixture.homeScore !== null && fixture.awayScore !== null) {
     const score = `${fixture.homeScore}–${fixture.awayScore}`;
+    if (fixture.status === "live")
+      return storedLiveMatchState(
+        fixture.homeScore,
+        fixture.awayScore,
+        language,
+      );
     return {
       label: score,
       accessibleLabel: pick(
@@ -504,26 +523,9 @@ function thaiFootballState(
   language: Language,
 ): MatchStateView {
   if (match.status === "live") {
-    const score =
-      match.homeScore !== null && match.awayScore !== null
-        ? `${match.homeScore}–${match.awayScore}`
-        : null;
     const live = pick(language, "กำลังแข่ง", "Live");
-    if (score && match.homeScore !== null && match.awayScore !== null) {
-      return {
-        label: score,
-        content: (
-          <LiveScoreDisplay
-            score={{
-              phase: "live",
-              home: match.homeScore,
-              away: match.awayScore,
-            }}
-            language={language}
-          />
-        ),
-      };
-    }
+    if (match.homeScore !== null && match.awayScore !== null)
+      return storedLiveMatchState(match.homeScore, match.awayScore, language);
     return {
       label: pick(language, "สด", "Live"),
       accessibleLabel: live,
@@ -548,6 +550,19 @@ function thaiFootballState(
     label: pick(language, "รอเวลา", "TBC"),
     accessibleLabel: pick(language, "รอเวลาแข่ง", "Time TBC"),
     tone: "muted",
+  };
+}
+
+function storedLiveMatchState(
+  home: number,
+  away: number,
+  language: Language,
+): MatchStateView {
+  const liveScore = { phase: "live", home, away } as const;
+  return {
+    label: `${home}–${away}`,
+    liveScore,
+    content: <LiveScoreDisplay score={liveScore} language={language} />,
   };
 }
 

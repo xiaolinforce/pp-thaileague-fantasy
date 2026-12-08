@@ -110,6 +110,71 @@ test("retains stoppage clocks without guessing how many minutes have passed", as
   }
 });
 
+test("reads named goals and reported cards from SportScore match detail", async (t) => {
+  const goal = {
+    type: "Own goal",
+    time: 30,
+    side: "home",
+    player: " Example Player ",
+    is_goal: true,
+  };
+  t.mock.method(globalThis, "fetch", () =>
+    Response.json({
+      sport: "football",
+      updated: published,
+      matches: [row],
+      match: {
+        ...row,
+        id: "123abc",
+        incidents: [
+          goal,
+          goal,
+          {
+            type: "Yellow card",
+            time: 18,
+            side: "away",
+            player: "",
+            is_card: true,
+          },
+          {
+            type: "Red card",
+            time: 29,
+            side: "home",
+            player: "Second Player",
+            is_card: true,
+          },
+          {
+            type: "Substitution",
+            time: 32,
+            side: "home",
+            player: "Third Player",
+          },
+          { ...goal, type: "Goal", is_goal: false },
+        ],
+      },
+    }),
+  );
+  const report = await readSportScore(
+    { ...fixture },
+    new AbortController().signal,
+  );
+  assert.equal(report?.eventsSource, "sportscore");
+  assert.deepEqual(
+    report?.events?.map(({ kind, detail, team, minute, player }) => [
+      kind,
+      detail,
+      team,
+      minute,
+      player,
+    ]),
+    [
+      ["goal", "own-goal", "home", "30", "Example Player"],
+      ["yellow-card", undefined, "away", "18", ""],
+      ["red-card", undefined, "home", "29", "Second Player"],
+    ],
+  );
+});
+
 test("discovers League Cup fixtures under the home clubs' SportScore slugs", async (t) => {
   const calls: string[] = [];
   const clubs = new Map([

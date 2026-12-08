@@ -1,4 +1,9 @@
-import type { LiveFixture, LivePhase, ScoreObservation } from "./model";
+import type {
+  LiveFixture,
+  LiveMatchEvent,
+  LivePhase,
+  ScoreObservation,
+} from "./model";
 
 export type ProviderFixture = LiveFixture & {
   homeName: string;
@@ -288,6 +293,40 @@ function sportPhase(row: Record<string, unknown>): LivePhase | null {
   }
 }
 
+const sportEventTypes = {
+  goal: { kind: "goal" },
+  "own-goal": { kind: "goal", detail: "own-goal" },
+  "penalty-goal": { kind: "goal", detail: "penalty" },
+  "yellow-card": { kind: "yellow-card" },
+  "red-card": { kind: "red-card" },
+} satisfies Record<string, Pick<LiveMatchEvent, "kind" | "detail">>;
+
+function sportMatchEvents(incidents: readonly Record<string, unknown>[]) {
+  const events = new Map<string, LiveMatchEvent>();
+  for (const incident of incidents.slice(0, 120)) {
+    const type = slug(incident.type);
+    if (!Object.hasOwn(sportEventTypes, type)) continue;
+    const event = sportEventTypes[type as keyof typeof sportEventTypes];
+    if (
+      event.kind === "goal"
+        ? incident.is_goal !== true
+        : incident.is_card !== true
+    )
+      continue;
+    const team = incident.side;
+    if (team !== "home" && team !== "away") continue;
+    const time = count(incident.time);
+    const minute = time !== undefined && time <= 180 ? String(time) : undefined;
+    const player =
+      typeof incident.player === "string"
+        ? incident.player.trim().slice(0, 100)
+        : "";
+    const id = JSON.stringify([type, team, minute, player]);
+    events.set(id, { ...event, id, team, minute, player });
+  }
+  return [...events.values()];
+}
+
 function sportObservation(
   row: Record<string, unknown>,
   updated: unknown,
@@ -312,6 +351,7 @@ function sportObservation(
   const incidents = Array.isArray(row.incidents)
     ? row.incidents.filter(record)
     : [];
+  const events = sportMatchEvents(incidents);
   const firstKick = incidents.findIndex((event) =>
     slug(event.type).startsWith("penalty-shootout-"),
   );
@@ -349,6 +389,7 @@ function sportObservation(
       homePens,
       awayPens,
       observedAt,
+      ...(events.length && { events, eventsSource: "sportscore" }),
     };
   }
   if (
@@ -377,6 +418,7 @@ function sportObservation(
     observedAt,
     minute: count(clock),
     ...(added && { stoppageMinute: clock }),
+    ...(events.length && { events, eventsSource: "sportscore" }),
   };
 }
 

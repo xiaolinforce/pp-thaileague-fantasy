@@ -23,6 +23,7 @@ import {
 import { AppShell } from "@/components/fantasy/app-shell";
 import { FootballTeamMarker } from "@/components/fantasy/football-team-marker";
 import { useLanguage, type Language } from "@/components/fantasy/i18n";
+import { LiveMatchDialog } from "@/components/fantasy/live-match-dialog";
 import {
   LiveScoreDisplay,
   LiveScoreSource,
@@ -45,6 +46,7 @@ import {
 } from "@/components/ui/select";
 import type { ThaiFootballMatch } from "@/data/thai-football";
 import type { LiveScore } from "@/lib/live-scores/model";
+import type { ProviderFixture } from "@/lib/live-scores/providers";
 import { useLiveScores } from "@/lib/live-scores/use-live-scores";
 import {
   adjacentThaiFootballMonth,
@@ -463,9 +465,11 @@ function MatchTeamName({
 function MatchRow({
   match,
   liveScore,
+  flashscoreFixture,
 }: {
   match: ThaiFootballMatch;
   liveScore?: LiveScore;
+  flashscoreFixture?: ProviderFixture;
 }) {
   const { language } = useLanguage();
   const home = pickText(match.home.name, match.home.nameEn, language);
@@ -549,6 +553,17 @@ function MatchRow({
     >
       {content}
     </ResultDialog>
+  ) : displayScore && displayScore.phase !== "finished" ? (
+    <LiveMatchDialog
+      className={styles.row}
+      language={language}
+      home={home}
+      away={away}
+      score={displayScore}
+      flashscoreFixture={flashscoreFixture}
+    >
+      {content}
+    </LiveMatchDialog>
   ) : (
     <article className={styles.row}>{content}</article>
   );
@@ -603,6 +618,9 @@ function MonthMatches({
     [visibleMatches, pending],
   );
   const scores = useLiveScores(scoreFixtures, "/thai-football", enabled);
+  const flashscoreFixtures = enabled.includes("flashscore")
+    ? new Map(scoreFixtures.map((fixture) => [fixture.id, fixture]))
+    : null;
   const matchesByDate = new Map<string, ThaiFootballMatch[]>();
   for (const match of visibleMatches) {
     const day = matchesByDate.get(match.matchDate);
@@ -668,6 +686,7 @@ function MonthMatches({
                   key={match.id}
                   match={match}
                   liveScore={scores.get(match.id)}
+                  flashscoreFixture={flashscoreFixtures?.get(match.id)}
                 />
               ))}
             </div>

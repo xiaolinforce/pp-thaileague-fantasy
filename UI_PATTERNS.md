@@ -120,6 +120,14 @@ orange pill as a published result. Show the shootout tally beneath the score.
 The published result controls access to the result dialog. Center links to the
 sources currently supplying in-progress scores below the fixture list.
 
+On the home previews and both calendars, a row with an in-progress score
+opens a live match dialog. Show the score and reported goals and cards with
+their minute, team and player when supplied. Place each event on a separate
+chronological row, with the home side on the left and the away side on the
+right. Identify the incident sources and show an explicit empty state if there
+are no reported events. Scheduled rows remain static. Published results keep
+their own match-detail dialog.
+
 On entry, open the Gameweek of a fixture marked live. Otherwise, keep the
 Gameweek of the most recent scheduled or finished kickoff on the current
 Bangkok date once that kickoff has passed. When no fixture qualifies, open

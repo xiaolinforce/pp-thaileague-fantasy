@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, type ReactNode } from "react";
+import { LiveMatchDialog } from "@/components/fantasy/live-match-dialog";
 import { LiveScoreDisplay } from "@/components/fantasy/live-score-display";
 import type { AppLanguage } from "@/lib/competition-types";
 import type { LiveScore } from "@/lib/live-scores/model";
@@ -12,7 +13,8 @@ import { cn } from "@/lib/utils";
 const LiveScoresContext = createContext<{
   language: AppLanguage;
   scores: ReadonlyMap<string, LiveScore>;
-}>({ language: "th", scores: new Map() });
+  flashscoreFixtures: readonly ProviderFixture[];
+}>({ language: "th", scores: new Map(), flashscoreFixtures: [] });
 
 /**
  * Polls the same live-score sources as the fixture calendars for one home
@@ -31,7 +33,13 @@ export function HomeLiveScores({
 }) {
   const scores = useLiveScores(fixtures, "/", enabled);
   return (
-    <LiveScoresContext value={{ language, scores }}>
+    <LiveScoresContext
+      value={{
+        language,
+        scores,
+        flashscoreFixtures: enabled.includes("flashscore") ? fixtures : [],
+      }}
+    >
       {children}
     </LiveScoresContext>
   );
@@ -70,5 +78,40 @@ export function LiveMatchState({
     <Tag className={cn(className, toneClassName)} aria-label={accessibleLabel}>
       {children}
     </Tag>
+  );
+}
+
+export function HomeLiveMatchRow({
+  fixtureId,
+  className,
+  home,
+  away,
+  storedScore,
+  children,
+}: {
+  fixtureId: string;
+  className: string;
+  home: string;
+  away: string;
+  storedScore?: { phase: "live"; home: number; away: number };
+  children: ReactNode;
+}) {
+  const { language, scores, flashscoreFixtures } =
+    useContext(LiveScoresContext);
+  const score = scores.get(fixtureId) ?? storedScore;
+  if (!score || score.phase === "finished") {
+    return <div className={className}>{children}</div>;
+  }
+  return (
+    <LiveMatchDialog
+      className={className}
+      language={language}
+      home={home}
+      away={away}
+      score={score}
+      flashscoreFixture={flashscoreFixtures.find(({ id }) => id === fixtureId)}
+    >
+      {children}
+    </LiveMatchDialog>
   );
 }

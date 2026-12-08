@@ -783,6 +783,17 @@ Do not promote a route to Reviewed or Reference without stating the exclusions.
   removed before commit. No real match was live, so provider polling during
   play was not observed.
 
+### 2026-12-08 — Live match events
+
+- **Route and task:** open a live row on `/`, `/fixtures` or `/thai-football`
+  for reported goals and cards, with one chronological row per incident and
+  the two teams aligned to their respective sides.
+- **Evidence:** local Chrome showed today's live League Cup goals and cards
+  on the home preview and Thai football calendar. Calendar checks at 390px in
+  Thai and 1440px in English confirmed alignment, source credits and focus
+  restoration. `/fixtures` used the real Gameweek schedule and intercepted
+  provider responses to exercise goals, cards and empty and unavailable data.
+
 ### 2026-12-08 — Home hero for every visitor
 
 - **Route and task:** `/`; the hero no longer varies by sign-in or Gameweek

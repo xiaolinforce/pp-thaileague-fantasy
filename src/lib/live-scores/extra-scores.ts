@@ -1,4 +1,4 @@
-import type { LivePhase, ScoreObservation } from "./model";
+import type { LiveMatchEvent, LivePhase, ScoreObservation } from "./model";
 import {
   competitionSlug,
   count,
@@ -148,6 +148,16 @@ export async function read365Scores(
 
 const flashOrigin = "https://www.flashscore.mobi";
 const flashIds = new WeakMap<ProviderFixture, string>();
+const flashLeagues = new Map([
+  ["thai-league-1", "THAILAND: Thai League 1"],
+  ["thai-league-2", "THAILAND: Thai League 2"],
+  ["thai-league-cup", "THAILAND: League Cup"],
+]);
+const flashCupAliases = new Map([
+  ["bangkok-united", "true-bangkok-united"],
+  ["phichit-united", "phichit-united-2025"],
+  ["chonburi", "chonburi-fc"],
+]);
 const flashTime = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Europe/Prague",
   day: "2-digit",
@@ -166,6 +176,21 @@ function plainText(html: string) {
     .trim();
 }
 
+function sameFlashClubs(fixture: ProviderFixture, home: string, away: string) {
+  if (competitionSlug(fixture) !== "thai-league-cup")
+    return sameClubs(fixture, home, away);
+  const cupClub = (name: string) => {
+    const key = club(name);
+    return flashCupAliases.get(key) ?? key;
+  };
+  return (
+    !!cupClub(home) &&
+    !!cupClub(away) &&
+    cupClub(home) === cupClub(fixture.homeName) &&
+    cupClub(away) === cupClub(fixture.awayName)
+  );
+}
+
 function findFlashId(
   html: string,
   league: string,
@@ -182,7 +207,7 @@ function findFlashId(
         /<\/span>\s*([^<]+?) - ([^<]+?)\s*<a\s+href="\/match\/([A-Za-z0-9]{8})\/(?:\?[^"]*)?"/i.exec(
           row,
         );
-      if (match && sameClubs(fixture, match[1], match[2]))
+      if (match && sameFlashClubs(fixture, match[1], match[2]))
         matches.push(match[3]);
     }
   }
@@ -194,14 +219,13 @@ function findFlashId(
   return matches[0];
 }
 
-export async function readFlashscore(
+async function readFlashDetail(
   fixture: ProviderFixture,
   signal: AbortSignal,
   diagnostics?: ProviderDiagnostic[],
-): Promise<ScoreObservation | null> {
-  const competition = competitionSlug(fixture);
-  if (competition !== "thai-league-1" && competition !== "thai-league-2")
-    return null;
+) {
+  const league = flashLeagues.get(competitionSlug(fixture));
+  if (!league) return null;
   const kickoff = Date.parse(fixture.kickoffAt ?? "");
   if (!Number.isFinite(kickoff) || kickoff % 60000 !== 0)
     return miss(diagnostics, "match-mismatch");
@@ -209,10 +233,6 @@ export async function readFlashscore(
   if (!id) {
     const list = await readText(new URL(flashOrigin), signal, diagnostics);
     if (list === null) return null;
-    const league =
-      competition === "thai-league-1"
-        ? "THAILAND: Thai League 1"
-        : "THAILAND: Thai League 2";
     const found = findFlashId(list, league, fixture, diagnostics);
     if (!found) return null;
     id = found;
@@ -220,7 +240,7 @@ export async function readFlashscore(
   const url = new URL("/match/" + id + "/", flashOrigin);
   const html = await readText(url, signal, diagnostics);
   if (html === null) return null;
-  const title = /<title>[^<|]+\|\s*([^<]+?) - ([^<]+?)<\/title>/i.exec(html);
+  const title = /<title>([^<|]+)\|\s*([^<]+?) - ([^<]+?)<\/title>/i.exec(html);
   const date =
     /<div class="detail">\s*(\d{2}\.\d{2}\.\d{4} \d{2}:\d{2})\s*<\/div>/i.exec(
       html,
@@ -231,7 +251,7 @@ export async function readFlashscore(
     .replace(",", "");
   if (
     !title ||
-    !sameClubs(fixture, title[1], title[2]) ||
+    !sameFlashClubs(fixture, title[2], title[3]) ||
     !date ||
     date[1] !== expected
   ) {
@@ -239,7 +259,20 @@ export async function readFlashscore(
     return miss(diagnostics, "match-mismatch");
   }
   flashIds.set(fixture, id);
-  const header = plainText(html.slice(0, date.index)).slice(-120);
+  return { id, html, title: title[1], dateIndex: date.index };
+}
+
+export async function readFlashscore(
+  fixture: ProviderFixture,
+  signal: AbortSignal,
+  diagnostics?: ProviderDiagnostic[],
+): Promise<ScoreObservation | null> {
+  const competition = competitionSlug(fixture);
+  if (competition !== "thai-league-1" && competition !== "thai-league-2")
+    return null;
+  const detail = await readFlashDetail(fixture, signal, diagnostics);
+  if (!detail) return null;
+  const header = plainText(detail.html.slice(0, detail.dateIndex)).slice(-120);
   const score =
     /\b(\d{1,2})\s*-\s*(\d{1,2})\s*(?:\([\d,: -]+\)\s*)?([a-z0-9 -]+?)(?:\s*-\s*(\d+(?:\+\d+)?)')?$/i.exec(
       header,
@@ -253,4 +286,75 @@ export async function readFlashscore(
     score[2],
     diagnostics,
   );
+}
+
+const flashEventTypes = new Map<
+  string,
+  Pick<LiveMatchEvent, "kind" | "detail">
+>([
+  ["ball", { kind: "goal" }],
+  ["y-card", { kind: "yellow-card" }],
+  ["r-card", { kind: "red-card" }],
+  ["yr-card", { kind: "red-card", detail: "second-yellow" }],
+]);
+
+function flashPlayerName(value: string) {
+  return value
+    .replace(/&#(x[a-f\d]{1,6}|\d{1,7});/gi, (_, digits: string) => {
+      const point = digits.toLowerCase().startsWith("x")
+        ? Number.parseInt(digits.slice(1), 16)
+        : Number(digits);
+      return point <= 0x10ffff ? String.fromCodePoint(point) : "";
+    })
+    .replace(/&apos;|&#39;/gi, "'")
+    .replace(/&amp;/gi, "&")
+    .replace(/&nbsp;/gi, " ")
+    .trim();
+}
+
+export async function readFlashscoreEvents(
+  fixture: ProviderFixture,
+  signal: AbortSignal,
+): Promise<readonly LiveMatchEvent[] | null> {
+  const match = await readFlashDetail(fixture, signal);
+  if (!match) return null;
+  const teams = /^([A-Z\d]{2,5})\s+\d{1,2}-\d{1,2}\s+([A-Z\d]{2,5})\s*$/.exec(
+    match.title,
+  );
+  const summary =
+    /<div id="detail-tab-content">([\s\S]*?)(?=<h5\b|<\/body>)/i.exec(
+      match.html.slice(match.dateIndex),
+    )?.[1];
+  if (!teams || teams[1] === teams[2] || summary === undefined) return null;
+
+  const events = new Map<string, LiveMatchEvent>();
+  const row =
+    /<div class="incident soccer">\s*<p class="i-field time(?:-wide)?">(\d{1,3}(?:\+\d{1,2})?)'<\/p>\s*<p class="i-field icon ([a-z-]+)">(?:&nbsp;|\s)*<\/p>([^<]*?)\s*\[([A-Z\d]{2,5})\]\s*<\/div>/g;
+  for (const [, minute, icon, name, code] of summary.matchAll(row)) {
+    const type = flashEventTypes.get(icon);
+    if (!type || (code !== teams[1] && code !== teams[2])) continue;
+    const playerDetail = /\s+\((Own goal|Penalty)?\)$/i.exec(name);
+    const player = flashPlayerName(
+      playerDetail ? name.slice(0, playerDetail.index) : name,
+    );
+    if (player.length > 120 || /[<>\p{Cc}]/u.test(player)) continue;
+    const team = code === teams[1] ? "home" : "away";
+    const detail = playerDetail?.[1]?.toLowerCase();
+    const eventDetail =
+      type.kind === "goal" && detail
+        ? detail === "penalty"
+          ? "penalty"
+          : "own-goal"
+        : type.detail;
+    const id = ["flashscore", match.id, icon, team, minute, player].join(":");
+    events.set(id, {
+      id,
+      kind: type.kind,
+      detail: eventDetail,
+      team,
+      minute,
+      player,
+    });
+  }
+  return [...events.values()];
 }

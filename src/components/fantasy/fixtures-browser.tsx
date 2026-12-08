@@ -10,6 +10,7 @@ import {
 } from "@/components/fantasy/fixture-match-dialog";
 import { GameweekSelector } from "@/components/fantasy/gameweek-selector";
 import { useLanguage } from "@/components/fantasy/i18n";
+import { LiveMatchDialog } from "@/components/fantasy/live-match-dialog";
 import {
   LiveScoreDisplay,
   LiveScoreSource,
@@ -92,6 +93,7 @@ export function FixturesBrowser({
     [weekFixtures, data.organizerTournamentId],
   );
   const scores = useLiveScores(scoreFixtures, "/fixtures", enabled);
+  const flashscoreEnabled = enabled.includes("flashscore");
   const fixturesByDate = weekFixtures.reduce<Map<string, typeof weekFixtures>>(
     (groups, fixture) => {
       const label = formatMatchDate(fixture.kickoffAt, language);
@@ -123,7 +125,17 @@ export function FixturesBrowser({
               </div>
               {fixtures.map((fixture) => {
                 const fixtureState = getFixtureState(fixture, language);
-                const score = scores.get(fixture.id);
+                const score =
+                  scores.get(fixture.id) ??
+                  (fixture.status === "live" &&
+                  fixture.homeScore !== null &&
+                  fixture.awayScore !== null
+                    ? {
+                        phase: "live" as const,
+                        home: fixture.homeScore,
+                        away: fixture.awayScore,
+                      }
+                    : undefined);
                 const stateContent = score ? (
                   <LiveScoreDisplay score={score} language={language} />
                 ) : (
@@ -182,6 +194,25 @@ export function FixturesBrowser({
                     >
                       {rowContent}
                     </FixtureMatchDialog>
+                  );
+                }
+                if (score && score.phase !== "finished") {
+                  return (
+                    <LiveMatchDialog
+                      key={fixture.id}
+                      className="fixture-row"
+                      language={language}
+                      home={localize(fixture.home.name, language)}
+                      away={localize(fixture.away.name, language)}
+                      score={score}
+                      flashscoreFixture={
+                        flashscoreEnabled
+                          ? scoreFixtures.find(({ id }) => id === fixture.id)
+                          : undefined
+                      }
+                    >
+                      {rowContent}
+                    </LiveMatchDialog>
                   );
                 }
                 return (

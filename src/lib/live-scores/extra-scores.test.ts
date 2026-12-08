@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { read365Scores, readFlashscore } from "./extra-scores.ts";
+import {
+  read365Scores,
+  readFlashscore,
+  readFlashscoreEvents,
+} from "./extra-scores.ts";
 import type { ProviderFixture } from "./providers.ts";
 
 const fixture: ProviderFixture = {
@@ -152,4 +156,71 @@ test("Flashscore accepts T2 aliases and summer kickoff only in the correct local
     );
   });
   assert.equal((await readFlashscore(match, signal()))?.minute, 31);
+});
+
+test("Flashscore events match the League Cup kickoff and parse only reported goal and card incidents", async (t) => {
+  const cup = {
+    ...fixture,
+    homeName: "Phichit United 2025",
+    awayName: "Chonburi FC",
+    competition: "League Cup",
+    organizerTournamentId: "231",
+    kickoffAt: "2026-12-08T11:30:00Z",
+  };
+  const today =
+    '<h4>THAILAND: League Cup</h4><span class="live">52\'</span>Phichit United - Chonburi <a href="/match/8lmivVNH/" class="live">0-1</a><br />';
+  const incident = (minute: string, icon: string, name: string, team: string) =>
+    '<div class="incident soccer">' +
+    '<p class="i-field time-wide">' +
+    minute +
+    "'</p>" +
+    '<p class="i-field icon ' +
+    icon +
+    '">&nbsp;</p>' +
+    name +
+    " [" +
+    team +
+    "]</div>";
+  const goal = incident("15", "ball", "Burapha Y. ()", "CHO");
+  let hour = "12:30";
+  const paths: string[] = [];
+  t.mock.method(globalThis, "fetch", (url: URL) => {
+    paths.push(url.pathname);
+    const html =
+      "<title>PHI 0-1 CHO | Phichit United - Chonburi</title>" +
+      '<div class="detail">08.12.2026 ' +
+      hour +
+      "</div>" +
+      '<div id="detail-tab-content"><h4>1st Half: <b>0-1</b></h4><div class="detail">' +
+      goal +
+      goal +
+      incident("44", "y-card", "Home Player", "PHI") +
+      incident("45+2", "yr-card", "O&#39;Brien", "CHO") +
+      incident("45+3", "r-card", "", "PHI") +
+      incident("45+4", "r-card", "Other Match", "OUT") +
+      incident("45+5", "penalty-missed", "Missed Player", "CHO") +
+      "</div></div><h5>Odds</h5>" +
+      incident("46", "r-card", "Outside Summary", "CHO");
+    return new Response(url.pathname === "/" ? today : html);
+  });
+  assert.equal(await readFlashscore(cup, signal()), null);
+  const events = await readFlashscoreEvents(cup, signal());
+  assert.deepEqual(
+    events?.map(({ minute, kind, team, player, detail }) => [
+      minute,
+      kind,
+      team,
+      player,
+      detail,
+    ]),
+    [
+      ["15", "goal", "away", "Burapha Y.", undefined],
+      ["44", "yellow-card", "home", "Home Player", undefined],
+      ["45+2", "red-card", "away", "O'Brien", "second-yellow"],
+      ["45+3", "red-card", "home", "", undefined],
+    ],
+  );
+  hour = "12:31";
+  assert.equal(await readFlashscoreEvents(cup, signal()), null);
+  assert.deepEqual(paths, ["/", "/match/8lmivVNH/", "/match/8lmivVNH/"]);
 });
