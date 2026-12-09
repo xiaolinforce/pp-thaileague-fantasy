@@ -64,6 +64,7 @@ const teamAliases = new Map(
     "nakhonpathom-united": "nakhon-pathom-fc",
     "nakhon-pathom-united": "nakhon-pathom-fc",
     "mahasarakham-cc-fc": "mahasarakham-sbt-fc",
+    "bangkok-fc": "bangkok",
     "police-tero-fc": "bec-tero-sasana",
     "uttaradit-fc": "tpf-uttaradit",
     "phrae-united": "phrae-united-fc",
@@ -545,6 +546,9 @@ const thaiAliases = new Map([
   ["บ้านบึงซิตี้", "บูรพายูไนเต็ด"],
   ["ทับหลวงยูไนเต็ด", "ทัพหลวงยูไนเต็ด"],
   ["พิจิตรยูไนเต็ด2021", "พิจิตรยูไนเต็ด2025"],
+  ["มหาสารคามยูไนเต็ด", "มหาสารคามซีซี"],
+  ["นครปฐม", "นครปฐมยูไนเต็ด"],
+  ["ลําพูนวอร์ริเออร์", "ลําพูนวอริเออร์"],
 ]);
 
 function thaiClub(name: string | null | undefined) {

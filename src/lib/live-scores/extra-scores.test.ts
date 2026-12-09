@@ -228,3 +228,35 @@ test("Flashscore events match the League Cup kickoff and parse only reported goa
   assert.equal(await readFlashscoreEvents(cup, signal()), null);
   assert.deepEqual(paths, ["/", "/match/8lmivVNH/", "/match/8lmivVNH/"]);
 });
+
+test("Flashscore League Cup incidents match alternate spellings on both the listing and detail page", async (t) => {
+  let providerName = "";
+  t.mock.method(globalThis, "fetch", (url: URL) => {
+    const list = `<h4>THAILAND: League Cup</h4><span>20'</span>${providerName} - Pattani <a href="/match/EoW1onVp/">1-0</a><br />`;
+    const match = `<title>HOME 1-0 PAT | ${providerName} - Pattani</title>
+      <div class="detail">09.12.2026 12:00</div>
+      <div id="detail-tab-content"><h4>1st Half: <b>1-0</b></h4><div class="detail">
+      <div class="incident soccer"><p class="i-field time-wide">18'</p><p class="i-field icon ball">&nbsp;</p>Scorer [HOME]</div>
+      </div></div><h5>Odds</h5>`;
+    return new Response(url.pathname === "/" ? list : match);
+  });
+  for (const [listedName, scheduledName] of [
+    ["Mahasarakham", "Mahasarakham CC FC"],
+    ["Songkhla", "Songkhla FC"],
+    ["Nakhon Pathom", "Nakhonpathom United"],
+  ]) {
+    providerName = listedName;
+    const events = await readFlashscoreEvents(
+      {
+        ...fixture,
+        competition: "League Cup",
+        organizerTournamentId: "231",
+        homeName: scheduledName,
+        awayName: "Pattani FC",
+        kickoffAt: "2026-12-09T11:00:00Z",
+      },
+      signal(),
+    );
+    assert.equal(events?.[0]?.player, "Scorer", scheduledName);
+  }
+});

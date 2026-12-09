@@ -178,6 +178,7 @@ test("reads named goals and reported cards from SportScore match detail", async 
 test("discovers League Cup fixtures under the home clubs' SportScore slugs", async (t) => {
   const calls: string[] = [];
   const clubs = new Map([
+    ["bangkok", { home: "Bangkok", away: "Buriram United" }],
     ["khonkaen-fc", { home: "Khonkaen FC", away: "Sukhothai" }],
     [
       "thap-luang-united",
@@ -201,6 +202,7 @@ test("discovers League Cup fixtures under the home clubs' SportScore slugs", asy
     });
   });
   for (const [homeName, awayName] of [
+    ["Bangkok FC", "Buriram United"],
     ["Khon Kaen FC", "Sukhothai FC"],
     ["Thapluang United", "True Bangkok United"],
   ]) {
@@ -402,6 +404,17 @@ test("reads League Cup live scores with matching club aliases", async (t) => {
     (await read({ ...cupFixture, homeThai: "บูรพา ยูไนเต็ด" }))?.phase,
     "live",
   );
+  for (const [providerName, scheduledName] of [
+    ["มหาสารคาม ยูไนเต็ด เอฟซี", "มหาสารคาม ซีซี เอฟซี"],
+    ["นครปฐม เอฟซี", "นครปฐม ยูไนเต็ด"],
+    ["ลำพูน วอร์ริเออร์", "ลำพูน วอริเออร์"],
+  ]) {
+    rows = cupGame.replace("ทับหลวง ยูไนเต็ด", providerName);
+    assert.equal(
+      (await read({ ...cupFixture, homeThai: scheduledName }))?.phase,
+      "live",
+    );
+  }
   rows = cupGame.replace(",1,0,0,", ",0,0,0,");
   assert.equal(await read(), null);
   rows = cupGame.replace(",1,0,0,", ",-1,4,3,");

@@ -157,6 +157,9 @@ const flashCupAliases = new Map([
   ["bangkok-united", "true-bangkok-united"],
   ["phichit-united", "phichit-united-2025"],
   ["chonburi", "chonburi-fc"],
+  ["mahasarakham", "mahasarakham-sbt-fc"],
+  ["songkhla", "songkhla-fc"],
+  ["nakhon-pathom", "nakhon-pathom-fc"],
 ]);
 const flashTime = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Europe/Prague",
