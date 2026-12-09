@@ -112,6 +112,38 @@ test("reads only the verified HalaScore match and shares a board per poll", asyn
   );
 });
 
+test("credits the reported beneficiary side for a HalaScore own goal", async (t) => {
+  const time = new Date("2026-12-09T12:14:00Z");
+  t.mock.timers.enable({ apis: ["Date"], now: time });
+  const match = detail({ ...entry, awayTeamScore: "1" }, "53&#x27;")
+    .replace(
+      "<span>1</span><span>-</span><span>0</span>",
+      "<span>1</span><span>-</span><span>1</span>",
+    )
+    .replace(
+      "</section>",
+      `<div class="event-container away-event">
+      <div class="event-time">52'</div>
+      <div class="event-detail w-100"><div class="team-name fw-bold mb-1 text-center w-100">Chiangrai United</div>
+        <div class="event-content text-center">
+          <i class="fas fa-futbol"></i> Own Goal <div>Scorer: Savio Maciel</div>
+        </div>
+      </div>
+    </div></section>`,
+    );
+  t.mock.method(globalThis, "fetch", (url: URL) =>
+    html(url.pathname === boardPath ? board() : match, {
+      date: time.toUTCString(),
+    }),
+  );
+  const result = await readHalaScore(fixture, new AbortController().signal);
+  const goal = result?.events?.find((event) => event.detail === "own-goal");
+  assert.equal(goal?.kind, "goal");
+  assert.equal(goal?.minute, "52");
+  assert.equal(goal?.player, "Savio Maciel");
+  assert.equal(goal?.team, "away");
+});
+
 test("rejects foreign and ambiguous paths, kickoff and score differences, stale pages and unverified phases", async (t) => {
   t.mock.timers.enable({ apis: ["Date"], now: new Date(observed) });
   let listing = board();

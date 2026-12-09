@@ -176,7 +176,7 @@ function matchEvents(html: string, path: string, home: number, away: number) {
     const type = /<\/i>\s*([^<]+)\s*</i.exec(content)?.[1].trim();
     if (!minute || Number(minute.split("+")[0]) > 90) continue;
     const kind =
-      type === "Goal"
+      type === "Goal" || type === "Own Goal"
         ? "goal"
         : type === "Yellow Card"
           ? "yellow-card"
@@ -192,7 +192,7 @@ function matchEvents(html: string, path: string, home: number, away: number) {
         ? "second-yellow"
         : kind === "goal" && badge === "Penalty"
           ? "penalty"
-          : kind === "goal" && badge === "Own Goal"
+          : kind === "goal" && (type === "Own Goal" || badge === "Own Goal")
             ? "own-goal"
             : undefined;
     const name = /<div>\s*(?:Scorer:\s*)?([^<]+)<\/div>/i.exec(content)?.[1];
