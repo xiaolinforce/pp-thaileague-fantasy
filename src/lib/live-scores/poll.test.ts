@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { fixtureKey } from "./model.ts";
 import { createScorePoll } from "./poll.ts";
 import {
   defaultProviders,
@@ -69,6 +70,54 @@ test("a cancelled poll cannot start new fallback requests", async (t) => {
   const poll = createScorePoll(liveProviders, controller.signal, Date.now());
   assert.equal((await poll({ ...fixture })).score, undefined);
   assert.deepEqual(calls, ["sportscore.com"]);
+});
+
+test("HalaScore remains off by default and reads only a matching same-origin Cup report after opt-in", async (t) => {
+  const cup = { ...fixture, competition: "Thai League Cup" };
+  const locationDescriptor = Object.getOwnPropertyDescriptor(
+    globalThis,
+    "location",
+  );
+  Object.defineProperty(globalThis, "location", {
+    configurable: true,
+    value: { origin: "https://ppthaileague.test" },
+  });
+  t.after(() => {
+    if (locationDescriptor)
+      Object.defineProperty(globalThis, "location", locationDescriptor);
+    else Reflect.deleteProperty(globalThis, "location");
+  });
+  const requests: string[] = [];
+  let responseKey = fixtureKey(cup);
+  t.mock.method(globalThis, "fetch", (url: URL) => {
+    requests.push(url.href);
+    if (url.origin !== globalThis.location.origin)
+      return new Response(null, { status: 503 });
+    return Response.json({
+      [responseKey]: {
+        source: "halascore",
+        phase: "live",
+        home: 1,
+        away: 0,
+        observedAt: Date.now(),
+        minute: 20,
+      },
+    });
+  });
+  const poll = (enabled = defaultProviders) =>
+    createScorePoll(enabled, new AbortController().signal, Date.now())(cup);
+  assert.equal((await poll()).score, undefined);
+  assert.equal(
+    requests.some((url) => url.includes("halascore")),
+    false,
+  );
+  requests.length = 0;
+  assert.equal((await poll(["halascore"])).score?.source, "halascore");
+  assert.deepEqual(requests, [
+    "https://ppthaileague.test/api/live-scores/halascore",
+  ]);
+  responseKey = fixtureKey({ ...cup, kickoffAt: "2025-12-01T00:00:00Z" });
+  assert.equal((await poll(["halascore"])).score, undefined);
 });
 
 test("confirms League Cup extra time while the primary still reports second-half stoppage", async (t) => {

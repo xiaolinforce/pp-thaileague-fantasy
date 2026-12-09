@@ -1,12 +1,21 @@
 import type { LiveMatchEvent, LiveScore } from "./model";
 
-const priority = ["fotmob", "flashscore", "sportscore", "thscore"] as const;
+const priority = [
+  "fotmob",
+  "flashscore",
+  "sportscore",
+  "halascore",
+  "thscore",
+] as const;
 const kinds: readonly LiveMatchEvent["kind"][] = [
   "goal",
   "yellow-card",
   "red-card",
 ];
-type SupplementalProvider = Exclude<(typeof priority)[number], "sportscore">;
+type SupplementalProvider = Exclude<
+  (typeof priority)[number],
+  "sportscore" | "halascore"
+>;
 type EventScore = Pick<LiveScore, "home" | "away" | "events" | "eventsSource">;
 type SupplementalReports = Partial<
   Record<SupplementalProvider, readonly LiveMatchEvent[] | null>
@@ -28,6 +37,7 @@ export function selectLiveMatchEvents(
 ) {
   const reports = {
     sportscore: score.eventsSource === "sportscore" ? score.events : undefined,
+    halascore: score.eventsSource === "halascore" ? score.events : undefined,
     ...supplemental,
   };
   const events = kinds.flatMap((kind) => {

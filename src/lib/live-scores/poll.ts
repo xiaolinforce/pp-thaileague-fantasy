@@ -24,6 +24,8 @@ const readers: Record<LiveProvider, typeof readSportScore> = {
     (await import("./extra-pages")).readFotMob(...args),
   soccervista: async (...args) =>
     (await import("./extra-pages")).readSoccerVista(...args),
+  halascore: async (...args) =>
+    (await import("./halascore-client")).readHalaScoreSnapshot(...args),
 };
 
 export const POLL_INTERVAL_MS = 30_000;

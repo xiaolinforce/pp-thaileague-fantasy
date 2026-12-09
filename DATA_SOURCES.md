@@ -46,9 +46,9 @@ paused match clock or an unchanged score can span several checks.
   original spelling both match. [Buriram United profile](https://www.buriramunited.com/th/team/detail/128).
   Review [Thscore's terms](https://www.thscore99.com/policy) before commercial use.
 
-Admins manage the six sources in the order listed here at
-`/admin/fantasy/live-scores`. The first two start enabled. The remaining four
-require rights confirmation when added. Changes apply on the next calendar or
+Admins manage the sources in the order listed here at
+`/admin/fantasy/live-scores`. The first two start enabled. All other sources
+require rights confirmation when enabled. Changes apply on the next calendar or
 home load. An empty selection disables polling. Each additional source shares the
 same twelve-second deadline. The browser reads only text and JSON. These
 optional readers use retrieval time because publication time is unavailable.
@@ -69,10 +69,17 @@ Verify the current format and coverage with licensed access before rollout.
    linked detail page, then read named goals and cards from its timeline.
    Exclude shootout kicks.
 4. [SoccerVista](https://www.soccervista.com/terms/) links T1 matches through structured event data. The match header and kickoff must agree.
+5. [HalaScore](https://halascore.com/en/terms) is off by default and only
+   supports verified League Cup regulation play and half-time here. The server
+   checks the saved setting, uses the Thailand date board to find the match and
+   verifies the detail's competition, kickoff, score and both clubs. The
+   same-origin route shares a 20-second normalized snapshot across callers.
+   Keep the source off until the publisher's written permission is in place.
 
 Match events use a separate priority among enabled sources. For goals, yellow
 cards and red cards, pick the most complete named list from FotMob, Flashscore
-Mobile and SportScore, in that order when coverage is equal. Thscore fills in
+Mobile, SportScore and HalaScore, in that order when coverage is equal. HalaScore
+incidents are available when it supplies the accepted score. Thscore fills in
 when none of those sources names a player for that kind. If all names are
 missing, use the list with the most reported incidents. Reject a goal list ahead
 of the displayed score. Use a single report per kind to avoid duplicate events

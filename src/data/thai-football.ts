@@ -9,6 +9,7 @@ import {
   thaiFootballMatches,
 } from "@/db/schema";
 import { BANGKOK_TIME_ZONE } from "@/lib/thai-football-month";
+import { LIVE_MATCH_WINDOW_MS } from "@/lib/live-scores/model";
 import { getFootballClubIdentities } from "./football-team-identities";
 
 type Team = {
@@ -95,6 +96,25 @@ export async function getThaiFootballMatches(
         thaiFootballMatches.matchDate,
         sql`(${start}::date + interval '1 month')::date`,
       ),
+    )!,
+  );
+}
+
+export async function getLiveThaiFootballMatches(now: number) {
+  const bangkokDate = new Intl.DateTimeFormat("sv-SE", {
+    timeZone: BANGKOK_TIME_ZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  });
+  const days = new Set([
+    bangkokDate.format(now - LIVE_MATCH_WINDOW_MS),
+    bangkokDate.format(now),
+  ]);
+  return readThaiFootballMatches(
+    and(
+      inArray(thaiFootballMatches.matchDate, [...days]),
+      inArray(thaiFootballMatches.status, ["scheduled", "live"]),
     )!,
   );
 }

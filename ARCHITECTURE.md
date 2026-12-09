@@ -500,6 +500,10 @@ boundaries and recovery procedures.
   when a fixture reaches kickoff and pauses when the tab is hidden. Running
   scores exist in client memory. Accepted full-time scores can also be
   restored from bounded browser storage while a published result is pending.
+  The opt-in HalaScore fallback uses a same-origin route that checks the
+  settings before reading a fixed publisher host. It matches only current
+  League Cup fixtures from the public calendar and caches normalized reports
+  for 20 seconds. It sends no credentials and returns no upstream HTML.
   The browser sends bounded live-score
   failure diagnostics to Sentry Logs. The database owns published results,
   match details and every Fantasy calculation.

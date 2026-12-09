@@ -5,6 +5,7 @@ export const liveProviders = [
   "flashscore",
   "fotmob",
   "soccervista",
+  "halascore",
 ] as const;
 export type LiveProvider = (typeof liveProviders)[number];
 export const providerNames: Record<LiveProvider, string> = {
@@ -14,6 +15,7 @@ export const providerNames: Record<LiveProvider, string> = {
   flashscore: "Flashscore Mobile",
   fotmob: "FotMob",
   soccervista: "SoccerVista",
+  halascore: "HalaScore",
 };
 export const defaultProviders: LiveProvider[] = ["sportscore", "thscore"];
 export const providerSites: Record<LiveProvider, string> = {
@@ -23,6 +25,7 @@ export const providerSites: Record<LiveProvider, string> = {
   flashscore: "https://www.flashscore.mobi/",
   fotmob: "https://www.fotmob.com/",
   soccervista: "https://www.soccervista.com/",
+  halascore: "https://halascore.com/",
 };
 export function orderedProviders(values: readonly string[]) {
   return liveProviders.filter((provider) => values.includes(provider));
