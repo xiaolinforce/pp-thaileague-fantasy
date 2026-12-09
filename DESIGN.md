@@ -266,7 +266,9 @@ note as a neutral callout; legal sections carry two-digit numbers, a dated
 "Last updated" pill and a contact footer. Help groups the two contact channels
 as icon cards and the guides as a linked list. Profile opens with a navy
 identity summary (team name, Guest or Member pill, email) above the team-name
-task, and the Guest upgrade card lists its benefits.
+task, and the Guest upgrade card lists its benefits. Profile and Settings
+(and the email unsubscribe page, which shares `.account-page`) center one
+760px column in the canvas at every width; text inside stays left-aligned.
 
 Use short translated labels in document contents and dense table headers. Keep
 full section headings and preserve scoring conditions in visible notes beside

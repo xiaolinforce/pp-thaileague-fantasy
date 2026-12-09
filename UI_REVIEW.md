@@ -2019,3 +2019,12 @@ at 375px had no document-level horizontal overflow. The contents highlight
 followed scrolling on Privacy and a `#scoring` link on Rules. Not rendered:
 Terms, Profile and Settings in Thai at Desktop, member Profile (email and
 enabled rename), Help's old-site recovery card, and Tablet widths.
+
+### 2026-12-09 centered account column
+
+Profile and Settings center a single 760px column (`box-sizing: content-box`
+on `.account-page`, so each breakpoint's padding sits outside it) instead of
+left-aligning it inside a 1080px area. Measured in the in-app browser with a
+local Guest session: equal gaps of 294px at 1600px, 34px at 768px and 12px at
+375px, with the hero icon aligned to the card edge and no horizontal
+overflow. The email unsubscribe page shares the class but was not rendered.

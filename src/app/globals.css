@@ -8152,8 +8152,12 @@ button.vacant-squad-slot {
 }
 
 /* Account, settings, rules, and help use distinct task-focused routes. */
+/* Single-task account pages center one card-width column; content-box keeps
+   the 760px column independent of each breakpoint's padding. Text inside
+   stays left-aligned. */
 .account-page {
-  max-width: 1080px;
+  box-sizing: content-box;
+  max-width: 760px;
 }
 
 .reading-page {
