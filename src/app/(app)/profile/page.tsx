@@ -1,12 +1,21 @@
 "use client";
 
-import { LoaderCircle, Mail, Save, UserPlus, UsersRound } from "lucide-react";
+import {
+  Check,
+  LoaderCircle,
+  Mail,
+  Save,
+  UserPlus,
+  UserRound,
+  UsersRound,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { updateFantasyTeamNameAction } from "@/app/fantasy-actions";
 import { AppShell } from "@/components/fantasy/app-shell";
+import { PageHero } from "@/components/fantasy/document-page";
 import {
   useAppIdentity,
   useSetAppIdentity,
@@ -97,28 +106,57 @@ export default function ProfilePage() {
   return (
     <AppShell>
       <main id="main-content" className="content product-content account-page">
-        <header className="account-page-header">
-          <h1>โปรไฟล์</h1>
-        </header>
+        <PageHero
+          icon={<UserRound />}
+          title="โปรไฟล์"
+          description={
+            language === "th"
+              ? "บัญชีของคุณและชื่อทีมที่แสดงในลีก"
+              : "Your account and the team name shown in leagues."
+          }
+        />
 
         <div className="account-card-stack">
           <section
-            className="product-card account-task-card"
-            aria-labelledby="email-heading"
+            className="product-card account-identity-card"
+            aria-labelledby="account-identity-heading"
           >
-            <div className="profile-section-heading">
-              <span className="settings-icon orange" aria-hidden="true">
-                <Mail />
-              </span>
-              <h2 id="email-heading">อีเมล</h2>
-            </div>
-
-            <div className="account-readonly-value">
-              {identity?.email ? (
-                <span data-localize="off">{identity.email}</span>
-              ) : (
-                <span>Guest ไม่มีอีเมล</span>
-              )}
+            <span className="account-identity-avatar" aria-hidden="true">
+              <UserRound />
+            </span>
+            <div className="account-identity-copy">
+              <h2 id="account-identity-heading" data-localize="off">
+                {identity?.teamName}
+              </h2>
+              <div className="account-identity-meta">
+                <span
+                  className={
+                    identity?.isGuest
+                      ? "account-kind-pill account-kind-pill--guest"
+                      : "account-kind-pill"
+                  }
+                >
+                  {identity?.isGuest
+                    ? language === "th"
+                      ? "ผู้เล่น Guest"
+                      : "Guest player"
+                    : language === "th"
+                      ? "สมาชิก"
+                      : "Member"}
+                </span>
+                <span className="account-identity-email">
+                  <Mail aria-hidden="true" />
+                  {identity?.email ? (
+                    <span data-localize="off">{identity.email}</span>
+                  ) : (
+                    <span>
+                      {language === "th"
+                        ? "Guest ไม่มีอีเมล"
+                        : "Guest has no email"}
+                    </span>
+                  )}
+                </span>
+              </div>
             </div>
           </section>
 
@@ -132,7 +170,14 @@ export default function ProfilePage() {
               <span className="settings-icon orange" aria-hidden="true">
                 <UsersRound />
               </span>
-              <h2 id="team-heading">ชื่อทีม</h2>
+              <div>
+                <h2 id="team-heading">ชื่อทีม</h2>
+                <p>
+                  {language === "th"
+                    ? "แสดงในตารางคะแนนของลีกและเมนูทีม"
+                    : "Shown in league standings and your team menu."}
+                </p>
+              </div>
             </div>
 
             <div className="account-team-name-field">
@@ -192,7 +237,7 @@ export default function ProfilePage() {
 
           {identity?.isGuest ? (
             <section
-              className="product-card account-task-card"
+              className="product-card account-task-card account-upgrade-card"
               aria-labelledby="guest-heading"
             >
               <div className="profile-section-heading">
@@ -202,11 +247,30 @@ export default function ProfilePage() {
                 <h2 id="guest-heading">บัญชี Guest</h2>
               </div>
               <p className="account-guest-description">
-                สมัครสมาชิกเพื่อเก็บทีมนี้ไว้ เล่นต่อได้ทุกอุปกรณ์
-                และเข้าร่วมลีกส่วนตัวกับเพื่อน
+                {language === "th" ? "สมัครสมาชิกเพื่อ" : "Become a member to:"}
               </p>
+              <ul className="account-benefit-list">
+                {(language === "th"
+                  ? [
+                      "เก็บทีมนี้ไว้ในบัญชีของคุณ",
+                      "เล่นต่อได้ทุกอุปกรณ์",
+                      "เข้าร่วมลีกส่วนตัวกับเพื่อน",
+                    ]
+                  : [
+                      "Keep this team in your account",
+                      "Play on any device",
+                      "Join private leagues with friends",
+                    ]
+                ).map((benefit) => (
+                  <li key={benefit}>
+                    <Check aria-hidden="true" />
+                    <span>{benefit}</span>
+                  </li>
+                ))}
+              </ul>
               <div className="account-card-action-row">
                 <Link href="/upgrade" className="primary-button">
+                  <UserPlus size={17} aria-hidden="true" />
                   สมัครสมาชิก
                 </Link>
               </div>

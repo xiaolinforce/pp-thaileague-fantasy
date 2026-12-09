@@ -161,7 +161,7 @@ full authentication-flow audit; the route maturity labels below remain valid.
 | `/profile`                    | Account identity      | In progress | Guest/read-only team identity and responsive states reviewed; member rename evidence remains pending.                                                                                                                   |
 | `/settings`                   | Settings              | In progress | Guest device persistence and responsive language control reviewed; member reload evidence remains pending.                                                                                                              |
 | `/rules`                      | Long-form reading     | Reviewed    | Public Thai/English content is derived from executable rules and reviewed on Desktop/Mobile.                                                                                                                            |
-| `/help`                       | Long-form reading     | In progress | Simplified public support contacts and legal links; refreshed rendered evidence is pending.                                                                                                                             |
+| `/help`                       | Long-form reading     | In progress | Contact cards and guide links rendered in Thai/English on Desktop and Mobile 2026-12-09; the old-site Guest recovery card was not rendered.                                                                             |
 | `/privacy`                    | Long-form reading     | In progress | Public bilingual policy implemented from the shared reading pattern; operator identity and final legal review remain pending.                                                                                           |
 | `/terms`                      | Long-form reading     | In progress | Public bilingual service terms implemented from the shared reading pattern; operator identity and final legal review remain pending.                                                                                    |
 | `/admin/fantasy` and children | Operational tool      | In progress | Task-first Overview, lifecycle stepper, list-and-editor pages, diff confirmations, grouped audit, stepped reminders; Thai/English Desktop evidence 2026-11-21. Mobile, live mutations and missing-data states excluded. |
@@ -2003,3 +2003,19 @@ white outline button next to the solid white Allow. On 375x812 the pair splits
 the full width below the copy without adding height (bar 165px, no horizontal
 overflow). Decline in the in-app browser removed the bar, stored `denied` and
 loaded no tag.
+
+### 2026-12-09 reading and account page refresh
+
+Rules, Help, Privacy, Terms, Profile and Settings now share `PageHero` and,
+for long documents, `DocumentToc` with a scroll-tracked current section. Rules
+gained numbered step cards, a callout for the independence note and framed
+tables; legal pages gained section numbers, a date pill and a contact footer;
+Help became contact cards plus a guide list; Profile gained a navy identity
+summary and a Guest benefit list; Settings gained a purpose line and a status
+icon. The in-app browser rendered, with a local Guest session: at 1440x900
+Rules, Help and Privacy in Thai and Rules and Profile in English; at 375x812
+Rules, Help, Terms, Profile and Settings in Thai and Settings in English. Terms
+at 375px had no document-level horizontal overflow. The contents highlight
+followed scrolling on Privacy and a `#scoring` link on Rules. Not rendered:
+Terms, Profile and Settings in Thai at Desktop, member Profile (email and
+enabled rename), Help's old-site recovery card, and Tablet widths.

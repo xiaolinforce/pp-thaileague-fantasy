@@ -1,9 +1,11 @@
 "use client";
 
+import { BookOpen, Info } from "lucide-react";
 import { useMemo } from "react";
 import { PublicLinks } from "./public-links";
 
 import { AppShell } from "@/components/fantasy/app-shell";
+import { DocumentToc, PageHero } from "@/components/fantasy/document-page";
 import { useLanguage } from "@/components/fantasy/i18n";
 import { buildFantasyRuleSections } from "@/lib/fantasy/rule-content";
 import { THAI_LEAGUE_FANTASY_RULES as rules } from "@/lib/fantasy/rules";
@@ -49,28 +51,32 @@ export default function RulesPage() {
   return (
     <AppShell localizeContent={false}>
       <main id="main-content" className="content product-content reading-page">
-        <header className="reading-page-header">
-          <h1>{th ? "กติกาและวิธีเล่น" : "Rules and how to play"}</h1>
-        </header>
+        <PageHero
+          icon={<BookOpen />}
+          title={th ? "กติกาและวิธีเล่น" : "Rules and how to play"}
+          description={
+            th
+              ? "ทุกอย่างที่ต้องรู้ ตั้งแต่จัดทีม เปลี่ยนตัว ใช้ชิป ไปจนถึงการคิดคะแนน"
+              : "Everything you need to know, from picking a squad and making transfers to chips and scoring."
+          }
+        />
 
         <div className="rules-page-layout">
-          <nav
-            className="product-card rules-toc"
-            aria-label={
-              language === "th" ? "ส่วนต่างๆ ของกติกา" : "Rules sections"
-            }
-          >
-            <div>
-              <a href="#getting-started">
-                {th ? "เริ่มเล่น" : "Getting started"}
-              </a>
-              {sections.map((section) => (
-                <a href={`#${section.id}`} key={section.id}>
-                  {section.tocLabel ?? section.title}
-                </a>
-              ))}
-            </div>
-          </nav>
+          <DocumentToc
+            className="rules-toc"
+            label={th ? "ส่วนต่างๆ ของกติกา" : "Rules sections"}
+            heading={th ? "ในหน้านี้" : "On this page"}
+            items={[
+              {
+                id: "getting-started",
+                label: th ? "เริ่มเล่น" : "Getting started",
+              },
+              ...sections.map((section) => ({
+                id: section.id,
+                label: section.tocLabel ?? section.title,
+              })),
+            ]}
+          />
 
           <article className="product-card rules-document">
             <section
@@ -81,14 +87,17 @@ export default function RulesPage() {
               <h2 id="getting-started-heading">
                 {th ? "เริ่มเล่นใน 3 ขั้นตอน" : "Get started in 3 steps"}
               </h2>
-              <p>
+              <p className={styles.lead}>
                 {th
                   ? "เลือกนักเตะไทยลีก 1 มาจัดทีมของคุณ แต่ละรอบแข่งขันเรียกว่า Gameweek (GW) คุณจะได้คะแนนตามผลงานจริงของนักเตะในรอบนั้น"
                   : "Pick Thai League 1 players for your team. Each round is called a Gameweek (GW). You earn points from your players’ real performances in that round."}
               </p>
               <ol className={styles.quickStart}>
-                {gettingStarted.map(([title, description]) => (
+                {gettingStarted.map(([title, description], index) => (
                   <li key={title}>
+                    <span className={styles.stepNumber} aria-hidden="true">
+                      {index + 1}
+                    </span>
                     <h3>{title}</h3>
                     <p>{description}</p>
                   </li>
@@ -99,10 +108,13 @@ export default function RulesPage() {
                   ? "หลังแข่ง ดูคะแนนที่ “คะแนนทีมฉัน” และเช็กอันดับที่ “ลีกของฉัน” สมาชิกสร้างลีกส่วนตัวเพื่อแข่งกับเพื่อนได้"
                   : "After matches, check My Team Points for your score and My Leagues for your rank. Members can create private leagues to compete with friends."}
               </p>
-              <p>
-                {th
-                  ? "PP Football จัดทำเกมนี้อย่างอิสระ เกมนี้ไม่ใช่เกมทางการของไทยลีก เล่นฟรี ไม่มีเงินรางวัลหรือการพนัน"
-                  : "PP Football runs this game independently. It is not an official Thai League game. It’s free to play, with no cash prizes or gambling."}
+              <p className={styles.note}>
+                <Info aria-hidden="true" />
+                <span>
+                  {th
+                    ? "PP Football จัดทำเกมนี้อย่างอิสระ เกมนี้ไม่ใช่เกมทางการของไทยลีก เล่นฟรี ไม่มีเงินรางวัลหรือการพนัน"
+                    : "PP Football runs this game independently. It is not an official Thai League game. It’s free to play, with no cash prizes or gambling."}
+                </span>
               </p>
             </section>
             {sections.map((section) => (

@@ -41,6 +41,8 @@ football pitch, a score rail, or an admin table remains local to that route.
 | Detail dialog            | Inspect secondary detail without losing page context.             | Shared `DialogContent`; bottom sheet on Mobile, centered dialog on wider screens. |
 | Inline data state        | Explain loading, empty, or failed data within its owning surface. | Shared Fantasy data state or `inline-empty-state`.                                |
 | Responsive disclosure    | Reduce simultaneous density without removing capability.          | Tabs for peer workspaces; accordion for supporting tools.                         |
+| Document page hero       | Name a reading or account page and state its purpose.             | `PageHero`: orange icon tile, `h1`, one-sentence description.                     |
+| Document contents        | Jump within a long document and show the section being read.      | `DocumentToc`; `aria-current="location"` marks the section in view.               |
 
 ## Dialogs on Mobile
 

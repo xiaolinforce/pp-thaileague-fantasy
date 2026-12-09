@@ -1,10 +1,11 @@
 "use client";
 
-import { ScrollText, ShieldCheck } from "lucide-react";
+import { CalendarDays, Mail, ScrollText, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { PublicLinks } from "@/components/public/public-links";
 
 import { AppShell } from "@/components/fantasy/app-shell";
+import { DocumentToc, PageHero } from "@/components/fantasy/document-page";
 import { useLanguage } from "@/components/fantasy/i18n";
 
 export type LocalizedLegalText = {
@@ -44,46 +45,45 @@ export function LegalDocument({
   return (
     <AppShell localizeContent={false}>
       <main id="main-content" className="content product-content reading-page">
-        <header className="reading-page-header">
-          <span className="reading-page-icon" aria-hidden="true">
-            <Icon />
-          </span>
-          <div>
-            <h1>{localize(title)}</h1>
-            <p>{localize(summary)}</p>
-          </div>
-        </header>
+        <PageHero
+          icon={<Icon />}
+          title={localize(title)}
+          description={localize(summary)}
+        />
 
         <div className="legal-page-layout">
-          <nav
-            className="product-card legal-toc"
-            aria-label={
-              language === "th" ? "หัวข้อในเอกสาร" : "Document sections"
-            }
-          >
-            <div>
-              {sections.map((section) => (
-                <a href={`#${section.id}`} key={section.id}>
-                  {localize(section.tocLabel ?? section.title)}
-                </a>
-              ))}
-            </div>
-          </nav>
+          <DocumentToc
+            className="legal-toc"
+            label={language === "th" ? "หัวข้อในเอกสาร" : "Document sections"}
+            heading={language === "th" ? "หัวข้อในเอกสาร" : "Contents"}
+            items={sections.map((section) => ({
+              id: section.id,
+              label: localize(section.tocLabel ?? section.title),
+            }))}
+          />
 
           <article className="product-card legal-document">
             <p className="legal-effective-date">
-              {language === "th" ? "ปรับปรุงล่าสุด" : "Last updated"}:{" "}
-              {localize(updatedAt)}
+              <CalendarDays aria-hidden="true" />
+              <span>
+                {language === "th" ? "ปรับปรุงล่าสุด" : "Last updated"}:{" "}
+                {localize(updatedAt)}
+              </span>
             </p>
 
-            {sections.map((section) => (
+            {sections.map((section, index) => (
               <section
                 className="legal-document-section"
                 id={section.id}
                 aria-labelledby={`${section.id}-heading`}
                 key={section.id}
               >
-                <h2 id={`${section.id}-heading`}>{localize(section.title)}</h2>
+                <h2 id={`${section.id}-heading`}>
+                  <span className="legal-section-number" aria-hidden="true">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                  <span>{localize(section.title)}</span>
+                </h2>
                 {section.paragraphs?.map((paragraph) => (
                   <p key={paragraph.th}>{localize(paragraph)}</p>
                 ))}
@@ -98,6 +98,9 @@ export function LegalDocument({
             ))}
 
             <footer className="legal-document-footer">
+              <span className="legal-footer-icon" aria-hidden="true">
+                <Mail />
+              </span>
               <p>
                 {language === "th"
                   ? "หากมีคำถามเกี่ยวกับเอกสารนี้ ติดต่อ"

@@ -256,6 +256,18 @@ second while visible. Reduced motion keeps the current portrait still.
 Images are progressively loaded from the shared public Blob collection, with
 failed images skipped.
 
+Rules, Help, Privacy, Terms, Profile and Settings open with the shared
+`PageHero` (orange icon tile, title, one-sentence purpose) from
+`src/components/fantasy/document-page.tsx`. Long documents use its
+`DocumentToc`, which highlights the section in view with orange text, a soft
+orange fill and a leading bar; compact legal contents become wrapping chips.
+Rules shows the getting-started steps as numbered cards and the independence
+note as a neutral callout; legal sections carry two-digit numbers, a dated
+"Last updated" pill and a contact footer. Help groups the two contact channels
+as icon cards and the guides as a linked list. Profile opens with a navy
+identity summary (team name, Guest or Member pill, email) above the team-name
+task, and the Guest upgrade card lists its benefits.
+
 Use short translated labels in document contents and dense table headers. Keep
 full section headings and preserve scoring conditions in visible notes beside
 the table. Let legal contents switch to one column when space is limited.

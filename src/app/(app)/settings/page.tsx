@@ -1,11 +1,17 @@
 "use client";
 
-import { Languages, LoaderCircle } from "lucide-react";
+import {
+  CircleCheck,
+  Languages,
+  LoaderCircle,
+  Settings as SettingsIcon,
+} from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { updateInterfaceLanguageAction } from "@/app/fantasy-actions";
 import { AppShell } from "@/components/fantasy/app-shell";
+import { PageHero } from "@/components/fantasy/document-page";
 import { useAppIdentity } from "@/components/fantasy/identity";
 import {
   LanguageSwitcher,
@@ -57,9 +63,15 @@ export default function SettingsPage() {
   return (
     <AppShell>
       <main id="main-content" className="content product-content account-page">
-        <header className="account-page-header">
-          <h1>ตั้งค่า</h1>
-        </header>
+        <PageHero
+          icon={<SettingsIcon />}
+          title="ตั้งค่า"
+          description={
+            language === "th"
+              ? "ปรับการแสดงผลของเกมให้เหมาะกับคุณ"
+              : "Choose how the game is shown to you."
+          }
+        />
 
         <section
           className="product-card account-task-card"
@@ -69,12 +81,20 @@ export default function SettingsPage() {
             <span className="settings-icon orange" aria-hidden="true">
               <Languages />
             </span>
-            <h2 id="language-heading">ภาษา</h2>
+            <div>
+              <h2 id="language-heading">ภาษา</h2>
+              <p id="language-description">
+                {language === "th"
+                  ? "ใช้กับเมนู ปุ่ม และข้อความในเกม"
+                  : "Used for menus, buttons, and game text."}
+              </p>
+            </div>
           </div>
 
           <div className="language-preference-panel">
             <LanguageSwitcher
               disabled={saving}
+              describedBy="language-description"
               onValueChange={changeLanguage}
             />
           </div>
@@ -86,7 +106,10 @@ export default function SettingsPage() {
                 <span>กำลังบันทึกภาษา…</span>
               </>
             ) : status ? (
-              <span>{status}</span>
+              <>
+                <CircleCheck size={16} aria-hidden="true" />
+                <span>{status}</span>
+              </>
             ) : null}
           </div>
         </section>
