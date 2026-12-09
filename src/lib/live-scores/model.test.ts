@@ -230,12 +230,14 @@ test("a score-only feed needs an independent active phase and cannot keep that p
 });
 
 test("a disputed finish remains in play, then a shootout finish preserves the two scores", () => {
+  const now = kickoff + 145 * 60_000;
   const pens = score("a", {
     phase: "penalties",
     home: 2,
     away: 2,
     homePens: 5,
     awayPens: 4,
+    observedAt: now,
   });
   const fullTime = { ...pens, phase: "finished" as const, source: "b" };
   const previous = resolveLiveScore(fixture, [pens, fullTime], now)!;
@@ -298,8 +300,9 @@ test("an expired provider report cannot outvote a fresh report from another sour
 });
 
 test("a score-only report can corroborate a final but a disputed scoreline cannot close the game", () => {
-  const fullTime = score("a", { phase: "finished" });
-  const hint = score("b", { scoreOnly: true, phase: "live" });
+  const now = kickoff + 110 * 60_000;
+  const fullTime = score("a", { phase: "finished", observedAt: now });
+  const hint = score("b", { scoreOnly: true, phase: "live", observedAt: now });
   assert.equal(
     resolveLiveScore(fixture, [fullTime, hint], now)?.phase,
     "finished",
@@ -307,5 +310,27 @@ test("a score-only report can corroborate a final but a disputed scoreline canno
   assert.equal(
     resolveLiveScore(fixture, [fullTime, { ...hint, home: 2 }], now),
     null,
+  );
+});
+
+test("a provider cannot finish a game before 90 minutes from kickoff", () => {
+  const early = score("sportscore", {
+    phase: "finished",
+    observedAt: kickoff + 56 * 60_000,
+  });
+  assert.equal(resolveLiveScore(fixture, [early], now), null);
+  const live = score("thscore", { phase: "halftime" });
+  assert.equal(
+    resolveLiveScore(fixture, [early, live], now)?.phase,
+    "halftime",
+  );
+  const finishedAt = kickoff + 90 * 60_000;
+  assert.equal(
+    resolveLiveScore(
+      fixture,
+      [{ ...early, observedAt: finishedAt }],
+      finishedAt,
+    )?.phase,
+    "finished",
   );
 });

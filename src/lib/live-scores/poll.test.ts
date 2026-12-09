@@ -274,3 +274,62 @@ test("confirms League Cup extra time while the primary still reports second-half
   primary.status_text = "Finished";
   assert.equal((await check(["sportscore"])).score, undefined);
 });
+
+test("keeps a League Cup match in play when SportScore reports full time early or Thscore still confirms play", async (t) => {
+  const cup = {
+    ...fixture,
+    kickoffAt: "2020-12-05T11:00:00.000Z",
+    competition: "Thai League Cup",
+  };
+  const primary = {
+    id: "verified",
+    home: cup.homeName,
+    away: cup.awayName,
+    time: cup.kickoffAt,
+    competition: cup.competition,
+    url: "/football/match/buriram-united-vs-port-fc/verified/",
+    status: "finished",
+    status_text: "Finished",
+    home_score: 0,
+    away_score: 0,
+  };
+  t.mock.timers.enable({
+    apis: ["Date"],
+    now: Date.parse("2020-12-05T11:56:00Z"),
+  });
+  let phase = 2;
+  let stale = false;
+  t.mock.method(globalThis, "fetch", (url: URL) => {
+    if (url.hostname === "sportscore.com")
+      return Response.json({
+        sport: "football",
+        updated: new Date().toISOString(),
+        matches: [primary],
+        match: primary,
+      });
+    const created = new Date(Date.now() + 8 * 3_600_000 - (stale ? 180_000 : 0))
+      .toISOString()
+      .slice(0, 19)
+      .replace("T", " ");
+    return new Response(
+      [
+        `var lastCreateTime_bfIndex="${created}";`,
+        "B[50]=[1119,'THA LC','Thailand League Cup'];",
+        `A[1]=[123,50,12,34,'บุรีรัมย์ ยูไนเต็ด','การท่าเรือ เอฟซี','2020-12-05 11:00:00','${phase === 2 ? "" : "2020-12-05 12:00:00"}',${phase},0,0,,,0,0];`,
+      ].join("\n"),
+    );
+  });
+  const read = () =>
+    createScorePoll(
+      defaultProviders,
+      new AbortController().signal,
+      Date.now(),
+    )(cup);
+  assert.equal((await read()).score?.phase, "halftime");
+
+  t.mock.timers.setTime(Date.parse("2020-12-05T12:34:00Z"));
+  phase = 3;
+  assert.equal((await read()).score?.phase, "second-half");
+  stale = true;
+  assert.equal((await read()).score?.phase, "finished");
+});

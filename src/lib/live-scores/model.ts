@@ -74,6 +74,8 @@ const phaseOrder: Record<LivePhase, number> = {
   finished: 8,
 };
 
+const regulationDurationMs = 90 * 60_000;
+
 function count(value: unknown) {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 }
@@ -90,6 +92,8 @@ function valid(score: ScoreObservation, kickoff: number, now: number) {
         count(score.homePens) &&
         count(score.awayPens))) &&
     score.observedAt >= kickoff &&
+    (score.phase !== "finished" ||
+      score.observedAt - kickoff >= regulationDurationMs) &&
     score.observedAt <= now
   );
 }

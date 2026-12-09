@@ -84,6 +84,19 @@ export function createScorePoll(
           if (details.length || report) providers[provider] = details;
           if (report) {
             observations.push(report);
+            if (
+              lateCupReport.phase === "finished" &&
+              report.phase !== "finished"
+            ) {
+              const live = resolveLiveScore(
+                fixture,
+                [report],
+                Date.now(),
+                previous,
+              );
+              if (live && live.phase !== "finished") score = live;
+              break;
+            }
             const advancingShootout = advancesCupShootout(
               lateCupReport,
               report,
@@ -127,9 +140,10 @@ export function createScorePoll(
           if (
             thscoreEnabled &&
             provider === "sportscore" &&
-            ((score.phase === "second-half" &&
-              ((score.minute ?? 0) >= 90 ||
-                score.stoppageMinute?.startsWith("90+"))) ||
+            (score.phase === "finished" ||
+              (score.phase === "second-half" &&
+                ((score.minute ?? 0) >= 90 ||
+                  score.stoppageMinute?.startsWith("90+"))) ||
               (score.phase === "extra-time" &&
                 (score.minute === undefined ||
                   score.minute >= 120 ||
@@ -137,7 +151,7 @@ export function createScorePoll(
               score.phase === "penalties") &&
             competitionSlug(fixture) === "thai-league-cup"
           ) {
-            // A provider can retain the preceding phase during a Cup transition.
+            // Check the other Cup feed when SportScore may be ahead or behind on phase.
             lateCupReport = report;
             continue;
           }

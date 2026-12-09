@@ -5,7 +5,7 @@ import {
   rememberFinalScores,
   restoreFinalScores,
 } from "./final-scores";
-import { LIVE_MATCH_WINDOW_MS, resolveLiveScore } from "./model";
+import { fixtureKey, LIVE_MATCH_WINDOW_MS, resolveLiveScore } from "./model";
 
 const kickoff = Date.parse("2026-12-06T11:30:00Z");
 const observedAt = kickoff + 125 * 60_000;
@@ -108,6 +108,17 @@ test("a later browser read ignores a running score, malformed data and inaccessi
   );
   assert.equal(
     restoreFinalScores([fixture], ["sportscore"], observedAt, unavailable).size,
+    0,
+  );
+});
+
+test("ignores a prematurely finished score saved by an older browser build", () => {
+  const premature = { ...report, observedAt: kickoff + 56 * 60_000 };
+  const storage = memoryStorage(
+    JSON.stringify({ [fixtureKey(fixture)]: premature }),
+  );
+  assert.equal(
+    restoreFinalScores([fixture], ["sportscore"], observedAt, storage).size,
     0,
   );
 });

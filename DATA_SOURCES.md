@@ -95,7 +95,10 @@ The polling window ends four hours after kickoff. On each check, an unresolved
 disagreement can retain the last confirmed display if its evidence is less
 than two minutes old.
 The browser uses credential-free requests and stops contacting a match once
-it accepts full time. It keeps that verified final in local storage for
+it accepts full time. Ignore a full-time observation published less than 90
+minutes after kickoff, including saved reports. If SportScore calls a League
+Cup match finished and Thscore still has a valid in-progress report, keep
+polling the match. The browser keeps a verified final in local storage for
 display on the same browser and site for up to 48 hours after kickoff while
 the fixture is awaiting a published result. Rescheduling the match or
 disabling the source also prevents reuse. Running scores are never stored.
