@@ -168,7 +168,7 @@ test("Flashscore events match the League Cup kickoff and parse only reported goa
     kickoffAt: "2026-12-08T11:30:00Z",
   };
   const today =
-    '<h4>THAILAND: League Cup</h4><span class="live">52\'</span>Phichit United - Chonburi <a href="/match/8lmivVNH/" class="live">0-2</a><br />';
+    '<h4>THAILAND: League Cup</h4><span class="live">52\'</span>Phichit United - Chonburi <a href="/match/8lmivVNH/" class="live">0-3</a><br />';
   const incident = (minute: string, icon: string, name: string, team: string) =>
     '<div class="incident soccer">' +
     '<p class="i-field time-wide">' +
@@ -187,14 +187,15 @@ test("Flashscore events match the League Cup kickoff and parse only reported goa
   t.mock.method(globalThis, "fetch", (url: URL) => {
     paths.push(url.pathname);
     const html =
-      "<title>PHI 0-2 CHO | Phichit United - Chonburi</title>" +
+      "<title>PHI 0-3 CHO | Phichit United - Chonburi</title>" +
       '<div class="detail">08.12.2026 ' +
       hour +
       "</div>" +
-      '<div id="detail-tab-content"><h4>1st Half: <b>0-2</b></h4><div class="detail">' +
+      '<div id="detail-tab-content"><h4>1st Half: <b>0-3</b></h4><div class="detail">' +
       goal +
       goal +
       incident("32", "ball", "Another Scorer (Penalty)", "CHO") +
+      incident("36", "ball", "Phadungpattanodom B. (Own goal) ()", "CHO") +
       incident("44", "y-card", "Home Player", "PHI") +
       incident("45+2", "yr-card", "O&#39;Brien", "CHO") +
       incident("45+3", "r-card", "", "PHI") +
@@ -219,6 +220,7 @@ test("Flashscore events match the League Cup kickoff and parse only reported goa
     [
       ["15", "goal", "away", "Burapha Y.", undefined],
       ["32", "goal", "away", "Another Scorer", "penalty"],
+      ["36", "goal", "away", "Phadungpattanodom B.", "own-goal"],
       ["44", "yellow-card", "home", "Home Player", undefined],
       ["45+2", "red-card", "away", "O'Brien", "second-yellow"],
       ["45+3", "red-card", "home", "", undefined],

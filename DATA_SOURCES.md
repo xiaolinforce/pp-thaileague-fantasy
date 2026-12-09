@@ -44,6 +44,8 @@ paused match clock or an unchanged score can span several checks.
   both the ID and that spelling agree, verified by the [Chonburi FC player profile](https://chonburifootballclub.com/player/%E0%B8%A2%E0%B8%A8%E0%B8%81%E0%B8%A3-%E0%B8%9A%E0%B8%B9%E0%B8%A3%E0%B8%9E%E0%B8%B2/).
   Correct Thscore player `117414` to `อเล็กซานดรู ทูโดรี` only when the ID and
   original spelling both match. [Buriram United profile](https://www.buriramunited.com/th/team/detail/128).
+  Correct `ชูดิษ์ วรรณประเพลา` to `ชูคิด วรรณประเภา` only for Thscore player
+  `247939`. [Thai League player registry](https://competition.tl.prod.c0d1um.io/thaileague/api/player-public/all_players_search/?tournament=224&search=Wanpraphao).
   Review [Thscore's terms](https://www.thscore99.com/policy) before commercial use.
 
 Admins manage the sources in the order listed here at
@@ -81,9 +83,10 @@ cards and red cards, pick the most complete named list from FotMob, Flashscore
 Mobile, SportScore and HalaScore, in that order when coverage is equal. HalaScore
 incidents are available when it supplies the accepted score. Thscore fills in
 when none of those sources names a player for that kind. If all names are
-missing, use the list with the most reported incidents. Reject a goal list ahead
-of the displayed score. Use a single report per kind to avoid duplicate events
-with different names or minute formats.
+missing, use the list with the most reported incidents. Choose goals separately
+for each scoring side and reject a list ahead of that team's displayed score.
+Keep one report per side for goals and one per card kind to avoid duplicate
+events with different names or minute formats.
 
 The sources can disagree during a goal review. Track match progress and
 the source of corrections, and render shootout goals separately. If usable

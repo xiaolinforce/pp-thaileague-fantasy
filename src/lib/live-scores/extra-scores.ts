@@ -337,7 +337,7 @@ export async function readFlashscoreEvents(
   for (const [, minute, icon, name, code] of summary.matchAll(row)) {
     const type = flashEventTypes.get(icon);
     if (!type || (code !== teams[1] && code !== teams[2])) continue;
-    const playerDetail = /\s+\((Own goal|Penalty)?\)$/i.exec(name);
+    const playerDetail = /\s+\((Own goal|Penalty)?\)(?:\s+\(\))?$/i.exec(name);
     const player = flashPlayerName(
       playerDetail ? name.slice(0, playerDetail.index) : name,
     );

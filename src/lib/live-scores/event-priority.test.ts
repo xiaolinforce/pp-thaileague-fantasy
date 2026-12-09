@@ -92,3 +92,24 @@ test("uses the more complete reliable report and keeps Thscore as a fallback", (
     [...thscoreYellows, goal],
   );
 });
+
+test("retains a goal reported for one club while selecting a more complete report for the other", () => {
+  const namedAway = [goal, { ...goal, id: "fotmob-second", minute: "88" }];
+  const otherHome = {
+    ...goal,
+    id: "flash-home",
+    team: "home" as const,
+    minute: "90+4",
+    player: "",
+  };
+  assert.deepEqual(
+    selectLiveMatchEvents(
+      { ...score, home: 1 },
+      {
+        fotmob: namedAway,
+        flashscore: [otherHome, { ...goal, id: "flash-first" }],
+      },
+    ),
+    [...namedAway, otherHome],
+  );
+});

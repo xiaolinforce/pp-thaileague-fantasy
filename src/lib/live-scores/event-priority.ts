@@ -7,11 +7,6 @@ const priority = [
   "halascore",
   "thscore",
 ] as const;
-const kinds: readonly LiveMatchEvent["kind"][] = [
-  "goal",
-  "yellow-card",
-  "red-card",
-];
 type SupplementalProvider = Exclude<
   (typeof priority)[number],
   "sportscore" | "halascore"
@@ -31,6 +26,25 @@ function namedCount(rows: readonly LiveMatchEvent[]) {
   return rows.filter((row) => row.player.trim()).length;
 }
 
+function preferredEvents(candidates: readonly LiveMatchEvent[][]) {
+  // Choose one report to avoid duplicating events that differ across sources.
+  const fallback = candidates.at(-1) ?? [];
+  const bestNamed = candidates.slice(0, -1).reduce((best, rows) => {
+    const names = namedCount(rows);
+    const bestNames = namedCount(best);
+    return names > bestNames ||
+      (names > 0 && names === bestNames && rows.length > best.length)
+      ? rows
+      : best;
+  }, []);
+  if (bestNamed.length) return bestNamed;
+  if (namedCount(fallback)) return fallback;
+  return candidates.reduce(
+    (best, rows) => (rows.length > best.length ? rows : best),
+    [],
+  );
+}
+
 export function selectLiveMatchEvents(
   score: EventScore,
   supplemental: SupplementalReports,
@@ -40,34 +54,21 @@ export function selectLiveMatchEvents(
     halascore: score.eventsSource === "halascore" ? score.events : undefined,
     ...supplemental,
   };
-  const events = kinds.flatMap((kind) => {
-    const candidates = priority.map((provider) => {
-      const rows =
-        reports[provider]?.filter((event) => event.kind === kind) ?? [];
-      if (
-        kind === "goal" &&
-        (rows.filter((event) => event.team === "home").length > score.home ||
-          rows.filter((event) => event.team === "away").length > score.away)
-      )
-        return [];
-      return rows;
-    });
-    // A current report with more player names can cover incidents the higher
-    // priority source has yet to publish. Keep a single timeline per kind.
-    const fallback = candidates.at(-1) ?? [];
-    const bestNamed = candidates.slice(0, -1).reduce((best, rows) => {
-      const names = namedCount(rows);
-      const bestNames = namedCount(best);
-      return names > bestNames ||
-        (names > 0 && names === bestNames && rows.length > best.length)
-        ? rows
-        : best;
-    }, []);
-    if (bestNamed.length) return bestNamed;
-    if (namedCount(fallback)) return fallback;
-    return candidates.reduce((best, rows) =>
-      rows.length > best.length ? rows : best,
+  const pick = (kind: LiveMatchEvent["kind"], team?: LiveMatchEvent["team"]) =>
+    preferredEvents(
+      priority.map((provider) => {
+        const rows =
+          reports[provider]?.filter(
+            (event) => event.kind === kind && (!team || event.team === team),
+          ) ?? [];
+        return team && rows.length > score[team] ? [] : rows;
+      }),
     );
-  });
+  const events = [
+    ...pick("goal", "home"),
+    ...pick("goal", "away"),
+    ...pick("yellow-card"),
+    ...pick("red-card"),
+  ];
   return events.sort((a, b) => eventMinute(a) - eventMinute(b));
 }

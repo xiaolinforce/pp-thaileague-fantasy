@@ -15,6 +15,7 @@ const eventTypes = new Map<string, Pick<LiveMatchEvent, "kind" | "detail">>([
 const verifiedNames = new Map([
   ["242259:ยุทธกรบูรพา", "ยศกร บูรพา"],
   ["117414:อเล็กซานดรู  ทูโดรี่", "อเล็กซานดรู ทูโดรี"],
+  ["247939:ชูดิษ์ วรรณประเพลา", "ชูคิด วรรณประเภา"],
 ]);
 
 function playerName(value: string, playerId: string) {
