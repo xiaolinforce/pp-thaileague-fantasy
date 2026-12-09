@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { fixtureKey } from "./model.ts";
+import { fixtureKey, type LiveScore } from "./model.ts";
 import { createScorePoll } from "./poll.ts";
 import {
   defaultProviders,
@@ -333,4 +333,50 @@ test("keeps a League Cup match in play when SportScore reports full time early o
   assert.equal((await read()).score?.phase, "second-half");
   stale = true;
   assert.equal((await read()).score?.phase, "finished");
+});
+
+test("advances a verified Cup shootout with Flashscore kicks and preserves the match score", async (t) => {
+  const now = Date.parse("2026-12-09T13:48:45Z");
+  t.mock.timers.enable({ apis: ["Date"], now });
+  const cup = {
+    ...fixture,
+    competition: "Thai League Cup",
+    kickoffAt: "2026-12-09T11:00:00.000Z",
+    homeName: "Songkhla FC",
+    awayName: "Pattani FC",
+    homeThai: "สงขลา เอฟซี",
+    awayThai: "ปัตตานี เอฟซี",
+  };
+  let kicks = "5-4";
+  t.mock.method(globalThis, "fetch", (url: URL) => {
+    if (url.hostname === "th.thscore.today")
+      return new Response(
+        [
+          'var lastCreateTime_bfIndex="2026-12-09 21:48:42";',
+          "B[50]=[1119,'THA LC','Thailand League Cup'];",
+          "A[1]=[234,50,12,34,'สงขลา เอฟซี','ปัตตานี','2026-12-09 11:00:00','',-1,0,0,,,0,0,0,0,'A','B',,'',,'',100,'90,0-0;;2,0-0;0-0;',0];",
+        ].join("\n"),
+      );
+    if (url.pathname === "/")
+      return new Response(
+        '<h4>THAILAND: League Cup</h4><span>Penalties</span>Songkhla - Pattani <a href="/match/EoW1onVp/">0-0</a><br />',
+      );
+    return new Response(
+      `<title>SON 0-0 PAT | Songkhla - Pattani</title><div class="detail">09.12.2026 12:00</div><div id="detail-tab-content"><h4>Penalties: <b>${kicks}</b></h4></div></body>`,
+    );
+  });
+  const read = (previous?: LiveScore) =>
+    createScorePoll(
+      ["thscore", "flashscore"],
+      new AbortController().signal,
+      now,
+    )(cup, previous);
+  const { score } = await read();
+  assert.deepEqual(
+    [score?.phase, score?.home, score?.away, score?.homePens, score?.awayPens],
+    ["penalties", 0, 0, 5, 4],
+  );
+  assert.deepEqual(score?.sources, ["thscore", "flashscore"]);
+  kicks = "4-4";
+  assert.equal((await read(score)).score?.homePens, 5);
 });

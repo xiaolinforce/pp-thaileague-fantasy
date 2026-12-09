@@ -61,6 +61,7 @@ export function createScorePoll(
   const deadline = AbortSignal.any([signal, AbortSignal.timeout(budget)]);
   const thscoreEnabled = enabled.includes("thscore");
   const fotMobEnabled = enabled.includes("fotmob");
+  const flashscoreEnabled = enabled.includes("flashscore");
   const steps = enabled.map((provider, index) => {
     const remaining = enabled.length - index - 1;
     const timeout =
@@ -160,6 +161,30 @@ export function createScorePoll(
       } catch {
         details.push({ stage: "provider", reason: "unexpected-error" });
         providers[provider] = details;
+      }
+    }
+    if (
+      flashscoreEnabled &&
+      !deadline.aborted &&
+      score?.phase === "penalties" &&
+      competitionSlug(fixture) === "thai-league-cup"
+    ) {
+      try {
+        const { readFlashscoreCupShootout } = await import("./extra-scores");
+        const shootout = await readFlashscoreCupShootout(
+          fixture,
+          score,
+          AbortSignal.any([deadline, AbortSignal.timeout(2500)]),
+        );
+        if (shootout && advancesCupShootout(score, { ...score, ...shootout })) {
+          score = {
+            ...score,
+            ...shootout,
+            sources: [...new Set([...score.sources, "flashscore"])],
+          };
+        }
+      } catch {
+        // A supplemental tally must not prevent the verified score from appearing.
       }
     }
     if (

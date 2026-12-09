@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   read365Scores,
   readFlashscore,
+  readFlashscoreCupShootout,
   readFlashscoreEvents,
 } from "./extra-scores.ts";
 import type { ProviderFixture } from "./providers.ts";
@@ -261,4 +262,39 @@ test("Flashscore League Cup incidents match alternate spellings on both the list
     );
     assert.equal(events?.[0]?.player, "Scorer", scheduledName);
   }
+});
+
+test("reads a separate Flashscore Cup shootout only for a matching kickoff and match score", async (t) => {
+  const cup = {
+    ...fixture,
+    competition: "Thai League Cup",
+    kickoffAt: "2026-12-09T11:00:00.000Z",
+    homeName: "Songkhla FC",
+    awayName: "Pattani FC",
+  };
+  const listing =
+    '<h4>THAILAND: League Cup</h4><span>Penalties</span>Songkhla - Pattani <a href="/match/EoW1onVp/">0-0</a><br />';
+  const summary =
+    "<h4>Extra Time: <b>0-0</b></h4><h4>Penalties: <b>5-4</b></h4>";
+  let content = summary;
+  let kickoff = "09.12.2026 12:00";
+  t.mock.method(
+    globalThis,
+    "fetch",
+    (url: URL) =>
+      new Response(
+        url.pathname === "/"
+          ? listing
+          : `<title>SON 0-0 PAT | Songkhla - Pattani</title><div class="detail">After Extra Time</div><div class="detail">${kickoff}</div><div id="detail-tab-content">${content}</div></body>`,
+      ),
+  );
+  const read = (score = { home: 0, away: 0 }) =>
+    readFlashscoreCupShootout(cup, score, signal());
+  assert.deepEqual(await read(), { homePens: 5, awayPens: 4 });
+  assert.equal(await read({ home: 1, away: 1 }), null);
+  content += "<h4>Penalties: <b>6-5</b></h4>";
+  assert.equal(await read(), null);
+  content = summary;
+  kickoff = "09.12.2026 12:30";
+  assert.equal(await read(), null);
 });

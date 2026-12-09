@@ -291,6 +291,40 @@ export async function readFlashscore(
   );
 }
 
+export async function readFlashscoreCupShootout(
+  fixture: ProviderFixture,
+  score: { home: number; away: number },
+  signal: AbortSignal,
+): Promise<{ homePens: number; awayPens: number } | null> {
+  if (
+    competitionSlug(fixture) !== "thai-league-cup" ||
+    score.home !== score.away
+  )
+    return null;
+  const match = await readFlashDetail(fixture, signal);
+  if (!match) return null;
+  const matchScore =
+    /^[A-Z\d]{2,5}\s+(\d{1,2})-(\d{1,2})\s+[A-Z\d]{2,5}\s*$/.exec(match.title);
+  if (
+    !matchScore ||
+    Number(matchScore[1]) !== score.home ||
+    Number(matchScore[2]) !== score.away
+  )
+    return null;
+  const summary =
+    /<div id="detail-tab-content">([\s\S]*?)(?=<h5\b|<\/body>)/i.exec(
+      match.html.slice(match.dateIndex),
+    )?.[1];
+  const tallies = [
+    ...(summary ?? "").matchAll(
+      /<h4\b[^>]*>\s*Penalties:\s*<b>\s*(\d{1,2})\s*-\s*(\d{1,2})\s*<\/b>\s*<\/h4>/gi,
+    ),
+  ];
+  if (tallies.length !== 1) return null;
+  const [, home, away] = tallies[0];
+  return { homePens: Number(home), awayPens: Number(away) };
+}
+
 const flashEventTypes = new Map<
   string,
   Pick<LiveMatchEvent, "kind" | "detail">
