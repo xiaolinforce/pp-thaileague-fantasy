@@ -1,4 +1,4 @@
-import type { ScoreObservation } from "./model";
+import type { LiveMatchEvent, ScoreObservation } from "./model";
 import {
   competitionSlug,
   count,
@@ -25,11 +25,26 @@ const pageAliases = new Map([
 const fotMobCupAliases = new Map([
   ["bangkok-united", "true-bangkok-united"],
   ["phichit-united", "phichit-united-2025"],
+  ["mahasarakham-sam-bai-tao", "mahasarakham-sbt-fc"],
+  ["songkhla-united-fc", "songkhla-fc"],
+  ["nakhon-pathom", "nakhon-pathom-fc"],
+  ["khonkaen-united-fc", "khonkaen-united"],
+  ["nong-bua-pitchaya-fc", "nongbua-pitchaya-fc"],
 ]);
+
+const fotMobMatchPaths = new WeakMap<
+  ProviderFixture,
+  { id: string; path: string }
+>();
 
 function club(name: unknown) {
   const slug = teamSlug(name);
   return pageAliases.get(slug) ?? slug;
+}
+
+function fotMobCupClub(name: unknown) {
+  const key = club(name);
+  return fotMobCupAliases.get(key) ?? key;
 }
 
 function matches(
@@ -72,14 +87,139 @@ function* pageData(html: string, attribute: RegExp) {
   }
 }
 
-function fotMobGames(html: string) {
+function fotMobProps(html: string) {
   const [data] = pageData(html, /\bid=["']__NEXT_DATA__["']/i);
-  const props = record(data) && record(data.props) && data.props.pageProps;
+  return record(data) && record(data.props) ? data.props.pageProps : null;
+}
+
+function fotMobGames(html: string) {
+  const props = fotMobProps(html);
   const fixtures = record(props) && props.fixtures;
   return record(fixtures) && Array.isArray(fixtures.allMatches)
     ? (fixtures.allMatches as unknown[])
     : null;
 }
+
+export async function readFotMobEvents(
+  fixture: ProviderFixture,
+  signal: AbortSignal,
+): Promise<readonly LiveMatchEvent[] | null> {
+  const competition = competitionSlug(fixture);
+  const cup = competition === "thai-league-cup";
+  if (!cup && competition !== "thai-league-1") return null;
+  const leagueUrl = new URL(cup ? fotMobCup : fotMobLeague);
+  const normalizeClub = cup ? fotMobCupClub : club;
+  let match = fotMobMatchPaths.get(fixture);
+  if (!match) {
+    const listing = await readText(leagueUrl, signal);
+    if (listing === null) return null;
+    const fixtures = (fotMobGames(listing) ?? []).filter(
+      (row) =>
+        record(row) &&
+        record(row.home) &&
+        record(row.away) &&
+        record(row.status) &&
+        matches(
+          fixture,
+          row.home.name,
+          row.away.name,
+          row.status.utcTime,
+          normalizeClub,
+        ),
+    );
+    const [row] = fixtures;
+    if (
+      fixtures.length !== 1 ||
+      !record(row) ||
+      typeof row.pageUrl !== "string"
+    )
+      return null;
+    const path = /^(\/matches\/[a-z0-9-]+\/[a-z0-9]+)#([1-9]\d{0,11})$/i.exec(
+      row.pageUrl,
+    );
+    if (!path || String(row.id) !== path[2]) return null;
+    match = { id: path[2], path: path[1] };
+  }
+  const detail = await readText(new URL(match.path, leagueUrl), signal);
+  if (detail === null) return null;
+  const props = fotMobProps(detail);
+  const general = record(props) && props.general;
+  const leagueId = cup ? 11024 : 8984;
+  if (
+    !record(general) ||
+    String(general.matchId) !== match.id ||
+    general.leagueId !== leagueId ||
+    general.started !== true ||
+    !record(general.homeTeam) ||
+    !record(general.awayTeam) ||
+    !matches(
+      fixture,
+      general.homeTeam.name,
+      general.awayTeam.name,
+      general.matchTimeUTCDate,
+      normalizeClub,
+    )
+  ) {
+    fotMobMatchPaths.delete(fixture);
+    return null;
+  }
+  fotMobMatchPaths.set(fixture, match);
+  const content = record(props) && props.content;
+  const matchFacts = record(content) && content.matchFacts;
+  const timeline = record(matchFacts) && matchFacts.events;
+  if (!record(timeline) || !Array.isArray(timeline.events)) return null;
+
+  const events = new Map<string, LiveMatchEvent>();
+  for (const row of timeline.events) {
+    if (
+      !record(row) ||
+      typeof row.isHome !== "boolean" ||
+      row.isPenaltyShootoutEvent === true
+    )
+      continue;
+    const kind =
+      row.type === "Goal"
+        ? "goal"
+        : row.type === "Card"
+          ? fotMobCardKind.get(row.card)
+          : undefined;
+    if (!kind) continue;
+    const time = count(row.time);
+    const stoppage = count(row.overloadTime);
+    if (time === undefined || time > 120 || (stoppage ?? 0) > 30) continue;
+    const minute = stoppage ? `${time}+${stoppage}` : String(time);
+    const player =
+      record(row.player) && typeof row.player.name === "string"
+        ? row.player.name.trim()
+        : "";
+    if (player.length > 120 || /[<>\p{Cc}]/u.test(player)) continue;
+    const team = row.isHome ? "home" : "away";
+    const id = [
+      "fotmob",
+      match.id,
+      kind,
+      team,
+      minute,
+      count(row.playerId) ?? player,
+    ].join(":");
+    const detail =
+      row.ownGoal === true
+        ? "own-goal"
+        : row.goalDescriptionKey === "penalty"
+          ? "penalty"
+          : row.card === "YellowRed"
+            ? "second-yellow"
+            : undefined;
+    events.set(id, { id, kind, team, minute, player, detail });
+  }
+  return [...events.values()];
+}
+
+const fotMobCardKind = new Map<unknown, LiveMatchEvent["kind"]>([
+  ["Yellow", "yellow-card"],
+  ["Red", "red-card"],
+  ["YellowRed", "red-card"],
+]);
 
 function scoreFromClock(
   source: "fotmob" | "soccervista",
@@ -211,10 +351,6 @@ export async function readFotMobCupClock(
   if (competitionSlug(fixture) !== "thai-league-cup") return null;
   const html = await readText(new URL(fotMobCup), signal);
   if (html === null) return null;
-  const cupClub = (name: unknown) => {
-    const slug = club(name);
-    return fotMobCupAliases.get(slug) ?? slug;
-  };
   const found = (fotMobGames(html) ?? []).filter(
     (row) =>
       record(row) &&
@@ -226,7 +362,7 @@ export async function readFotMobCupClock(
         row.home.name,
         row.away.name,
         row.status.utcTime,
-        cupClub,
+        fotMobCupClub,
       ),
   );
   if (found.length !== 1 || !record(found[0]) || !record(found[0].status))

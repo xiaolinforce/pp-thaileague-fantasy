@@ -12,6 +12,10 @@ const eventTypes = new Map<string, Pick<LiveMatchEvent, "kind" | "detail">>([
   ["8", { kind: "goal", detail: "own-goal" }],
   ["9", { kind: "red-card", detail: "second-yellow" }],
 ]);
+const verifiedNames = new Map([
+  ["242259:ยุทธกรบูรพา", "ยศกร บูรพา"],
+  ["117414:อเล็กซานดรู  ทูโดรี่", "อเล็กซานดรู ทูโดรี"],
+]);
 
 function playerName(value: string, playerId: string) {
   const reportedName = value
@@ -22,10 +26,7 @@ function playerName(value: string, playerId: string) {
     })
     .replace(/\s+\(Assist:[^)]*\)$/i, "")
     .trim();
-  // Thscore's player 242259 is named ยศกร บูรพา by Chonburi FC.
-  return playerId === "242259" && reportedName === "ยุทธกรบูรพา"
-    ? "ยศกร บูรพา"
-    : reportedName;
+  return verifiedNames.get(`${playerId}:${reportedName}`) ?? reportedName;
 }
 
 // The CDN exposes JavaScript assignments. Read only the literals belonging to

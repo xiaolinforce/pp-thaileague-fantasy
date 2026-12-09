@@ -26,9 +26,10 @@ const red: LiveMatchEvent = {
 };
 const score = { home: 0, away: 2, events: [goal], eventsSource: "sportscore" };
 
-test("prefers SportScore, then Flashscore, then Thscore for each kind with a player name", () => {
+test("prefers FotMob and Flashscore when named reports are equally complete", () => {
   const events = selectLiveMatchEvents(score, {
-    flashscore: [{ ...goal, id: "flash-goal", minute: "45+2" }, yellow],
+    fotmob: [{ ...goal, id: "fotmob-goal", minute: "47" }],
+    flashscore: [{ ...goal, id: "flash-goal", minute: "46" }, yellow],
     thscore: [
       { ...goal, id: "thscore-goal" },
       { ...yellow, id: "thscore-yellow" },
@@ -37,7 +38,7 @@ test("prefers SportScore, then Flashscore, then Thscore for each kind with a pla
   });
   assert.deepEqual(
     events.map(({ id }) => id),
-    ["flash-yellow", "thscore-red", "sport-goal"],
+    ["flash-yellow", "thscore-red", "fotmob-goal"],
   );
 });
 
@@ -66,5 +67,28 @@ test("uses named fallback events and ignores goals ahead of the verified score",
   assert.deepEqual(
     selectLiveMatchEvents(scoreWithoutName, {}),
     scoreWithoutName.events,
+  );
+});
+
+test("uses the more complete reliable report and keeps Thscore as a fallback", () => {
+  const flashGoals = [goal, { ...goal, id: "flash-second-goal", minute: "63" }];
+  const thscoreGoals = flashGoals.map((event) => ({
+    ...event,
+    id: `thscore-${event.id}`,
+  }));
+  const thscoreYellows = [yellow, { ...yellow, id: "thscore-second-yellow" }];
+  assert.deepEqual(
+    selectLiveMatchEvents(score, {
+      fotmob: [{ ...goal, id: "fotmob-goal" }],
+      flashscore: flashGoals,
+      thscore: thscoreGoals,
+    }),
+    flashGoals,
+  );
+  assert.deepEqual(
+    selectLiveMatchEvents(score, {
+      thscore: [...thscoreGoals, ...thscoreYellows],
+    }),
+    [...thscoreYellows, goal],
   );
 });

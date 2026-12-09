@@ -93,8 +93,6 @@ export function FixturesBrowser({
     [weekFixtures, data.organizerTournamentId],
   );
   const scores = useLiveScores(scoreFixtures, "/fixtures", enabled);
-  const flashscoreEnabled = enabled.includes("flashscore");
-  const thscoreEnabled = enabled.includes("thscore");
   const fixturesByDate = weekFixtures.reduce<Map<string, typeof weekFixtures>>(
     (groups, fixture) => {
       const label = formatMatchDate(fixture.kickoffAt, language);
@@ -209,12 +207,8 @@ export function FixturesBrowser({
                       home={localize(fixture.home.name, language)}
                       away={localize(fixture.away.name, language)}
                       score={score}
-                      flashscoreFixture={
-                        flashscoreEnabled ? providerFixture : undefined
-                      }
-                      thscoreFixture={
-                        thscoreEnabled ? providerFixture : undefined
-                      }
+                      fixture={providerFixture}
+                      enabled={enabled}
                     >
                       {rowContent}
                     </LiveMatchDialog>

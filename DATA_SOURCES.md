@@ -42,6 +42,8 @@ paused match clock or an unchanged score can span several checks.
   literals for the exact provider match ID discovered from the score snapshot.
   Thscore player `242259` can arrive as `ยุทธกรบูรพา`. Use `ยศกร บูรพา` when
   both the ID and that spelling agree, verified by the [Chonburi FC player profile](https://chonburifootballclub.com/player/%E0%B8%A2%E0%B8%A8%E0%B8%81%E0%B8%A3-%E0%B8%9A%E0%B8%B9%E0%B8%A3%E0%B8%9E%E0%B8%B2/).
+  Correct Thscore player `117414` to `อเล็กซานดรู ทูโดรี` only when the ID and
+  original spelling both match. [Buriram United profile](https://www.buriramunited.com/th/team/detail/128).
   Review [Thscore's terms](https://www.thscore99.com/policy) before commercial use.
 
 Admins manage the six sources in the order listed here at
@@ -62,14 +64,19 @@ Verify the current format and coverage with licensed access before rollout.
    scores in the league page. Its League Cup listing can supply the displayed
    extra-time minute when the exact fixture and score match and its period
    timestamps corroborate a fresh report. Keep the confirmed phase label
-   when the clock is missing or stale.
+   when the clock is missing or stale. When a T1 or League Cup match dialog
+   opens, verify the kickoff, clubs, competition and match ID again on the
+   linked detail page, then read named goals and cards from its timeline.
+   Exclude shootout kicks.
 4. [SoccerVista](https://www.soccervista.com/terms/) links T1 matches through structured event data. The match header and kickoff must agree.
 
-Match events use a separate fixed priority among enabled sources: SportScore,
-then Flashscore Mobile, then Thscore. For goals, yellow cards and red cards,
-choose the first source with a reported name for that kind. If no source names
-a player, choose the first that reports the incident kind. Use a single report
-per kind to avoid duplicate events with different names or minute formats.
+Match events use a separate priority among enabled sources. For goals, yellow
+cards and red cards, pick the most complete named list from FotMob, Flashscore
+Mobile and SportScore, in that order when coverage is equal. Thscore fills in
+when none of those sources names a player for that kind. If all names are
+missing, use the list with the most reported incidents. Reject a goal list ahead
+of the displayed score. Use a single report per kind to avoid duplicate events
+with different names or minute formats.
 
 The sources can disagree during a goal review. Track match progress and
 the source of corrections, and render shootout goals separately. If usable

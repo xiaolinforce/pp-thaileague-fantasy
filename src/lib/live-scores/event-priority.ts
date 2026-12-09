@@ -1,6 +1,6 @@
 import type { LiveMatchEvent, LiveScore } from "./model";
 
-const priority = ["sportscore", "flashscore", "thscore"] as const;
+const priority = ["fotmob", "flashscore", "sportscore", "thscore"] as const;
 const kinds: readonly LiveMatchEvent["kind"][] = [
   "goal",
   "yellow-card",
@@ -16,6 +16,10 @@ function eventMinute(event: LiveMatchEvent) {
   if (!event.minute) return Infinity;
   const [minute, stoppage = "0"] = event.minute.split("+");
   return Number(minute) * 100 + Number(stoppage);
+}
+
+function namedCount(rows: readonly LiveMatchEvent[]) {
+  return rows.filter((row) => row.player.trim()).length;
 }
 
 export function selectLiveMatchEvents(
@@ -38,12 +42,21 @@ export function selectLiveMatchEvents(
         return [];
       return rows;
     });
-    // Use one timeline per incident kind to avoid duplicating events whose
-    // minutes or player names differ across sources.
-    return (
-      candidates.find((rows) => rows.some((event) => event.player.trim())) ??
-      candidates.find((rows) => rows.length) ??
-      []
+    // A current report with more player names can cover incidents the higher
+    // priority source has yet to publish. Keep a single timeline per kind.
+    const fallback = candidates.at(-1) ?? [];
+    const bestNamed = candidates.slice(0, -1).reduce((best, rows) => {
+      const names = namedCount(rows);
+      const bestNames = namedCount(best);
+      return names > bestNames ||
+        (names > 0 && names === bestNames && rows.length > best.length)
+        ? rows
+        : best;
+    }, []);
+    if (bestNamed.length) return bestNamed;
+    if (namedCount(fallback)) return fallback;
+    return candidates.reduce((best, rows) =>
+      rows.length > best.length ? rows : best,
     );
   });
   return events.sort((a, b) => eventMinute(a) - eventMinute(b));

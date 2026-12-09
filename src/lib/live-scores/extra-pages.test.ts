@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   readFotMob,
   readFotMobCupClock,
+  readFotMobEvents,
   readSoccerVista,
 } from "./extra-pages.ts";
 import type { ProviderFixture } from "./providers.ts";
@@ -30,11 +31,15 @@ const game = {
 };
 const signal = () => new AbortController().signal;
 
-function fotMobPage(allMatches: unknown[]) {
-  const data = { props: { pageProps: { fixtures: { allMatches } } } };
+function fotMobDocument(pageProps: unknown) {
+  const data = { props: { pageProps } };
   return new Response(
     `<script id="__NEXT_DATA__" type="application/json">${JSON.stringify(data)}</script>`,
   );
+}
+
+function fotMobPage(allMatches: unknown[]) {
+  return fotMobDocument({ fixtures: { allMatches } });
 }
 
 test("FotMob reads running and stoppage clocks from the league fixture list", async (t) => {
@@ -69,6 +74,99 @@ test("FotMob rejects ambiguous, mismatched, invalid and inactive rows", async (t
     ].map((status) => [{ ...game, status: { ...game.status, ...status } }]),
   ])
     assert.equal(await readFotMob(fixture, signal()), null);
+});
+
+test("FotMob Cup events validate listing and detail identity and exclude shootout kicks", async (t) => {
+  const cup = {
+    ...fixture,
+    organizerTournamentId: "231",
+    homeName: "Mahasarakham CC FC",
+  };
+  const home = { name: "Mahasarakham Sam Bai Tao" };
+  const match = {
+    ...game,
+    id: "1000023094",
+    home,
+    pageUrl: "/matches/mahasarakham-vs-ayutthaya/abc123#1000023094",
+  };
+  const general = {
+    matchId: match.id,
+    leagueId: 11024,
+    started: true,
+    homeTeam: home,
+    awayTeam: match.away,
+    matchTimeUTCDate: utcTime,
+  };
+  const penalty = {
+    type: "Goal",
+    time: 18,
+    isHome: true,
+    goalDescriptionKey: "penalty",
+    player: { name: "Named Player" },
+  };
+  const foul = {
+    type: "Card",
+    card: "YellowRed",
+    time: 90,
+    overloadTime: 4,
+    isHome: false,
+    player: { name: "Dismissed Player" },
+  };
+  let listing = [match];
+  let matchGeneral = general;
+  t.mock.method(globalThis, "fetch", (url: URL) => {
+    assert.equal(url.origin, "https://www.fotmob.com");
+    if (url.pathname === "/leagues/11024/overview/league-cup")
+      return fotMobPage(listing);
+    assert.equal(url.pathname, "/matches/mahasarakham-vs-ayutthaya/abc123");
+    return fotMobDocument({
+      general: matchGeneral,
+      content: {
+        matchFacts: {
+          events: {
+            events: [
+              penalty,
+              penalty,
+              foul,
+              {
+                ...penalty,
+                time: 55,
+                isHome: false,
+                goalDescriptionKey: "owngoal",
+                ownGoal: true,
+              },
+              { ...penalty, time: 3, isPenaltyShootoutEvent: true },
+              { ...foul, time: 35, overloadTime: null, card: "Yellow" },
+            ],
+          },
+        },
+      },
+    });
+  });
+
+  const events = await readFotMobEvents(cup, signal());
+  assert.deepEqual(
+    events?.map(({ kind, team, minute, detail, player }) => [
+      kind,
+      team,
+      minute,
+      detail,
+      player,
+    ]),
+    [
+      ["goal", "home", "18", "penalty", "Named Player"],
+      ["red-card", "away", "90+4", "second-yellow", "Dismissed Player"],
+      ["goal", "away", "55", "own-goal", "Named Player"],
+      ["yellow-card", "away", "35", undefined, "Dismissed Player"],
+    ],
+  );
+  matchGeneral = { ...general, matchTimeUTCDate: "2025-02-02T12:00:00Z" };
+  assert.equal(await readFotMobEvents(cup, signal()), null);
+  matchGeneral = general;
+  listing = [match, match];
+  assert.equal(await readFotMobEvents(cup, signal()), null);
+  listing = [{ ...match, pageUrl: `//example.test${match.pageUrl}` }];
+  assert.equal(await readFotMobEvents(cup, signal()), null);
 });
 
 test("FotMob's Cup clock requires the same verified fixture, score and extra-time half", async (t) => {

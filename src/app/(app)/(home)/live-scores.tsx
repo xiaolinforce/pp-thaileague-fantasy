@@ -149,8 +149,8 @@ export function HomeLiveMatchRow({
       home={home}
       away={away}
       score={score}
-      flashscoreFixture={enabled.includes("flashscore") ? fixture : undefined}
-      thscoreFixture={enabled.includes("thscore") ? fixture : undefined}
+      fixture={fixture}
+      enabled={enabled}
     >
       {children}
     </LiveMatchDialog>

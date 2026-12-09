@@ -22,6 +22,7 @@ import {
   findThscoreMatchId,
   type ProviderFixture,
 } from "@/lib/live-scores/providers";
+import type { LiveProvider } from "@/lib/live-scores/sources";
 import { cn } from "@/lib/utils";
 
 const eventLabels = {
@@ -48,47 +49,68 @@ type DialogScore = Pick<
 >;
 
 type EventResult = {
-  flashscoreKey: string | undefined;
-  thscoreKey: string | undefined;
+  key: string;
   flashscore?: readonly LiveMatchEvent[];
+  fotmob?: readonly LiveMatchEvent[];
   thscore?: readonly LiveMatchEvent[];
 };
 
+async function readThscoreReport(
+  fixture: ProviderFixture,
+  signal: AbortSignal,
+  knownId: string | undefined,
+) {
+  const matchId = knownId ?? (await findThscoreMatchId(fixture, signal));
+  if (!matchId || signal.aborted) return;
+  const { readThscoreEvents } =
+    await import("@/lib/live-scores/thscore-events");
+  const events = await readThscoreEvents(matchId, signal);
+  return { matchId, events };
+}
+
 function useSupplementalEvents(
-  flashscoreFixture: ProviderFixture | undefined,
-  thscoreFixture: ProviderFixture | undefined,
+  fixture: ProviderFixture | undefined,
+  enabled: readonly LiveProvider[],
   open: boolean,
 ) {
-  const flashscoreKey = flashscoreFixture
-    ? fixtureKey(flashscoreFixture)
-    : undefined;
-  const thscoreKey = thscoreFixture ? fixtureKey(thscoreFixture) : undefined;
+  const flashscoreEnabled = enabled.includes("flashscore");
+  const fotMobEnabled = enabled.includes("fotmob");
+  const thscoreEnabled = enabled.includes("thscore");
+  const key =
+    fixture && (flashscoreEnabled || fotMobEnabled || thscoreEnabled)
+      ? JSON.stringify([
+          fixtureKey(fixture),
+          flashscoreEnabled,
+          fotMobEnabled,
+          thscoreEnabled,
+        ])
+      : undefined;
   const [result, setResult] = useState<EventResult>();
-  const readFlashscore = useEffectEvent(async (signal: AbortSignal) => {
-    if (!flashscoreFixture) return null;
-    const { readFlashscoreEvents } =
-      await import("@/lib/live-scores/extra-scores");
-    return signal.aborted
-      ? null
-      : readFlashscoreEvents(flashscoreFixture, signal);
-  });
-  const readThscore = useEffectEvent(
-    async (signal: AbortSignal, knownId: string | undefined) => {
-      if (!thscoreFixture) return;
-      const matchId =
-        knownId ?? (await findThscoreMatchId(thscoreFixture, signal));
-      if (!matchId || signal.aborted) return;
-      const { readThscoreEvents } =
-        await import("@/lib/live-scores/thscore-events");
-      const events = signal.aborted
-        ? null
-        : await readThscoreEvents(matchId, signal);
-      return { matchId, events };
+  const read = useEffectEvent(
+    (signal: AbortSignal, knownThscoreId?: string) => {
+      if (!fixture) return;
+      return Promise.allSettled([
+        flashscoreEnabled
+          ? import("@/lib/live-scores/extra-scores").then(
+              ({ readFlashscoreEvents }) =>
+                readFlashscoreEvents(fixture, signal),
+            )
+          : null,
+        fotMobEnabled
+          ? import("@/lib/live-scores/extra-pages").then(
+              ({ readFotMobEvents }) => readFotMobEvents(fixture, signal),
+            )
+          : null,
+        thscoreEnabled
+          ? readThscoreReport(fixture, signal, knownThscoreId)
+          : undefined,
+      ]);
     },
   );
 
   useEffect(() => {
-    if (!open || (!flashscoreKey && !thscoreKey)) return;
+    if (!open || !key) return;
+    const reportKey = key;
     let thscoreMatchId: string | undefined;
     let active: AbortController | undefined;
     let nextPoll: ReturnType<typeof setTimeout> | undefined;
@@ -101,20 +123,21 @@ function useSupplementalEvents(
         controller.signal,
         AbortSignal.timeout(8000),
       ]);
-      const [flashscore, thscore] = await Promise.allSettled([
-        readFlashscore(signal),
-        readThscore(signal, thscoreMatchId),
-      ]);
-      if (controller.signal.aborted) return;
+      const reports = await read(signal, thscoreMatchId);
+      if (controller.signal.aborted || !reports) return;
+      const [flashscore, fotmob, thscore] = reports;
       const thscoreReport =
         thscore.status === "fulfilled" ? thscore.value : undefined;
       thscoreMatchId ??= thscoreReport?.matchId;
       setResult({
-        flashscoreKey,
-        thscoreKey,
+        key: reportKey,
         flashscore:
           flashscore.status === "fulfilled"
             ? (flashscore.value ?? undefined)
+            : undefined,
+        fotmob:
+          fotmob.status === "fulfilled"
+            ? (fotmob.value ?? undefined)
             : undefined,
         thscore: thscoreReport?.events ?? undefined,
       });
@@ -136,12 +159,12 @@ function useSupplementalEvents(
       document.removeEventListener("visibilitychange", handleVisibility);
       stop();
     };
-  }, [flashscoreKey, thscoreKey, open]);
+  }, [key, open]);
 
-  return result?.flashscoreKey === flashscoreKey &&
-    result?.thscoreKey === thscoreKey
-    ? result
-    : undefined;
+  return {
+    reports: result?.key === key ? result : undefined,
+    canRead: Boolean(key),
+  };
 }
 
 export function LiveMatchDialog({
@@ -151,8 +174,8 @@ export function LiveMatchDialog({
   away,
   language,
   score,
-  flashscoreFixture,
-  thscoreFixture,
+  fixture,
+  enabled,
 }: {
   children: ReactNode;
   className: string;
@@ -160,8 +183,8 @@ export function LiveMatchDialog({
   away: string;
   language: AppLanguage;
   score: DialogScore;
-  flashscoreFixture?: ProviderFixture;
-  thscoreFixture?: ProviderFixture;
+  fixture?: ProviderFixture;
+  enabled: readonly LiveProvider[];
 }) {
   const text = (th: string, en: string) => (language === "th" ? th : en);
   const title =
@@ -170,15 +193,8 @@ export function LiveMatchDialog({
       : text("เหตุการณ์สด", "Live match events");
   const scoreline = `${home} ${score.home}–${score.away} ${away}`;
   const [open, setOpen] = useState(false);
-  const fallback = useSupplementalEvents(
-    flashscoreFixture,
-    thscoreFixture,
-    open,
-  );
-  const events = selectLiveMatchEvents(score, {
-    flashscore: fallback?.flashscore,
-    thscore: fallback?.thscore,
-  });
+  const { reports, canRead } = useSupplementalEvents(fixture, enabled, open);
+  const events = selectLiveMatchEvents(score, reports ?? {});
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -281,8 +297,7 @@ export function LiveMatchDialog({
                 </li>
               ))}
             </ol>
-          ) : (flashscoreFixture || thscoreFixture) &&
-            fallback === undefined ? (
+          ) : canRead && reports === undefined ? (
             <p className="fixture-match-empty">
               {text("กำลังโหลดเหตุการณ์…", "Loading match events…")}
             </p>

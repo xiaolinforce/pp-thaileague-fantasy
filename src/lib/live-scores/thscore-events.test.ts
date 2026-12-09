@@ -66,12 +66,15 @@ test("corrects the verified spelling only for the matching Thscore player", asyn
   const phichitMatch = "3118011";
   const knownPlayer = "[1,15,4272,242259,0,2,'ยุทธกรบูรพา','',0,'',0,1,'']";
   const otherPlayer = knownPlayer.replace(",242259,", ",242258,");
+  const tudorie =
+    "[7,14,4272,117414,0,2,'อเล็กซานดรู  ทูโดรี่','',0,'',0,1,'']";
   t.mock.method(
     globalThis,
     "fetch",
     () =>
       new Response(
-        header + feed(`${knownPlayer},${otherPlayer}`, phichitMatch),
+        header +
+          feed([knownPlayer, otherPlayer, tudorie].join(","), phichitMatch),
       ),
   );
   const events = await readThscoreEvents(
@@ -80,7 +83,7 @@ test("corrects the verified spelling only for the matching Thscore player", asyn
   );
   assert.deepEqual(
     events?.map(({ player }) => player),
-    ["ยศกร บูรพา", "ยุทธกรบูรพา"],
+    ["ยศกร บูรพา", "ยุทธกรบูรพา", "อเล็กซานดรู ทูโดรี"],
   );
 });
 
