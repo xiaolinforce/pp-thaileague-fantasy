@@ -215,6 +215,37 @@ test("discovers League Cup fixtures under the home clubs' SportScore slugs", asy
   assert.deepEqual(calls, [...clubs.keys()]);
 });
 
+test("SportScore cannot close a knockout match with a bare draw", async (t) => {
+  const cup = {
+    ...fixture,
+    organizerTournamentId: "231",
+    competition: "Thai League Cup",
+  };
+  const match = {
+    ...row,
+    competition: "Thai League Cup",
+    id: "123abc",
+    status: "finished",
+    status_text: "Finished",
+    home_score: 0,
+    away_score: 0,
+  };
+  t.mock.method(globalThis, "fetch", () =>
+    Response.json({
+      sport: "football",
+      updated: published,
+      matches: [match],
+      match,
+    }),
+  );
+  const diagnostics: ProviderDiagnostic[] = [];
+  assert.equal(
+    await readSportScore(cup, new AbortController().signal, diagnostics),
+    null,
+  );
+  assert.deepEqual(diagnostics, [{ stage: "match", reason: "invalid-score" }]);
+});
+
 test("fails closed on ambiguous identities, wrong competition, kickoff, sides, status or scores", async (t) => {
   let matches: unknown[] = [];
   t.mock.method(globalThis, "fetch", () =>
@@ -511,6 +542,21 @@ test("verifies League Cup finals and keeps shootout kicks separate from match go
     minute: undefined,
     observedAt: Date.parse("2020-12-05T12:35:00Z"),
   });
+
+  goals = "0,0";
+  explanation = ";|;|;|90,0-0;;2,0-0;0-0;";
+  const pending = await read();
+  assert.deepEqual(
+    [
+      pending?.phase,
+      pending?.home,
+      pending?.away,
+      pending?.homePens,
+      pending?.awayPens,
+    ],
+    ["penalties", 0, 0, 0, 0],
+  );
+  goals = "1,1";
 
   for (explanation of [
     "90,1-1;4-4;1,2-1;;1",

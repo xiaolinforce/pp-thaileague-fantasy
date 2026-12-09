@@ -247,6 +247,20 @@ export function competitionSlug(fixture: ProviderFixture) {
   );
 }
 
+export function isUndecidedCupFinal(
+  fixture: ProviderFixture,
+  score: ScoreObservation,
+) {
+  return (
+    score.phase === "finished" &&
+    competitionSlug(fixture) === "thai-league-cup" &&
+    score.home === score.away &&
+    (score.homePens === undefined ||
+      score.awayPens === undefined ||
+      score.homePens === score.awayPens)
+  );
+}
+
 function isSportScoreFixture(
   row: unknown,
   fixture: ProviderFixture,
@@ -512,7 +526,12 @@ export async function readSportScore(
     diagnostics?.push({ stage: "match", reason: "match-mismatch" });
     return null;
   }
-  return sportObservation(data.match, data.updated, diagnostics);
+  const score = sportObservation(data.match, data.updated, diagnostics);
+  if (score && isUndecidedCupFinal(fixture, score)) {
+    diagnostics?.push({ stage: "match", reason: "invalid-score" });
+    return null;
+  }
+  return score;
 }
 
 // The feed is JavaScript. Parse only the expected literal fields as text.
@@ -749,14 +768,21 @@ export async function readThscore(
     diagnostics?.push({ stage: "match", reason: "no-playing-phase" });
     return null;
   }
-  const score =
+  // The board sometimes switches its headline to full time before the
+  // separately reported shootout has concluded.
+  const pendingShootout =
     cup && phase === "finished"
+      ? thscoreCupShootout(game.homeScore, game.awayScore, game.cupDetails)
+      : null;
+  const score =
+    pendingShootout ??
+    (cup && phase === "finished"
       ? thscoreCupFinal(game.homeScore, game.awayScore, game.cupDetails)
       : phase === "extra-time"
         ? thscoreCupExtraTime(game.homeScore, game.awayScore, game.cupDetails)
         : phase === "penalties"
           ? thscoreCupShootout(game.homeScore, game.awayScore, game.cupDetails)
-          : { home: game.homeScore, away: game.awayScore };
+          : { home: game.homeScore, away: game.awayScore });
   if (!score) {
     diagnostics?.push({ stage: "match", reason: "invalid-score" });
     return null;
@@ -770,7 +796,7 @@ export async function readThscore(
       : undefined;
   return {
     source: "thscore",
-    phase,
+    phase: pendingShootout ? "penalties" : phase,
     ...score,
     observedAt,
     minute,

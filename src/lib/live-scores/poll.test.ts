@@ -291,7 +291,8 @@ test("keeps a League Cup match in play when SportScore reports full time early o
     status: "finished",
     status_text: "Finished",
     home_score: 0,
-    away_score: 0,
+    away_score: 1,
+    incidents: [{ type: "Goal", is_goal: true, home_score: 0, away_score: 1 }],
   };
   t.mock.timers.enable({
     apis: ["Date"],
@@ -315,7 +316,7 @@ test("keeps a League Cup match in play when SportScore reports full time early o
       [
         `var lastCreateTime_bfIndex="${created}";`,
         "B[50]=[1119,'THA LC','Thailand League Cup'];",
-        `A[1]=[123,50,12,34,'บุรีรัมย์ ยูไนเต็ด','การท่าเรือ เอฟซี','2020-12-05 11:00:00','${phase === 2 ? "" : "2020-12-05 12:00:00"}',${phase},0,0,,,0,0];`,
+        `A[1]=[123,50,12,34,'บุรีรัมย์ ยูไนเต็ด','การท่าเรือ เอฟซี','2020-12-05 11:00:00','${phase === 2 ? "" : "2020-12-05 12:00:00"}',${phase},0,1,,,0,0];`,
       ].join("\n"),
     );
   });

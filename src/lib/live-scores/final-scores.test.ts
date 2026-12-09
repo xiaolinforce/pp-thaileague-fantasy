@@ -13,6 +13,9 @@ const fixture = {
   id: "fixture",
   kickoffAt: new Date(kickoff).toISOString(),
   status: "scheduled",
+  competition: "Thai League 1",
+  homeName: "Buriram United",
+  awayName: "Port FC",
 };
 const report = {
   source: "sportscore",
@@ -120,5 +123,23 @@ test("ignores a prematurely finished score saved by an older browser build", () 
   assert.equal(
     restoreFinalScores([fixture], ["sportscore"], observedAt, storage).size,
     0,
+  );
+});
+
+test("restores a tied Cup result only with a decisive shootout tally", () => {
+  const cup = { ...fixture, organizerTournamentId: "231" };
+  const reports = (
+    score: typeof report & { homePens?: number; awayPens?: number },
+  ) => memoryStorage(JSON.stringify({ [fixtureKey(cup)]: score }));
+  const restore = (storage: ReturnType<typeof reports>) =>
+    restoreFinalScores([cup], ["sportscore"], observedAt, storage).get(cup.id);
+  assert.equal(restore(reports(report)), undefined);
+  assert.equal(
+    restore(reports({ ...report, homePens: 4, awayPens: 4 })),
+    undefined,
+  );
+  assert.equal(
+    restore(reports({ ...report, homePens: 5, awayPens: 4 }))?.homePens,
+    5,
   );
 });

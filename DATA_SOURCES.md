@@ -33,7 +33,9 @@ paused match clock or an unchanged score can span several checks.
   supplies first-half, half-time, second-half and verified extra-time and
   shootout scores. Check for a verified phase transition near the end of
   regulation or extra time. During the shootout, prefer verified advancing
-  kick totals if SportScore has yet to publish the latest attempts. At full
+  kick totals if SportScore has yet to publish the latest attempts. A verified
+  in-progress shootout takes precedence over a premature full-time headline
+  from Thscore. At full
   time read the match explanation separately
   from the headline for extra-time and shootout goals. Unsupported explanations,
   unknown phases and ambiguous matches are discarded.
@@ -101,7 +103,9 @@ The browser uses credential-free requests and stops contacting a match once
 it accepts full time. Ignore a full-time observation published less than 90
 minutes after kickoff, including saved reports. If SportScore calls a League
 Cup match finished and Thscore still has a valid in-progress report, keep
-polling the match. The browser keeps a verified final in local storage for
+polling the match. A tied League Cup final requires a decisive shootout tally,
+including when the report comes from browser storage. The browser keeps a
+verified final in local storage for
 display on the same browser and site for up to 48 hours after kickoff while
 the fixture is awaiting a published result. Rescheduling the match or
 disabling the source also prevents reuse. Running scores are never stored.

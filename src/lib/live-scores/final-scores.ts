@@ -2,10 +2,10 @@ import {
   fixtureKey,
   isLiveCandidate,
   resolveLiveScore,
-  type LiveFixture,
   type LiveScore,
   type ScoreObservation,
 } from "./model";
+import { isUndecidedCupFinal, type ProviderFixture } from "./providers";
 import type { LiveProvider } from "./sources";
 
 export const FINAL_SCORE_RETENTION_MS = 48 * 60 * 60_000;
@@ -27,7 +27,7 @@ function readReports(storage: ScoreStorage): Record<string, ScoreObservation> {
 }
 
 export function restoreFinalScores(
-  fixtures: readonly LiveFixture[],
+  fixtures: readonly ProviderFixture[],
   enabled: readonly LiveProvider[],
   now: number,
   storage?: ScoreStorage,
@@ -43,6 +43,7 @@ export function restoreFinalScores(
         report.scoreOnly ||
         typeof report.observedAt !== "number" ||
         report.observedAt > now ||
+        isUndecidedCupFinal(fixture, report) ||
         !enabled.some((source) => source === report.source)
       )
         continue;
