@@ -581,6 +581,7 @@ export function LeagueOverview({
   );
   const [leagueStandingsOpen, setLeagueStandingsOpen] = useState(false);
   const leagueRequestId = useRef(0);
+  const canParticipate = !overview.isGuest && !overview.readOnly;
 
   const openLeague = async (
     leagueId: string,
@@ -696,7 +697,9 @@ export function LeagueOverview({
         >
           <div className="league-section-heading">
             <h2 id="private-heading">ลีกส่วนตัว</h2>
-            {!overview.isGuest ? (
+            {overview.readOnly ? (
+              <span>ฤดูกาลสิ้นสุดแล้ว</span>
+            ) : canParticipate ? (
               <div className="league-heading-actions">
                 <button
                   type="button"
@@ -745,14 +748,14 @@ export function LeagueOverview({
             </ul>
           ) : (
             <p className="league-private-empty-copy">
-              {overview.isGuest
+              {overview.isGuest && !overview.readOnly
                 ? "ต้องสมัครสมาชิกเพื่อเข้าร่วมลีกเล่นกับเพื่อน"
                 : "ยังไม่มีลีกส่วนตัว"}
             </p>
           )}
         </section>
 
-        {!overview.isGuest ? (
+        {canParticipate ? (
           <>
             <CreateLeagueDialog
               open={createOpen}
@@ -912,6 +915,7 @@ export function LeagueDetail({ league }: { league: LeagueDetailState }) {
   const isPrivateLeague = league.type === "private";
   const showMemberManagement =
     isPrivateLeague &&
+    !league.readOnly &&
     league.isOwner &&
     league.standings.some((standing) => !standing.owner);
   const [name, setName] = useState(league.name);
@@ -1210,6 +1214,11 @@ export function LeagueDetail({ league }: { league: LeagueDetailState }) {
                   ทุกทีมเข้าร่วม Overall อัตโนมัติและไม่สามารถออกจากลีกนี้ได้
                 </p>
               </section>
+            ) : league.readOnly ? (
+              <section className="league-management-section">
+                <h2>ฤดูกาลสิ้นสุดแล้ว</h2>
+                <p>อันดับนี้เห็นได้เฉพาะสมาชิกของลีกเท่านั้น</p>
+              </section>
             ) : league.isOwner ? (
               <>
                 <section className="league-management-section">
@@ -1355,12 +1364,12 @@ export function LeagueDetail({ league }: { league: LeagueDetailState }) {
         </div>
 
         <ConfirmationDialog
-          action={confirmAction}
+          action={league.readOnly ? null : confirmAction}
           pending={Boolean(pendingTask)}
           onClose={() => !pendingTask && setConfirmAction(null)}
         />
         <RegenerateInviteDialog
-          open={regenerateOpen}
+          open={!league.readOnly && regenerateOpen}
           onOpenChange={(open) => !pendingTask && setRegenerateOpen(open)}
           onRegenerate={regenerate}
           pending={pendingTask === "regenerate"}

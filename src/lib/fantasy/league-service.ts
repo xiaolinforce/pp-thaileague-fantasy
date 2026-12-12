@@ -15,8 +15,13 @@ import {
   PRIVATE_LEAGUE_MEMBERSHIP_LIMIT,
   PRIVATE_LEAGUE_OWNER_LIMIT,
 } from "@/lib/fantasy/leagues";
+import {
+  lockSeasonForManagerChange,
+  type FantasyTransaction,
+} from "./season-lock";
 
 export type LeagueServiceErrorCode =
+  | "season_closed"
   | "league_not_found"
   | "not_owner"
   | "not_member"
@@ -42,10 +47,13 @@ function isUniqueViolation(error: unknown): boolean {
 }
 
 async function lockTeam(
-  tx: Parameters<Parameters<typeof transactionDb.transaction>[0]>[0],
+  tx: FantasyTransaction,
   teamId: string,
   seasonId: string,
 ) {
+  if (!(await lockSeasonForManagerChange(tx, seasonId))) {
+    throw new LeagueServiceError("season_closed");
+  }
   const rows = await tx
     .select({ id: fantasyTeams.id })
     .from(fantasyTeams)
@@ -55,13 +63,15 @@ async function lockTeam(
         eq(fantasyTeams.fantasySeasonId, seasonId),
       ),
     )
-    .for("update")
+    // Serialize membership limits without blocking the audit FK check when
+    // the owner removes a member who is concurrently leaving this league.
+    .for("no key update")
     .limit(1);
   if (!rows[0]) throw new LeagueServiceError("league_not_found");
 }
 
 async function getPrivateMembershipCount(
-  tx: Parameters<Parameters<typeof transactionDb.transaction>[0]>[0],
+  tx: FantasyTransaction,
   teamId: string,
 ) {
   const rows = await tx
@@ -205,7 +215,7 @@ export async function joinPrivateLeague(input: {
 }
 
 async function lockPrivateLeague(
-  tx: Parameters<Parameters<typeof transactionDb.transaction>[0]>[0],
+  tx: FantasyTransaction,
   leagueId: string,
   seasonId: string,
 ) {

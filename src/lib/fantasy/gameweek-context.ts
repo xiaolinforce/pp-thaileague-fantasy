@@ -6,6 +6,16 @@ export type FantasyGameweekLifecycleRow = {
   status: FantasyGameweekLifecycleStatus;
 };
 
+// League membership and team names freeze when the last Gameweek locks,
+// even if its points are still provisional.
+export function canManageSeason(
+  gameweeks: readonly Pick<FantasyGameweekLifecycleRow, "status">[],
+) {
+  return gameweeks.some(
+    ({ status }) => status === "open" || status === "planned",
+  );
+}
+
 export function resolveFantasyGameweekContext<
   TGameweek extends FantasyGameweekLifecycleRow,
 >(gameweeks: readonly TGameweek[]) {

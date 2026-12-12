@@ -440,6 +440,11 @@ Every Guest and member team joins the season's single Overall Classic league
 automatically and cannot leave it. Guests may view and compete in Overall but
 cannot create, join, or manage Private Leagues.
 
+Private League membership, management and team names freeze as soon as the
+last Gameweek locks, including while points remain provisional. Existing
+standings remain readable. Overall detail uses the stored scoring Gameweek
+and its status even when another Gameweek is open.
+
 Private Classic leagues are invite-only and visible only to their members. A
 member may own at most 10 and belong to at most 20 Private Leagues in one
 season; each League holds at most 100 teams. Creation enrolls the owner as the

@@ -1,7 +1,20 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { resolveFantasyGameweekContext } from "./gameweek-context.ts";
+import {
+  canManageSeason,
+  resolveFantasyGameweekContext,
+} from "./gameweek-context.ts";
+
+test("league and team-name edits require an open or future Gameweek", () => {
+  assert.equal(canManageSeason([]), false);
+  for (const status of ["provisional", "locked", "final"] as const) {
+    const scored = [{ status: "final" as const }, { status }];
+    assert.equal(canManageSeason(scored), false);
+    assert.equal(canManageSeason([...scored, { status: "open" }]), true);
+    assert.equal(canManageSeason([...scored, { status: "planned" }]), true);
+  }
+});
 
 test("prefers the open Gameweek over planned successors", () => {
   const result = resolveFantasyGameweekContext([

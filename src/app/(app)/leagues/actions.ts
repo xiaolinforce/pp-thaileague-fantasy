@@ -51,6 +51,7 @@ export type LeagueDetailResult =
   | { ok: false; message: string };
 
 const serviceMessages: Record<LeagueServiceErrorCode, string> = {
+  season_closed: "ฤดูกาลสิ้นสุดแล้ว",
   league_not_found: "ไม่พบลีกจากข้อมูลนี้ หรือรหัสเชิญหมดอายุแล้ว",
   not_owner: "เฉพาะเจ้าของลีกเท่านั้นที่ทำรายการนี้ได้",
   not_member: "ทีมนี้ไม่ได้เป็นสมาชิกของลีก",

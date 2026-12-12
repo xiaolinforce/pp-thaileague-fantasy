@@ -5,6 +5,7 @@ import { connection } from "next/server";
 
 import { db } from "@/db";
 import {
+  fantasyGameweeks,
   fantasyLeagueMembers,
   fantasyLeagues,
   fantasyLeagueStandings,
@@ -13,6 +14,7 @@ import {
   fantasyTeams,
 } from "@/db/schema";
 import { requireFantasyProfile } from "@/lib/auth/context";
+import { canManageSeason } from "@/lib/fantasy/gameweek-context";
 import { logServerTiming } from "@/lib/server/performance";
 import {
   LEAGUE_STANDINGS_PAGE_SIZE,
@@ -194,6 +196,7 @@ export async function getLeagueOverview() {
 
   const overview = {
     isGuest: profile.isAnonymous,
+    readOnly: !canManageSeason(profile.gameweeks),
     teamId: profile.team.id,
     gameweek: {
       number: profile.gameweek.number,
@@ -217,7 +220,10 @@ export async function getLeagueOverview() {
 
 export async function getLeagueDetail(leagueId: string, requestedPage = 1) {
   await connection();
+  if (!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(leagueId))
+    return null;
   const profile = await requireFantasyProfile();
+  const readOnly = !canManageSeason(profile.gameweeks);
   const rows = await db
     .select({ league: fantasyLeagues })
     .from(fantasyLeagueMembers)
@@ -246,12 +252,18 @@ export async function getLeagueDetail(leagueId: string, requestedPage = 1) {
           teamId: fantasyTeams.id,
           teamName: fantasyTeams.name,
           joinedAt: fantasyLeagueMembers.joinedAt,
+          throughGameweek: fantasyGameweeks.number,
+          scoreStatus: fantasyLeagueStandings.status,
           gameweekPoints: fantasyLeagueStandings.gameweekPoints,
           totalPoints: fantasyLeagueStandings.totalPoints,
           transferCount: fantasyLeagueStandings.transferCount,
           rank: fantasyLeagueStandings.rank,
         })
         .from(fantasyLeagueStandings)
+        .innerJoin(
+          fantasyGameweeks,
+          eq(fantasyLeagueStandings.throughGameweekId, fantasyGameweeks.id),
+        )
         .innerJoin(
           fantasyTeams,
           eq(fantasyLeagueStandings.fantasyTeamId, fantasyTeams.id),
@@ -277,10 +289,12 @@ export async function getLeagueDetail(leagueId: string, requestedPage = 1) {
         )
         .orderBy(asc(fantasyLeagueStandings.rank)),
     ]);
+    const latest = standingRows[0];
     return {
       id: league.id,
       name: league.name,
       type: league.type,
+      readOnly,
       inviteCode: null,
       memberCount: memberCountRows[0]?.count ?? 0,
       isOwner: false,
@@ -297,8 +311,10 @@ export async function getLeagueDetail(leagueId: string, requestedPage = 1) {
         pageSize: OVERALL_STANDINGS_LIMIT,
       },
       gameweek: {
-        number: profile.gameweek.number,
-        scoreComplete: profile.gameweek.scoreComplete,
+        number: latest?.throughGameweek ?? profile.gameweek.number,
+        scoreComplete: latest
+          ? latest.scoreStatus === "final"
+          : profile.gameweek.scoreComplete,
       },
     };
   }
@@ -324,8 +340,11 @@ export async function getLeagueDetail(leagueId: string, requestedPage = 1) {
     id: league.id,
     name: league.name,
     type: league.type,
+    readOnly,
     inviteCode:
-      league.type === "private" && league.ownerTeamId === profile.team.id
+      !readOnly &&
+      league.type === "private" &&
+      league.ownerTeamId === profile.team.id
         ? league.inviteCode
         : null,
     memberCount: standings.length,

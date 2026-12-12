@@ -13,6 +13,7 @@ import {
 } from "@/lib/fantasy/rules";
 import { requireAdmin, requireFantasyProfile } from "@/lib/auth/context";
 import { GameweekOperationError } from "@/lib/fantasy/gameweek-readiness";
+import { lockSeasonForManagerChange } from "@/lib/fantasy/season-lock";
 import { FANTASY_SEASON_SLUG } from "@/lib/fantasy/provisioning";
 import { validateFantasyName } from "@/lib/auth/names";
 import { parseInterfaceLanguage } from "@/lib/auth/preferences";
@@ -197,12 +198,16 @@ export async function updateFantasyTeamNameAction(input: {
   let result: FantasyTeamNameActionResult;
   try {
     result = await transactionDb.transaction(async (tx) => {
+      if (!(await lockSeasonForManagerChange(tx, profile.season.id))) {
+        return { ok: false, message: "ฤดูกาลสิ้นสุดแล้ว" } as const;
+      }
       const teamRows = await tx
         .select()
         .from(fantasyTeams)
         .where(
           and(
             eq(fantasyTeams.id, profile.team.id),
+            eq(fantasyTeams.fantasySeasonId, profile.season.id),
             eq(fantasyTeams.managerId, profile.manager.id),
           ),
         )
