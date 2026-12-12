@@ -102,3 +102,20 @@ export type CompetitionDataset = {
 export function localize(value: LocalizedText, language: AppLanguage) {
   return value[language];
 }
+
+/** An unconfirmed or cancelled fixture can still carry an earlier kickoff. */
+export function fixtureScheduleNotice(status: string, language: AppLanguage) {
+  if (status === "cancelled")
+    return {
+      label: language === "th" ? "ยกเลิก" : "Cancelled",
+      accessibleLabel:
+        language === "th" ? "ยกเลิกการแข่งขัน" : "Match cancelled",
+    };
+  if (status === "time_tbc")
+    return {
+      label: language === "th" ? "รอยืนยัน" : "TBC",
+      accessibleLabel:
+        language === "th" ? "รอยืนยันเวลาแข่งขัน" : "Kickoff time TBC",
+    };
+  return null;
+}

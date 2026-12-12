@@ -6,7 +6,10 @@ The browser overlays provisional scores on scheduled fixtures in the selected
 Gameweek or month, and on the home page's current-Gameweek and next Thai
 football match-day previews. Kickoff opens the lookup window. A provider must identify
 the exact match and supply evidence of play before a live score appears. The
-page checks the enabled sources every 30 seconds while visible. A
+page checks the enabled sources every 30 seconds while visible. A running score
+expires when either the score or its phase reaches 120 seconds of age, even
+during a slow fallback or another match’s pending poll. Cancelled and
+time-unconfirmed fixtures show their status ahead of a stored kickoff. A
 paused match clock or an unchanged score can span several checks.
 When the provider identifies the regulation half, show running minutes past
 its end as added time (for example, 45+6 or 90+3). Preserve a bare 45+ or 90+

@@ -1,5 +1,5 @@
 import {
-  LIVE_SCORE_TTL_MS,
+  liveScoreExpiresAt,
   resolveLiveScore,
   type LiveScore,
   type ScoreObservation,
@@ -136,7 +136,7 @@ export function createScorePoll(
         if (
           score.phase === "finished" ||
           (score !== baseline &&
-            score.observedAt + LIVE_SCORE_TTL_MS > started + POLL_INTERVAL_MS)
+            liveScoreExpiresAt(score) > started + POLL_INTERVAL_MS)
         ) {
           if (
             thscoreEnabled &&
@@ -207,6 +207,13 @@ export function createScorePoll(
         // A supplemental clock must not prevent the verified score from appearing.
       }
     }
-    return { fixture, observations, providers, score: score ?? undefined };
+    // A fallback request can outlast the score accepted earlier in this round.
+    return {
+      fixture,
+      observations,
+      providers,
+      score:
+        score && liveScoreExpiresAt(score) > Date.now() ? score : undefined,
+    };
   };
 }

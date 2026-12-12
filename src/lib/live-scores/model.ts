@@ -48,6 +48,13 @@ export type LiveScore = ScoreObservation & {
 export const LIVE_SCORE_TTL_MS = 120_000;
 export const LIVE_MATCH_WINDOW_MS = 4 * 60 * 60_000;
 
+// Final scores have a separate, kickoff-based retention window.
+export function liveScoreExpiresAt(score: LiveScore) {
+  return score.phase === "finished"
+    ? Infinity
+    : Math.min(score.observedAt, score.phaseObservedAt) + LIVE_SCORE_TTL_MS;
+}
+
 export function fixtureKey(fixture: LiveFixture) {
   return JSON.stringify([fixture.id, fixture.kickoffAt]);
 }

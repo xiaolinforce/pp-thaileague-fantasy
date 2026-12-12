@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { watchScoreExpiry } from "./display.ts";
 import {
   isLiveCandidate,
   LIVE_MATCH_WINDOW_MS,
@@ -29,6 +30,35 @@ function score(
     ...overrides,
   };
 }
+
+test("display expires score and phase evidence between polls while preserving full time", (t) => {
+  t.mock.timers.enable({ apis: ["Date", "setTimeout"], now });
+  const live = resolveLiveScore(fixture, [score("a")], now);
+  assert.ok(live);
+  const stale = now - LIVE_SCORE_TTL_MS;
+  const displays: string[][] = [];
+  const stop = watchScoreExpiry(
+    new Map([
+      ["slow sibling", { ...live, observedAt: stale }],
+      ["phase", { ...live, phaseObservedAt: stale + 100 }],
+      ["score", { ...live, observedAt: stale + 200 }],
+      ["final", { ...live, phase: "finished" as const, observedAt: stale }],
+    ]),
+    (visible) => displays.push([...visible.keys()]),
+  );
+  assert.deepEqual(displays, [["phase", "score", "final"]]);
+  t.mock.timers.tick(100);
+  assert.deepEqual(displays.at(-1), ["score", "final"]);
+  t.mock.timers.tick(100);
+  assert.deepEqual(displays.at(-1), ["final"]);
+  stop();
+  const cancel = watchScoreExpiry(new Map([["running", live]]), (visible) =>
+    displays.push([...visible.keys()]),
+  );
+  cancel();
+  t.mock.timers.tick(LIVE_SCORE_TTL_MS);
+  assert.deepEqual(displays.at(-1), ["running"]);
+});
 
 test("only confirmed kickoffs in the current match window are candidates", () => {
   assert.equal(isLiveCandidate(fixture, kickoff - 1), false);

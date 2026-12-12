@@ -16,7 +16,11 @@ import {
   LiveScoreSource,
 } from "@/components/fantasy/live-score-display";
 import type { FixturesDataset } from "@/data/fixtures";
-import { localize, type CompetitionFixtureView } from "@/lib/competition-types";
+import {
+  fixtureScheduleNotice,
+  localize,
+  type CompetitionFixtureView,
+} from "@/lib/competition-types";
 import { useLiveScores } from "@/lib/live-scores/use-live-scores";
 
 export type FixturesPageData = FixturesDataset;
@@ -35,6 +39,8 @@ function getFixtureState(
   fixture: CompetitionFixtureView,
   language: "th" | "en",
 ) {
+  const notice = fixtureScheduleNotice(fixture.status, language);
+  if (notice) return notice;
   if (fixture.status === "postponed") {
     const label = language === "th" ? "เลื่อนการแข่งขัน" : "Postponed";
     return { label, accessibleLabel: label };

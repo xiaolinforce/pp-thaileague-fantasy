@@ -2,12 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { createLiveScoreDiagnostics, type LiveScorePage } from "./diagnostics";
+import { watchScoreExpiry } from "./display";
 import {
   FINAL_SCORE_RETENTION_MS,
   rememberFinalScores,
   restoreFinalScores,
 } from "./final-scores";
-import { isLiveCandidate, LIVE_SCORE_TTL_MS, type LiveScore } from "./model";
+import { isLiveCandidate, liveScoreExpiresAt, type LiveScore } from "./model";
 import type { ProviderFixture } from "./providers";
 import { createScorePoll, POLL_INTERVAL_MS } from "./poll";
 import type { LiveProvider } from "./sources";
@@ -27,13 +28,19 @@ export function useLiveScores(
 
   useEffect(() => {
     if (!enabled.length) return;
-    let scores = new Map<string, LiveScore>();
+    let scores = emptyScores;
+    let stopExpiry: (() => void) | undefined;
     let lastConfirmed = restoreFinalScores(fixtures, enabled, Date.now());
     let timer: ReturnType<typeof setTimeout>;
     let active: AbortController | undefined;
     let disposed = false;
-    let displayCleared = false;
     const diagnostics = createLiveScoreDiagnostics(page);
+
+    function display(current: ReadonlyMap<string, LiveScore>) {
+      if (current.size || scores.size)
+        setResult({ fixtures, enabled, scores: current });
+      scores = current;
+    }
 
     function retainedFinals(now: number) {
       const finals = new Map<string, LiveScore>();
@@ -69,10 +76,7 @@ export function useLiveScores(
             next.set(fixture.id, score);
             history.set(fixture.id, score);
             if (score.phase === "finished") newFinals.push(score);
-          } else if (
-            previous &&
-            Date.now() - previous.observedAt < LIVE_SCORE_TTL_MS
-          ) {
+          } else if (previous && liveScoreExpiresAt(previous) > Date.now()) {
             // After a failed round, compare the next report with the last accepted score.
             history.set(fixture.id, previous);
           }
@@ -81,25 +85,22 @@ export function useLiveScores(
       );
       if (disposed || controller.signal.aborted) return;
       rememberFinalScores(newFinals, Date.now());
+      const displayed = scores;
+      stopExpiry?.();
+      stopExpiry = watchScoreExpiry(next, display);
       if (!document.hidden && navigator.onLine) {
         const finishedAt = Date.now();
         for (const attempt of attempts) {
           diagnostics.record({
             ...attempt,
-            score: next.get(attempt.fixture.id),
-            displayedScore: displayCleared
-              ? undefined
-              : scores.get(attempt.fixture.id),
+            score: scores.get(attempt.fixture.id),
+            displayedScore: displayed.get(attempt.fixture.id),
             startedAt: started,
             finishedAt,
           });
         }
       }
-      if (next.size || scores.size)
-        setResult({ fixtures, enabled, scores: next });
-      scores = next;
       lastConfirmed = history;
-      displayCleared = false;
 
       const now = Date.now();
       let nextCheck = Infinity;
@@ -115,7 +116,7 @@ export function useLiveScores(
           nextCheck = Math.min(nextCheck, kickoff);
         } else if (isLiveCandidate(fixture, now)) {
           nextCheck = Math.min(nextCheck, started + POLL_INTERVAL_MS);
-        } else if (next.has(fixture.id)) {
+        } else if (scores.has(fixture.id)) {
           nextCheck = now;
         }
       }
@@ -129,12 +130,10 @@ export function useLiveScores(
 
     function restart() {
       clearTimeout(timer);
+      stopExpiry?.();
       active?.abort();
       // Clear running scores while the tab rechecks. Keep accepted full times.
-      const finals = retainedFinals(Date.now());
-      if (scores.size || finals.size)
-        setResult({ fixtures, enabled, scores: finals });
-      displayCleared = true;
+      display(retainedFinals(Date.now()));
       diagnostics.resetMisses();
       void poll();
     }
@@ -146,6 +145,7 @@ export function useLiveScores(
       disposed = true;
       active?.abort();
       clearTimeout(timer);
+      stopExpiry?.();
       document.removeEventListener("visibilitychange", restart);
       window.removeEventListener("online", restart);
       window.removeEventListener("offline", restart);

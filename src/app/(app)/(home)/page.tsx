@@ -28,7 +28,11 @@ import type {
 import { LiveScoreDisplay } from "@/components/fantasy/live-score-display";
 import type { InterfaceLanguage } from "@/lib/auth/preferences";
 import { START_FANTASY_PATH } from "@/lib/auth/return-to";
-import { localize, type CompetitionClubView } from "@/lib/competition-types";
+import {
+  fixtureScheduleNotice,
+  localize,
+  type CompetitionClubView,
+} from "@/lib/competition-types";
 import { getRequestLanguage } from "@/lib/i18n/server";
 import type { ProviderFixture } from "@/lib/live-scores/providers";
 import type { LiveProvider } from "@/lib/live-scores/sources";
@@ -384,6 +388,8 @@ function MatchRow({
 }
 
 function fixtureState(fixture: Fixture, language: Language): MatchStateView {
+  const notice = fixtureScheduleNotice(fixture.status, language);
+  if (notice) return { ...notice, tone: "muted" };
   if (fixture.status === "postponed") {
     return {
       label: pick(language, "เลื่อน", "PP"),
@@ -546,6 +552,8 @@ function thaiFootballState(
   match: ThaiFootballMatch,
   language: Language,
 ): MatchStateView {
+  const notice = fixtureScheduleNotice(match.status, language);
+  if (notice) return { ...notice, tone: "muted" };
   if (match.status === "live") {
     const live = pick(language, "กำลังแข่ง", "Live");
     if (match.homeScore !== null && match.awayScore !== null)

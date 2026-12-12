@@ -59,6 +59,43 @@ test("only requests enabled sources in priority order and stops after a verified
   ]);
 });
 
+test("drops a running score that expires while the fallback is pending", async (t) => {
+  const start = Date.now();
+  t.mock.timers.enable({ apis: ["Date"], now: start });
+  const match = {
+    id: "synthetic",
+    home: fixture.homeName,
+    away: fixture.awayName,
+    time: fixture.kickoffAt,
+    competition: fixture.competition,
+    url: "/football/match/buriram-united-vs-port-fc/synthetic/",
+    status: "live",
+    status_text: "1st half",
+    live_minute: 18,
+    home_score: 1,
+    away_score: 0,
+  };
+  t.mock.method(globalThis, "fetch", async (url: URL) => {
+    if (url.hostname === "sportscore.com")
+      return Response.json({
+        sport: "football",
+        updated: new Date(start - 118_000).toISOString(),
+        matches: [match],
+        match,
+      });
+    t.mock.timers.tick(5_000);
+    return new Response(null, { status: 503 });
+  });
+  const result = await createScorePoll(
+    defaultProviders,
+    new AbortController().signal,
+    start,
+  )({ ...fixture });
+  assert.equal(result.observations.length, 1);
+  assert.ok(Date.now() - result.observations[0].observedAt >= 120_000);
+  assert.equal(result.score, undefined);
+});
+
 test("a cancelled poll cannot start new fallback requests", async (t) => {
   const controller = new AbortController();
   const calls: string[] = [];
