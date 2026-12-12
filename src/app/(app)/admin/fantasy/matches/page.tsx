@@ -6,6 +6,10 @@ import {
 import { getAdminMatchOptions, type AdminParams } from "@/data/admin";
 import { isFixtureScheduleEditable } from "@/lib/fantasy/fixture-schedule";
 import {
+  canEditMatchStats,
+  matchStatsRevision,
+} from "@/lib/fantasy/match-import";
+import {
   AdminFilters,
   AdminForm,
   AdminHeading,
@@ -60,6 +64,7 @@ export default async function Matches({
   const data = await getAdminMatchOptions(await searchParams);
   const fixture = data.fixture;
   const player = data.player;
+  const week = data.weeks.find((w) => w.number === data.gw);
   const entered = data.players.filter((p) => p.has_stats).length;
   const scoreKnown =
     fixture && fixture.home_score !== null && fixture.away_score !== null;
@@ -68,6 +73,26 @@ export default async function Matches({
         fixture.kickoff_at.replace(" ", "T").replace(/([+-]\d{2})$/, "$1:00"),
       )
     : null;
+  const statsRevision =
+    fixture &&
+    week &&
+    canEditMatchStats(
+      {
+        status: fixture.status,
+        kickoffAt,
+        homeScore: fixture.home_score,
+        awayScore: fixture.away_score,
+      },
+      week.status,
+      data.now,
+    )
+      ? matchStatsRevision(
+          week.status,
+          fixture.home_score,
+          fixture.away_score,
+          data.stats?.updatedAt,
+        )
+      : null;
   const scheduleEditable =
     fixture &&
     fixture.stat_rows === 0 &&
@@ -294,6 +319,16 @@ export default async function Matches({
                   />
                 </Link>
               </>
+            ) : !statsRevision ? (
+              <>
+                <h2 id="stats-editor">แก้ไขสถิติ</h2>
+                <p className={styles.hint}>
+                  <AdminName
+                    th="แก้สถิติได้เมื่อคู่แข่งขันจบและมีผลการแข่งขันใน Gameweek ที่เป็น Provisional หรือ Final"
+                    en="Only finished fixtures with a result in a provisional or final Gameweek can be edited."
+                  />
+                </p>
+              </>
             ) : player ? (
               <>
                 <div className={styles.panelHeader}>
@@ -312,10 +347,13 @@ export default async function Matches({
                     </span>
                   ) : null}
                 </div>
-                {fixture.status !== "finished" ? (
-                  <AdminNotice tone="warning" title="การแข่งขันนี้ยังไม่จบ">
-                    ตรวจสถานะการแข่งขันก่อนบันทึกสถิติ คะแนนจะถูกคำนวณใหม่ทันที
-                  </AdminNotice>
+                {week?.status === "final" ? (
+                  <p className={styles.hint}>
+                    <AdminName
+                      th="สรุปคะแนนแล้ว การแก้ไขต้องสอดคล้องกับผลการแข่งขัน และระบบจะคำนวณคะแนนกับอันดับใหม่"
+                      en="Scores are final. Corrections must match the result and will update scores and standings."
+                    />
+                  </p>
                 ) : null}
                 {!data.stats ? (
                   <AdminNotice tone="info" title="ยังไม่มีสถิติที่บันทึกไว้">
@@ -335,11 +373,19 @@ export default async function Matches({
                   <input type="hidden" name="fixtureId" value={fixture.id} />
                   <input
                     type="hidden"
+                    name="statsRevision"
+                    value={statsRevision}
+                  />
+                  <input
+                    type="hidden"
                     name="fantasyPlayerId"
                     value={player.id}
                   />
                   {fieldGroups.map((group) => (
-                    <fieldset key={group.legend} className={styles.fieldGroup}>
+                    <fieldset
+                      key={group.legend + statsRevision}
+                      className={styles.fieldGroup}
+                    >
                       <legend>{group.legend}</legend>
                       <div className={styles.compactFields}>
                         {group.fields.map(([name, label, note]) => (
@@ -349,6 +395,7 @@ export default async function Matches({
                               type="number"
                               inputMode="numeric"
                               min="0"
+                              max="120"
                               name={name}
                               defaultValue={
                                 data.stats?.[name as keyof typeof data.stats] ??

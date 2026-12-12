@@ -126,7 +126,46 @@ export function prepareMatchImport(
     );
   const events = list(input.events, "events");
   const uncertainties = list(input.uncertainties, "uncertainties");
-  if (!Array.isArray(input.players) || input.players.length !== roster.length)
+  const rows = validateMatchStats(roster, homeScore, awayScore, input.players);
+  if (
+    !events.length &&
+    rows.some(
+      ({ stats }) =>
+        stats.goals ||
+        stats.ownGoals ||
+        stats.yellowCards ||
+        stats.redCards ||
+        stats.penaltyMisses ||
+        stats.penaltySaves,
+    )
+  )
+    throw new MatchImportError(
+      "Include the scoring and disciplinary events in the match report.",
+      "กรุณาระบุเหตุการณ์ทำประตู จุดโทษ หรือใบเหลืองใบแดงในรายงาน",
+    );
+  const payload = {
+    fixtureId,
+    homeScore,
+    awayScore,
+    sources,
+    events,
+    uncertainties,
+    players: rows.map((row) => ({
+      fantasyPlayerId: row.fantasyPlayerId,
+      ...row.stats,
+    })),
+  };
+  return { rows, payload };
+}
+
+function validateMatchStats(
+  roster: MatchRosterPlayer[],
+  homeScore: number,
+  awayScore: number,
+  players: unknown,
+  complete = true,
+) {
+  if (!Array.isArray(players) || (complete && players.length !== roster.length))
     throw new MatchImportError(
       "Include the full match roster, including confirmed zero-minute players.",
       "กรุณาระบุนักเตะให้ครบ รวมทั้งผู้ที่ยืนยันว่าไม่ได้ลงสนาม",
@@ -136,7 +175,7 @@ export function prepareMatchImport(
     home: { goals: 0, assists: 0, sourceAssists: 0, appearances: 0 },
     away: { goals: 0, assists: 0, sourceAssists: 0, appearances: 0 },
   };
-  const rows = input.players
+  const rows = players
     .map((item) => {
       const row = object(item, ["fantasyPlayerId", ...fields]);
       const fantasyPlayerId = row.fantasyPlayerId;
@@ -220,44 +259,101 @@ export function prepareMatchImport(
     })
     .sort((a, b) => a.fantasyPlayerId.localeCompare(b.fantasyPlayerId));
   for (const side of ["home", "away"] as const) {
+    const score = side === "home" ? homeScore : awayScore;
     if (
-      sides[side].appearances < 11 ||
-      sides[side].goals !== (side === "home" ? homeScore : awayScore) ||
-      sides[side].assists > sides[side].goals ||
-      sides[side].sourceAssists > sides[side].goals
+      (complete &&
+        (sides[side].appearances < 11 || sides[side].goals !== score)) ||
+      sides[side].goals > score ||
+      sides[side].assists > score ||
+      sides[side].sourceAssists > score
     )
       throw new MatchImportError(
         `Check ${side} appearances, goals, own goals and assists against the result.`,
         `กรุณาตรวจผู้ลงสนาม ประตู การทำเข้าประตูตัวเอง และแอสซิสต์ของ${side === "home" ? "เจ้าบ้าน" : "ทีมเยือน"} ให้ตรงกับผลการแข่งขัน`,
       );
   }
-  if (
-    !events.length &&
-    rows.some(
-      ({ stats }) =>
-        stats.goals ||
-        stats.ownGoals ||
-        stats.yellowCards ||
-        stats.redCards ||
-        stats.penaltyMisses ||
-        stats.penaltySaves,
-    )
-  )
-    throw new MatchImportError(
-      "Include the scoring and disciplinary events in the match report.",
-      "กรุณาระบุเหตุการณ์ทำประตู จุดโทษ หรือใบเหลืองใบแดงในรายงาน",
-    );
-  const payload = {
-    fixtureId,
+  return rows;
+}
+
+export function canEditMatchStats(
+  fixture: {
+    status: string;
+    kickoffAt: Date | null;
+    homeScore: number | null;
+    awayScore: number | null;
+  },
+  weekStatus: string | undefined,
+  now: Date,
+) {
+  return (
+    (weekStatus === "provisional" || weekStatus === "final") &&
+    fixture.status === "finished" &&
+    fixture.kickoffAt !== null &&
+    fixture.kickoffAt <= now &&
+    fixture.homeScore !== null &&
+    fixture.awayScore !== null
+  );
+}
+
+export function matchStatsRevision(
+  weekStatus: string,
+  homeScore: number | null,
+  awayScore: number | null,
+  updatedAt?: string,
+) {
+  return [weekStatus, homeScore, awayScore, updatedAt ?? "new"].join("/");
+}
+
+type SavedStats = Required<PlayerMatchStats> & {
+  fantasyPlayerId: string;
+  updatedAt: Date;
+};
+
+export function preparePlayerMatchStats(
+  form: FormData,
+  roster: MatchRosterPlayer[],
+  saved: SavedStats[],
+  weekStatus: string,
+  fixture: { homeScore: number | null; awayScore: number | null },
+) {
+  const fantasyPlayerId = String(form.get("fantasyPlayerId") ?? "");
+  const existing = saved.find((s) => s.fantasyPlayerId === fantasyPlayerId);
+  const homeScore = integer(fixture.homeScore, "homeScore", MAX_MATCH_SCORE);
+  const awayScore = integer(fixture.awayScore, "awayScore", MAX_MATCH_SCORE);
+  const revision = matchStatsRevision(
+    weekStatus,
     homeScore,
     awayScore,
-    sources,
-    events,
-    uncertainties,
-    players: rows.map((row) => ({
-      fantasyPlayerId: row.fantasyPlayerId,
-      ...row.stats,
-    })),
-  };
-  return { rows, payload };
+    existing?.updatedAt.toISOString(),
+  );
+  if (form.get("statsRevision") !== revision)
+    throw new MatchImportError(
+      "The match or player statistics changed. Reload the page and review the latest values.",
+      "ผลการแข่งขันหรือสถิตินักเตะเปลี่ยนไป กรุณาโหลดหน้าใหม่และตรวจข้อมูลล่าสุด",
+    );
+  const edited = Object.fromEntries(
+    fields.map((key) => {
+      const value = form.get(key);
+      const text = typeof value === "string" ? value.trim() : "";
+      if (key === "fantasyAssists" && text === "") return [key, null];
+      return [key, integer(text ? Number(text) : undefined, key)];
+    }),
+  );
+  const players = saved
+    .filter((s) => s.fantasyPlayerId !== fantasyPlayerId)
+    .map((s) => ({
+      fantasyPlayerId: s.fantasyPlayerId,
+      ...Object.fromEntries(fields.map((key) => [key, s[key]])),
+    }));
+  players.push({ fantasyPlayerId, ...edited });
+  // Provisional manual entry can be partial. Once complete, preserve the result
+  // and minimum appearances on every edit, including after finalization.
+  const rows = validateMatchStats(
+    roster,
+    homeScore,
+    awayScore,
+    players,
+    weekStatus === "final" || players.length === roster.length,
+  );
+  return rows.find((row) => row.fantasyPlayerId === fantasyPlayerId)!;
 }

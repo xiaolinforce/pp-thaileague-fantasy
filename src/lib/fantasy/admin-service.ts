@@ -25,9 +25,13 @@ import {
   fantasyStatOverrides,
   fantasyTierReliefs,
   fixtures,
-  playerRegistrations,
 } from "@/db/schema";
-import { calculatePlayerPoints } from "./scoring";
+import {
+  canEditMatchStats,
+  MatchImportError,
+  preparePlayerMatchStats,
+} from "./match-import";
+import { getMatchImportRoster } from "./match-import-service";
 import { fixtureAwaitsMatchImport } from "./fixture-score-state";
 import { recalculateGameweek } from "./scoring-service";
 import {
@@ -37,7 +41,6 @@ import {
   getFantasyRules,
   resolvePlayerTier,
   validateTransferLimit,
-  type FantasyPosition,
 } from "./rules";
 import { createGameweekCarryover } from "./gameweek-carryover";
 import { getCurrentPlayerClubs } from "./player-club-service";
@@ -72,79 +75,60 @@ export async function savePlayerMatchStats(
   const fixtureId = String(formData.get("fixtureId") ?? "");
   const fantasyPlayerId = String(formData.get("fantasyPlayerId") ?? "");
   const reason = String(formData.get("reason") ?? "").trim();
-  if (!fixtureId || !fantasyPlayerId || !reason) {
-    throw new Error("Fixture, player and correction reason are required.");
-  }
-  const fantasyAssistValue = String(
-    formData.get("fantasyAssists") ?? "",
-  ).trim();
-  const values = {
-    minutes: formInteger(formData, "minutes"),
-    goals: formInteger(formData, "goals"),
-    sourceAssists: formInteger(formData, "sourceAssists"),
-    fantasyAssists:
-      fantasyAssistValue === ""
-        ? null
-        : formInteger(formData, "fantasyAssists"),
-    goalsConcededWhilePlaying: formInteger(
-      formData,
-      "goalsConcededWhilePlaying",
-    ),
-    saves: formInteger(formData, "saves"),
-    penaltySaves: formInteger(formData, "penaltySaves"),
-    penaltyMisses: formInteger(formData, "penaltyMisses"),
-    yellowCards: formInteger(formData, "yellowCards"),
-    redCards: formInteger(formData, "redCards"),
-    ownGoals: formInteger(formData, "ownGoals"),
-  };
-  const target = await db.query.fantasyPlayers.findFirst({
-    where: eq(fantasyPlayers.id, fantasyPlayerId),
-  });
-  if (!target) throw new Error("Fantasy player was not found.");
-  await lockFantasySeason(db, target.fantasySeasonId);
-  const [[fixture], fantasyPlayer] = await Promise.all([
-    db
-      .select({
-        ...getTableColumns(fixtures),
-        awaitingMatchImport: fixtureAwaitsMatchImport(fixtures.id),
-      })
-      .from(fixtures)
-      .where(eq(fixtures.id, fixtureId)),
-    db.query.fantasyPlayers.findFirst({
-      where: eq(fantasyPlayers.id, fantasyPlayerId),
-    }),
-  ]);
-  if (!fixture || !fantasyPlayer)
-    throw new Error("Fixture or fantasy player was not found.");
-  const fantasySeason = await db.query.fantasySeasons.findFirst({
-    where: eq(fantasySeasons.competitionSeasonId, fixture.competitionSeasonId),
-  });
-  if (!fantasySeason || fantasyPlayer.fantasySeasonId !== fantasySeason.id) {
-    throw new Error("The selected player does not belong to this season.");
-  }
-  if (fixture.awaitingMatchImport) {
-    throw new Error(
-      "Import the whole match before correcting individual player statistics.",
+  if (!fixtureId || !fantasyPlayerId || !reason || reason.length > 1000) {
+    throw new MatchImportError(
+      "Select a fixture and player, then give a reason of up to 1,000 characters.",
+      "เลือกคู่แข่งขันและนักเตะ แล้วระบุเหตุผลไม่เกิน 1,000 ตัวอักษร",
     );
   }
-  const validRegistration = await db.query.playerRegistrations.findFirst({
-    where: and(
-      eq(playerRegistrations.playerId, fantasyPlayer.playerId),
-      inArray(playerRegistrations.competitionEntryId, [
-        fixture.homeEntryId,
-        fixture.awayEntryId,
-      ]),
-    ),
+  const season = await db.query.fantasySeasons.findFirst({
+    where: eq(fantasySeasons.slug, FANTASY_SEASON_SLUG),
   });
-  if (!validRegistration) {
-    throw new Error("The selected player is not registered for this fixture.");
+  if (!season) throw new Error("Fantasy season was not found.");
+  const locked = await lockFantasySeason(db, season.id);
+  const [fixture] = await db
+    .select({
+      ...getTableColumns(fixtures),
+      awaitingMatchImport: fixtureAwaitsMatchImport(fixtures.id),
+    })
+    .from(fixtures)
+    .where(
+      and(
+        eq(fixtures.id, fixtureId),
+        eq(fixtures.competitionSeasonId, locked.competitionSeasonId),
+      ),
+    );
+  if (!fixture || fixture.awaitingMatchImport) {
+    throw new MatchImportError(
+      "Import the whole match before correcting individual player statistics.",
+      "นำเข้าข้อมูลทั้งแมตช์ก่อนแก้สถิติรายคน",
+    );
   }
-  const existing = await db.query.fantasyPlayerMatchStats.findFirst({
+  const gameweek = await db.query.fantasyGameweeks.findFirst({
     where: and(
-      eq(fantasyPlayerMatchStats.fixtureId, fixtureId),
-      eq(fantasyPlayerMatchStats.fantasyPlayerId, fantasyPlayerId),
+      eq(fantasyGameweeks.fantasySeasonId, locked.id),
+      eq(fantasyGameweeks.number, fixture.matchweek),
     ),
   });
+  if (!gameweek || !canEditMatchStats(fixture, gameweek.status, new Date())) {
+    throw new MatchImportError(
+      "Only finished fixtures with a result in a provisional or final Gameweek can be edited.",
+      "แก้สถิติได้เมื่อคู่แข่งขันจบและมีผลการแข่งขันใน Gameweek ที่เป็น Provisional หรือ Final",
+    );
+  }
+  const roster = await getMatchImportRoster(db, fixture.id);
+  const saved = await db
+    .select()
+    .from(fantasyPlayerMatchStats)
+    .where(eq(fantasyPlayerMatchStats.fixtureId, fixtureId));
+  const existing = saved.find((s) => s.fantasyPlayerId === fantasyPlayerId);
+  const { stats: values, points } = preparePlayerMatchStats(
+    formData,
+    roster,
+    saved,
+    gameweek.status,
+    fixture,
+  );
   const statRows = await db
     .insert(fantasyPlayerMatchStats)
     .values({
@@ -180,16 +164,13 @@ export async function savePlayerMatchStats(
         playerMatchStatsId: stat.id,
         fieldName,
         previousValue,
-        nextValue,
+        // Clearing Fantasy assists records JSON null in the required audit field.
+        nextValue: nextValue ?? sql`'null'::jsonb`,
         reason,
         changedBy,
       });
     }
   }
-  const points = calculatePlayerPoints(
-    fantasyPlayer.lockedPosition as FantasyPosition,
-    values,
-  );
   await db
     .insert(fantasyPlayerMatchPoints)
     .values({
@@ -215,13 +196,7 @@ export async function savePlayerMatchStats(
     before: existing ?? null,
     after: values,
   });
-  const gameweek = await db.query.fantasyGameweeks.findFirst({
-    where: and(
-      eq(fantasyGameweeks.fantasySeasonId, fantasySeason.id),
-      eq(fantasyGameweeks.number, fixture.matchweek),
-    ),
-  });
-  if (gameweek) await recalculateGameweek(gameweek.id, db);
+  await recalculateGameweek(gameweek.id, db);
 }
 
 export async function updateFantasyPlayerClassification(

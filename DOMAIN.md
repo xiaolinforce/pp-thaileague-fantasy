@@ -284,7 +284,10 @@ while Fantasy stats are pending, including before the Gameweek is locked. The
 fixture is finished for public results. The whole-match import records player
 stats and recalculates Fantasy points after the Gameweek becomes provisional.
 While the fixture awaits that import, individual stat corrections are unavailable
-and Gameweek finalization still requires full coverage.
+and Gameweek finalization still requires full coverage. Corrections recheck the
+fixture, Gameweek, roster and submitted revision under the season lock. Partial
+provisional entries must fit the published result. Final corrections must keep
+the complete match consistent with that result before recalculation.
 
 On the Points view, a squad member without a match-stat row remains pending
 until scoring is complete. During provisional scoring, a missing result does not

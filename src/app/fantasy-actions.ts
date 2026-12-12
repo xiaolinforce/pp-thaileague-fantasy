@@ -13,6 +13,7 @@ import {
 } from "@/lib/fantasy/rules";
 import { requireAdmin, requireFantasyProfile } from "@/lib/auth/context";
 import { GameweekOperationError } from "@/lib/fantasy/gameweek-readiness";
+import { MatchImportError } from "@/lib/fantasy/match-import";
 import { lockSeasonForManagerChange } from "@/lib/fantasy/season-lock";
 import { FANTASY_SEASON_SLUG } from "@/lib/fantasy/provisioning";
 import { validateFantasyName } from "@/lib/auth/names";
@@ -338,9 +339,14 @@ export async function revertFantasySelectionAction(
 
 export async function savePlayerMatchStatsAction(formData: FormData) {
   const { auditActor } = await requireAdmin();
-  await transactionDb.transaction((tx) =>
-    savePlayerMatchStats(formData, auditActor, tx),
-  );
+  try {
+    await transactionDb.transaction((tx) =>
+      savePlayerMatchStats(formData, auditActor, tx),
+    );
+  } catch (error) {
+    if (!(error instanceof MatchImportError)) throw error;
+    return { error: { th: error.messageTh, en: error.message } };
+  }
   refreshFantasyMutation("stats");
 }
 

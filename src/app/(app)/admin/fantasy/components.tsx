@@ -216,6 +216,7 @@ export function AdminUrlSelect({
             <SelectItem
               key={option.value || "all"}
               value={option.value || emptyValue}
+              className={styles.urlSelectOption}
             >
               {t(option.label)}
             </SelectItem>
@@ -423,6 +424,7 @@ export function Pagination({
 const hiddenPreviewFields = new Set([
   "fixtureId",
   "fantasyPlayerId",
+  "statsRevision",
   "effectiveGameweekId",
   "gameweekId",
   "reason",
@@ -437,6 +439,8 @@ function previewValue(
   return valueLabels[key]?.[value] ?? value;
 }
 
+type AdminFormError = { th: string; en: string };
+
 export function AdminForm({
   action,
   children,
@@ -446,7 +450,7 @@ export function AdminForm({
   initialValues,
   valueLabels = {},
 }: {
-  action: (data: FormData) => Promise<void>;
+  action: (data: FormData) => Promise<void | { error: AdminFormError }>;
   children: ReactNode;
   label: string;
   confirmation: { th: string; en: string };
@@ -460,7 +464,9 @@ export function AdminForm({
   const [pending, startTransition] = useTransition();
   const [dirty, setDirty] = useState(false);
   const [payload, setPayload] = useState<FormData | null>(null);
-  const [result, setResult] = useState<"success" | "error" | null>(null);
+  const [result, setResult] = useState<
+    "success" | "error" | AdminFormError | null
+  >(null);
   const saving = useRef(false);
   const { setNavigationBlocked } = useNavigationBlocker();
   useEffect(() => {
@@ -481,7 +487,11 @@ export function AdminForm({
     startTransition(async () => {
       setResult(null);
       try {
-        await action(data);
+        const response = await action(data);
+        if (response?.error) {
+          setResult(response.error);
+          return;
+        }
         setDirty(false);
         setResult("success");
       } catch {
@@ -523,13 +533,17 @@ export function AdminForm({
         {result && (
           <p
             id={id}
-            role={result === "error" ? "alert" : "status"}
-            className={`${styles.feedback} ${result === "error" ? styles.error : styles.success}`}
+            role={result === "success" ? "status" : "alert"}
+            className={`${styles.feedback} ${result === "success" ? styles.success : styles.error}`}
           >
-            {t(
-              result === "error"
-                ? "บันทึกไม่สำเร็จ ตรวจสอบข้อมูลและสถานะล่าสุดก่อนลองอีกครั้ง"
-                : "บันทึกสำเร็จ",
+            {typeof result === "object" ? (
+              <AdminName {...result} />
+            ) : (
+              t(
+                result === "error"
+                  ? "บันทึกไม่สำเร็จ ตรวจสอบข้อมูลและสถานะล่าสุดก่อนลองอีกครั้ง"
+                  : "บันทึกสำเร็จ",
+              )
             )}
           </p>
         )}

@@ -292,7 +292,15 @@
 }
 .lifecycle {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
+}
+.lifecycle .pendingButton {
+  min-width: 0;
+  max-width: 100%;
+  padding-block: 8px;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .lifecycle .feedback {
   margin: 0;
@@ -399,6 +407,11 @@
   background: var(--paper);
   color: var(--ink);
   font: inherit;
+}
+.urlSelectOption > :first-child {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .workspace input,
 .workspace select,
