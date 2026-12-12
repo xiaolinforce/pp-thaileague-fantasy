@@ -35,6 +35,12 @@ jobs:
       - run: npm run test:rules
       - run: npm run test:live-scores
       - run: npm run test:email
+      - run: npm run test:email-template
+      - run: npm run test:email:integration
+      - run: npm run test:requests
+      - run: npm run test:admin
+      - run: npm run test:maintenance
+      - run: node --test scripts/tests/database-target.test.ts
       - run: npm run test:auth
       - run: npm run test:observability
       - run: npm run test:i18n

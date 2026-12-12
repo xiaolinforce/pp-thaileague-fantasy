@@ -24,7 +24,9 @@ jobs:
           NEON_API_KEY: ${{ secrets.E2E_NEON_API_KEY }}
         run: |
           if [[ -z "$NEON_API_KEY" ]]; then
-            echo "::notice::Set E2E_NEON_API_KEY to run Fantasy browser tests."
+            echo "::warning::Fantasy browser tests skipped because E2E_NEON_API_KEY is unavailable."
+            echo "### Fantasy browser tests skipped" >> "$GITHUB_STEP_SUMMARY"
+            echo "E2E_NEON_API_KEY is unavailable. No browser tests ran." >> "$GITHUB_STEP_SUMMARY"
           else
             echo "available=true" >> "$GITHUB_OUTPUT"
           fi
