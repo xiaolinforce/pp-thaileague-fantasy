@@ -5,7 +5,19 @@ import { saveInitialSquad, signInAsGuest, teamPage } from "./team.ts";
 
 test("saves a new captain for Gameweek 1 on mobile", async ({ page }) => {
   await signInAsGuest(page);
+  const purchaseGuidance = page.getByText(
+    "ซื้อนักเตะจากตลาดนักเตะให้ครบ 15 คนแล้วจัด 11 ตัวจริงลงสนามกันเลย",
+    { exact: true },
+  );
+  const guestReminder = page.getByText(
+    "ทดลองเล่นได้ก่อนแต่แนะนำให้สมัครสมาชิกเพื่อป้องกันประวัติการเล่นสูญหาย",
+    { exact: true },
+  );
+  await expect(purchaseGuidance).toBeVisible();
+  await expect(guestReminder).toBeVisible();
   await saveInitialSquad(page);
+  await expect(purchaseGuidance).toHaveCount(0);
+  await expect(guestReminder).toBeVisible();
 
   const team = teamPage(page);
   const newCaptain = await team.promoteViceCaptain();

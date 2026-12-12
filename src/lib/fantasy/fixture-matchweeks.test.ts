@@ -1,9 +1,33 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { fixtureScheduleNotice } from "../competition-types.ts";
 import { getInitialFixtureMatchweek } from "../fixture-matchweeks.ts";
 
 const now = Date.parse("2026-11-03T10:00:00Z");
+
+test("cancelled and unconfirmed fixtures replace earlier kickoffs in both languages", () => {
+  assert.deepEqual(fixtureScheduleNotice("cancelled", "th"), {
+    label: "ยกเลิก",
+    accessibleLabel: "ยกเลิกการแข่งขัน",
+  });
+  assert.deepEqual(fixtureScheduleNotice("cancelled", "en"), {
+    label: "Cancelled",
+    accessibleLabel: "Match cancelled",
+  });
+  assert.deepEqual(fixtureScheduleNotice("time_tbc", "th"), {
+    label: "รอยืนยัน",
+    accessibleLabel: "รอยืนยันเวลาแข่งขัน",
+  });
+  assert.deepEqual(fixtureScheduleNotice("time_tbc", "en"), {
+    label: "TBC",
+    accessibleLabel: "Kickoff time TBC",
+  });
+  for (const status of ["scheduled", "live", "finished", "postponed"]) {
+    assert.equal(fixtureScheduleNotice(status, "th"), null);
+    assert.equal(fixtureScheduleNotice(status, "en"), null);
+  }
+});
 
 test("opens the Gameweek of the next kickoff ahead of a rescheduled fixture", () => {
   assert.equal(

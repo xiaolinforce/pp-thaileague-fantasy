@@ -25,6 +25,17 @@ when new behavior invalidates prior coverage.
 
 ## Current route inventory
 
+2026-12-13 local regression checks on a disposable PP Dev branch covered
+Thai and English with Chromium, Firefox and WebKit across 50 page loads and
+304 viewport checks. No document overflow occurred. An intentionally missing
+QA news image produced network errors. A 360px WebKit replay with a simulated
+404 showed the loaded fallback three times. Mobile Chromium checked Guest
+saves, stale edits, language persistence, GW30 closure and Overall rankings.
+Signed-in admin checks at 360, 390, 430 and 768px showed no page overflow on
+reminders, match operations or match stats in either language. Wide stat
+tables scroll within the page. No real OTP, reminder or production admin
+action was exercised. Route maturity is unchanged.
+
 2026-12-08 homepage route move: local Chrome at 1440px and 390px showed the
 public summary at `/` and the existing full onboarding at `/start-fantasy`.
 The Thai home CTA and mobile Start playing menu reached the new entry, and
