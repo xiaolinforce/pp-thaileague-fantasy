@@ -1,0 +1,2 @@
+CREATE UNIQUE INDEX "fantasy_ranking_runs_one_published_per_season_unique" ON "fantasy_ranking_runs" USING btree ("fantasy_season_id") WHERE "fantasy_ranking_runs"."status" = 'published';--> statement-breakpoint
+ALTER TABLE "fantasy_leagues" ADD CONSTRAINT "fantasy_leagues_private_invite_required" CHECK ("fantasy_leagues"."type" <> 'private' or "fantasy_leagues"."invite_code" is not null);

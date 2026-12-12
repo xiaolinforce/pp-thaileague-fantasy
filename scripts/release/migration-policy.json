@@ -102,5 +102,9 @@
   "0042_live_score_settings": {
     "sha256": "43e5cdbc90b373676bda25bd6fb752598c469b62f77024abfd8afb73492a9bb8",
     "compatibility": "compatible"
+  },
+  "0043_ranking_publication_and_private_invites": {
+    "sha256": "ae805f3818165dfd18f8618d7e3af385f812effb457c1d917f48dc988cb542ba",
+    "compatibility": "compatible"
   }
 }

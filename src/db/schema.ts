@@ -1294,6 +1294,9 @@ export const fantasyRankingRuns = pgTable(
       table.fantasySeasonId,
       table.version,
     ),
+    uniqueIndex("fantasy_ranking_runs_one_published_per_season_unique")
+      .on(table.fantasySeasonId)
+      .where(sql`${table.status} = 'published'`),
     index("fantasy_ranking_runs_season_status_idx").on(
       table.fantasySeasonId,
       table.status,
@@ -1925,6 +1928,12 @@ export const fantasyLeagues = pgTable(
     check(
       "fantasy_leagues_name_length_check",
       sql`char_length(${table.name}) between 3 and 40`,
+    ),
+    // PostgreSQL accepts UNKNOWN for a CHECK, so the format regex alone
+    // does not reject a missing private invite.
+    check(
+      "fantasy_leagues_private_invite_required",
+      sql`${table.type} <> 'private' or ${table.inviteCode} is not null`,
     ),
     check(
       "fantasy_leagues_type_fields_check",

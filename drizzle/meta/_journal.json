@@ -302,6 +302,13 @@
       "when": 1796564865124,
       "tag": "0042_live_score_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1797099851363,
+      "tag": "0043_ranking_publication_and_private_invites",
+      "breakpoints": true
     }
   ]
 }
