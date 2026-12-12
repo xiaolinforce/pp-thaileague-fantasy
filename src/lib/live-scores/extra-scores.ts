@@ -80,7 +80,7 @@ function observation(
   const result = { source, phase, home, away, observedAt: Date.now() };
   if (phase === "finished" || phase === "halftime") return result;
   const first = phase === "live";
-  if (typeof clock === "string" && /^(45|90)\+\d{1,2}$/.test(clock)) {
+  if (typeof clock === "string" && /^(45|90)\+\d{0,2}$/.test(clock)) {
     if (!clock.startsWith(first ? "45+" : "90+"))
       return miss(diagnostics, "invalid-score");
     return { ...result, stoppageMinute: clock };
@@ -282,7 +282,7 @@ export async function readFlashscore(
   if (!detail) return null;
   const header = plainText(detail.html.slice(0, detail.dateIndex)).slice(-120);
   const score =
-    /\b(\d{1,2})\s*-\s*(\d{1,2})\s*(?:\([\d,: -]+\)\s*)?([a-z0-9 -]+?)(?:\s*-\s*(\d+(?:\+\d+)?)')?$/i.exec(
+    /\b(\d{1,2})\s*-\s*(\d{1,2})\s*(?:\([\d,: -]+\)\s*)?([a-z0-9 -]+?)(?:\s*-\s*(\d+(?:\+\d*)?)')?$/i.exec(
       header,
     );
   if (!score) return miss(diagnostics, "invalid-score");

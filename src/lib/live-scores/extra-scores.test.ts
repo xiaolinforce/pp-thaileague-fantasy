@@ -117,6 +117,23 @@ test("Flashscore checks the CET detail kickoff and reuses a verified ID through 
   assert.deepEqual(paths, ["/", "/match/Sample01/", "/match/Sample01/"]);
 });
 
+test("Flashscore keeps bare stoppage clocks only for the corresponding half", async (t) => {
+  let status = "1st Half - 45+'";
+  t.mock.method(
+    globalThis,
+    "fetch",
+    (url: URL) =>
+      new Response(url.pathname === "/" ? heading + row : detail(status)),
+  );
+  const read = () => readFlashscore({ ...fixture }, signal());
+  assert.equal((await read())?.stoppageMinute, "45+");
+  status = "2nd Half - 90+'";
+  assert.equal((await read())?.stoppageMinute, "90+");
+  for (status of ["2nd Half - 45+'", "1st Half - 90+'", "1st Half - 43+'"]) {
+    assert.equal(await read(), null);
+  }
+});
+
 test("Flashscore matches league club aliases with red-card icons on either side", async (t) => {
   const icon = '<img src="blank.gif" alt="" class="rcard-1">';
   let list = "";
