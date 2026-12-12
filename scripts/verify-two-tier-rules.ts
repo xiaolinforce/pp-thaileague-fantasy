@@ -1,3 +1,9 @@
+import {
+  assertQaTarget,
+  branchArgument,
+  databaseTarget,
+  type DatabaseTarget,
+} from "./database-target.ts";
 import assert from "node:assert/strict";
 import { loadEnvConfig } from "@next/env";
 import { and, asc, eq, sql } from "drizzle-orm";
@@ -15,19 +21,9 @@ async function run() {
   const { transactionDb } = await import("../src/db/transaction");
   const rollback = new Error("two-tier-verification-rollback");
   try {
-    const branch = (
-      await transactionDb.execute<{ branch: string }>(
-        sql`select current_setting('neon.branch_id', true) branch`,
-      )
-    ).rows[0]?.branch;
-    const expected = process.argv
-      .find((value) => value.startsWith("--branch-id="))
-      ?.slice(12);
-    assert.ok(
-      expected &&
-        expected === branch &&
-        branch !== "br-floral-silence-azzesg4n",
-      "An explicit matching non-production branch is required.",
+    const branch = assertQaTarget(
+      branchArgument(),
+      (await transactionDb.execute<DatabaseTarget>(databaseTarget)).rows[0],
     );
     const fingerprint = async () =>
       (

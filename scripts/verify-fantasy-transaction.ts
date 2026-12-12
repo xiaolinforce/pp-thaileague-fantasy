@@ -1,6 +1,12 @@
+import {
+  assertQaTarget,
+  branchArgument,
+  databaseTarget,
+  type DatabaseTarget,
+} from "./database-target.ts";
 import { loadEnvConfig } from "@next/env";
 import { Pool } from "@neondatabase/serverless";
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/neon-serverless";
 
 import { fantasyGameweeks } from "../src/db/schema.ts";
@@ -9,22 +15,14 @@ loadEnvConfig(process.cwd());
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) throw new Error("DATABASE_URL is not configured.");
 
-const expectedBranchId = process.argv
-  .find((argument) => argument.startsWith("--branch-id="))
-  ?.slice("--branch-id=".length);
 const pool = new Pool({ connectionString: databaseUrl });
 const db = drizzle(pool);
 
 async function run() {
-  const branchResult = await db.execute<{ branch_id: string | null }>(sql`
-    select current_setting('neon.branch_id', true) as branch_id
-  `);
-  const branchId = branchResult.rows[0]?.branch_id ?? null;
-  if (!expectedBranchId || expectedBranchId !== branchId) {
-    throw new Error(
-      `Refusing rollback verification: expected ${expectedBranchId ?? "(missing)"}, connected to ${branchId ?? "unknown"}.`,
-    );
-  }
+  const branchId = assertQaTarget(
+    branchArgument(),
+    (await db.execute<DatabaseTarget>(databaseTarget)).rows[0],
+  );
   const beforeRows = await db
     .select({ id: fantasyGameweeks.id, updatedAt: fantasyGameweeks.updatedAt })
     .from(fantasyGameweeks)

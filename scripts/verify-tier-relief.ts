@@ -1,3 +1,9 @@
+import {
+  assertQaTarget,
+  branchArgument,
+  databaseTarget,
+  type DatabaseTarget,
+} from "./database-target.ts";
 import assert from "node:assert/strict";
 import { loadEnvConfig } from "@next/env";
 import { and, asc, eq, sql } from "drizzle-orm";
@@ -26,19 +32,9 @@ async function run() {
     await import("../src/lib/fantasy/admin-service");
   const rollback = new Error("tier-relief-verification-rollback");
   try {
-    const branch = (
-      await db.execute<{ branch: string }>(
-        sql`select current_setting('neon.branch_id',true) branch`,
-      )
-    ).rows[0]?.branch;
-    const expected = process.argv
-      .find((a) => a.startsWith("--branch-id="))
-      ?.slice(12);
-    assert.ok(
-      expected &&
-        expected === branch &&
-        branch !== "br-floral-silence-azzesg4n",
-      "Explicit matching non-production branch required",
+    const branch = assertQaTarget(
+      branchArgument(),
+      (await db.execute<DatabaseTarget>(databaseTarget)).rows[0],
     );
     const fingerprint = async () =>
       (

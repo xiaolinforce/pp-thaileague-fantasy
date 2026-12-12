@@ -1,9 +1,16 @@
+import {
+  assertQaTarget,
+  branchArgument,
+  databaseTarget,
+  type DatabaseTarget,
+} from "./database-target.ts";
 import assert from "node:assert/strict";
 import { loadEnvConfig } from "@next/env";
 import { Pool } from "@neondatabase/serverless";
 import { drizzle } from "drizzle-orm/neon-serverless";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, sql } from "drizzle-orm";
 import * as schema from "../src/db/schema.ts";
+import { matchStatsRevision } from "../src/lib/fantasy/match-import.ts";
 
 loadEnvConfig(process.cwd());
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
@@ -19,17 +26,9 @@ const database = drizzle(pool, {
 const rollback = new Error("verification-rollback");
 
 async function run() {
-  const expected = process.argv
-    .find((value) => value.startsWith("--branch-id="))
-    ?.slice(12);
-  const branch = (
-    await database.execute<{ branch: string }>(
-      sql`select current_setting('neon.branch_id', true) as branch`,
-    )
-  ).rows[0]?.branch;
-  assert.ok(
-    expected && expected === branch,
-    "Explicit matching development branch is required.",
+  const branch = assertQaTarget(
+    branchArgument(),
+    (await database.execute<DatabaseTarget>(databaseTarget)).rows[0],
   );
   const {
     saveFantasySelectionInTransaction,
@@ -64,10 +63,18 @@ async function run() {
       and(
         eq(schema.fantasyTeamSelections.status, "draft"),
         eq(schema.fantasyGameweeks.status, "open"),
+        sql`(select count(*) from fantasy_team_selection_players p
+          where p.selection_id = ${schema.fantasyTeamSelections.id}) = 15`,
+        sql`exists (select 1 from fantasy_transfer_revisions r
+          where r.selection_id = ${schema.fantasyTeamSelections.id})`,
       ),
     )
+    .orderBy(schema.fantasyTeamSelections.id)
     .limit(1);
-  assert.ok(target, "An open development Gameweek is required.");
+  assert.ok(
+    target,
+    "An open development Gameweek with a complete squad and revision is required.",
+  );
   const members = await database
     .select()
     .from(schema.fantasyTeamSelectionPlayers)
@@ -102,6 +109,12 @@ async function run() {
       union all select row_to_json(t)::text from fantasy_player_match_stats t
       union all select row_to_json(t)::text from fantasy_player_match_points t
       union all select row_to_json(t)::text from fantasy_team_gameweek_scores t
+      union all select row_to_json(t)::text from fantasy_gameweek_player_pool t
+      union all select row_to_json(t)::text from fantasy_gameweek_optimal_teams t
+      union all select row_to_json(t)::text from fantasy_gameweek_optimal_team_players t
+      union all select row_to_json(t)::text from fantasy_player_ownerships t
+      union all select row_to_json(t)::text from fantasy_tier_reliefs t
+      union all select row_to_json(t)::text from fantasy_tier_change_events t
       union all select row_to_json(t)::text from fantasy_stat_overrides t
       union all select row_to_json(t)::text from fantasy_admin_audit_log t
       union all select row_to_json(t)::text from fantasy_league_standings t
@@ -313,6 +326,7 @@ async function run() {
       database.transaction(async (other) => {
         await other.execute(sql`set local lock_timeout = '100ms'`);
         await saveFantasySelectionInTransaction(owner, input, other);
+        throw rollback;
       }),
       (error: unknown) => {
         const cause = error as { cause?: { code?: string }; code?: string };
@@ -340,25 +354,70 @@ async function run() {
     sql`update fantasy_team_selection_players set fantasy_season_id = ${crypto.randomUUID()}::uuid where id = ${members[0].id}::uuid`,
   ]) {
     await assert.rejects(
-      database.transaction((tx) => tx.execute(mutation)),
+      database.transaction(async (tx) => {
+        await tx.execute(mutation);
+        throw rollback;
+      }),
       (error: unknown) =>
         ["23502", "23503", "23505", "23514"].includes(
-          (error as { cause: { code: string } }).cause?.code,
+          (error as { cause?: { code: string } }).cause?.code ?? "",
         ),
     );
   }
   assert.equal(await fingerprint(), before);
   console.log("Database bench, captain and season constraints verified.");
 
-  const [stat] = await database
-    .select()
+  const [reviewed] = await database
+    .select({
+      stat: schema.fantasyPlayerMatchStats,
+      weekStatus: schema.fantasyGameweeks.status,
+      homeScore: schema.fixtures.homeScore,
+      awayScore: schema.fixtures.awayScore,
+    })
     .from(schema.fantasyPlayerMatchStats)
+    .innerJoin(
+      schema.fixtures,
+      eq(schema.fixtures.id, schema.fantasyPlayerMatchStats.fixtureId),
+    )
+    .innerJoin(
+      schema.fantasySeasons,
+      eq(
+        schema.fixtures.competitionSeasonId,
+        schema.fantasySeasons.competitionSeasonId,
+      ),
+    )
+    .innerJoin(
+      schema.fantasyGameweeks,
+      and(
+        eq(schema.fantasyGameweeks.fantasySeasonId, schema.fantasySeasons.id),
+        eq(schema.fantasyGameweeks.number, schema.fixtures.matchweek),
+      ),
+    )
+    .where(
+      and(
+        eq(schema.fantasySeasons.id, owner.seasonId),
+        eq(schema.fixtures.status, "finished"),
+        inArray(schema.fantasyGameweeks.status, ["provisional", "final"]),
+        gt(schema.fantasyPlayerMatchStats.minutes, 0),
+      ),
+    )
+    .orderBy(desc(schema.fixtures.kickoffAt), schema.fantasyPlayerMatchStats.id)
     .limit(1);
-  assert.ok(stat, "A reviewed match stat is required.");
+  assert.ok(reviewed, "A reviewed match stat is required.");
+  const { stat, weekStatus, homeScore, awayScore } = reviewed;
   const statsForm = new FormData();
   for (const [key, value] of Object.entries(stat))
     if (value !== null) statsForm.set(key, String(value));
-  statsForm.set("goals", String(stat.goals + 1));
+  statsForm.set(
+    "statsRevision",
+    matchStatsRevision(
+      weekStatus,
+      homeScore,
+      awayScore,
+      stat.updatedAt.toISOString(),
+    ),
+  );
+  statsForm.set("yellowCards", stat.yellowCards ? "0" : "1");
   statsForm.set("reason", "Rollback verification");
   const injected = new Error("injected-scoring-failure");
   await rolledBack(async (tx) => {
@@ -383,7 +442,7 @@ async function run() {
     const classification = new FormData();
     classification.set("fantasyPlayerId", members[0].fantasyPlayerId);
     classification.set("effectiveGameweekId", target.gameweek.id);
-    classification.set("level", "4");
+    classification.set("level", "2");
     classification.set("isThai", String(!members[0].isThaiSnapshot));
     classification.set("reason", "Rollback verification");
     await updateFantasyPlayerClassification(

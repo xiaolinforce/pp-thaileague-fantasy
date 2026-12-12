@@ -1,9 +1,10 @@
 import { neon } from "@neondatabase/serverless";
 
-const sharedBranches = new Set([
-  "br-late-block-a1ewumjr", // PP Dev development root
-  "br-floral-silence-azzesg4n", // PP Prod production root
-]);
+import {
+  assertQaTarget,
+  targetQuery,
+  type DatabaseTarget,
+} from "../scripts/database-target.ts";
 
 export async function getQaDatabase() {
   const branchId = process.env.E2E_NEON_BRANCH_ID?.trim();
@@ -13,21 +14,8 @@ export async function getQaDatabase() {
       "Set E2E_DATABASE_URL and E2E_NEON_BRANCH_ID for a disposable PP Dev Neon branch.",
     );
   }
-  if (sharedBranches.has(branchId)) {
-    throw new Error(
-      "E2E requires a disposable Neon branch. Shared branches are refused.",
-    );
-  }
-
   const query = neon(databaseUrl);
-  const [target] = await query`
-    select current_setting('neon.branch_id', true) as branch,
-           current_database() as database
-  `;
-  if (target?.branch !== branchId || target?.database !== "neondb") {
-    throw new Error(
-      "The connected database does not match the requested E2E branch and database.",
-    );
-  }
+  const [target] = await query.query(targetQuery);
+  assertQaTarget(branchId, target as DatabaseTarget | undefined);
   return { branchId, databaseUrl, query };
 }
