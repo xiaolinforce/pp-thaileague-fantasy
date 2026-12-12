@@ -258,8 +258,14 @@ export const adminTranslations: Record<string, string> = {
   ชุดผู้รับนี้ถูกบันทึกไว้แล้ว: "This recipient snapshot already exists.",
   "สร้างชุดผู้รับไม่สำเร็จ ตรวจสถานะ Gameweek และลองใหม่":
     "Could not create the snapshot. Check the Gameweek and try again.",
-  "ส่งชุดย่อยเสร็จแล้ว ตรวจสถานะก่อนส่งชุดถัดไป":
-    "Batch finished. Review its status before sending the next batch.",
+  "ผู้ให้บริการรับอีเมลครบชุดแล้ว ตรวจสถานะการนำส่งก่อนส่งชุดถัดไป":
+    "The provider accepted this batch. Check delivery status before sending the next one.",
+  "ผู้ให้บริการรับอีเมลเพียงบางส่วน ตรวจรายการที่ล้มเหลวหรือถูกข้ามก่อนส่งต่อ":
+    "The provider accepted only part of this batch. Review failed or skipped recipients before continuing.",
+  ข้ามผู้รับทั้งหมดในชุดย่อยนี้เพราะไม่ตรงเงื่อนไขแล้ว:
+    "All recipients in this batch were skipped because they are no longer eligible.",
+  "หยุดส่งอีเมลแล้ว เวลาปิดรับทีมเปลี่ยนไปหรือ Gameweek ปิดรับทีมแล้ว":
+    "Sending stopped because the deadline changed or the Gameweek is closed.",
   "ผู้ให้บริการจำกัดอัตราส่ง รอตรวจโควตาก่อนกดส่งอีกครั้ง":
     "Provider rate limit reached. Check quota before sending again.",
   "ผลการส่งไม่แน่ชัด หยุดส่งชุดนี้และตรวจผู้ให้บริการก่อน":

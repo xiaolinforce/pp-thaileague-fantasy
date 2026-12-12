@@ -117,7 +117,12 @@ Deadline-reminder presentation remains separate from delivery. Templates under
 The role-protected `/admin/fantasy/reminders` route reads candidates from the
 deployment database and exposes only masked addresses. Admin actions freeze a
 recipient-ID/email-hash snapshot, then claim at most five rows per confirmed
-manual batch. Server-only delivery rechecks member/email/opt-out/deadline state,
+manual batch. The claim checks the open Gameweek and deadline under a shared
+lock. Each send rechecks eligibility after rendering and compares the deadline
+with the snapshot. If it changes, unsent claims return to pending. The provider
+call runs outside the database lock. Batch notices distinguish provider
+acceptance from delivery, partial, deferred, skipped and uncertain results.
+Server-only delivery rechecks member/email/opt-out/deadline state,
 uses Resend idempotency keys, and stores status without plaintext recipient
 addresses. Signed unsubscribe links and verified Resend webhooks update
 preferences, suppressions, and delivery status. The separate Production-only
@@ -125,6 +130,10 @@ feature gate is off by default and does not affect OTP routing. A separate
 admin-only self-test reuses the production sender and signed opt-out path but
 addresses only the signed-in administrator's freshly verified email; it does
 not create a campaign or require the bulk-send gate.
+
+The sign-in widget clears expired or failed Turnstile tokens. A failed script
+load or a 12-second load timeout exposes a localized retry action. OTP requests
+still require a fresh token.
 
 ## Route model
 

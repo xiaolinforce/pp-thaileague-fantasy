@@ -74,8 +74,20 @@ const noticeText: Record<
     tone: "danger",
   },
   "send-batch-complete": {
-    text: "ส่งชุดย่อยเสร็จแล้ว ตรวจสถานะก่อนส่งชุดถัดไป",
+    text: "ผู้ให้บริการรับอีเมลครบชุดแล้ว ตรวจสถานะการนำส่งก่อนส่งชุดถัดไป",
     tone: "success",
+  },
+  "send-partial": {
+    text: "ผู้ให้บริการรับอีเมลเพียงบางส่วน ตรวจรายการที่ล้มเหลวหรือถูกข้ามก่อนส่งต่อ",
+    tone: "warning",
+  },
+  "send-skipped": {
+    text: "ข้ามผู้รับทั้งหมดในชุดย่อยนี้เพราะไม่ตรงเงื่อนไขแล้ว",
+    tone: "warning",
+  },
+  "send-stale": {
+    text: "หยุดส่งอีเมลแล้ว เวลาปิดรับทีมเปลี่ยนไปหรือ Gameweek ปิดรับทีมแล้ว",
+    tone: "warning",
   },
   "send-rate-limited": {
     text: "ผู้ให้บริการจำกัดอัตราส่ง รอตรวจโควตาก่อนกดส่งอีกครั้ง",
@@ -166,6 +178,10 @@ export default async function DeadlineRemindersPage({
   const canPrepare =
     data.targetWeek?.status === "open" &&
     data.targetWeek.deadlineAt.getTime() > new Date(data.generatedAt).getTime();
+  const deadlineChanged =
+    campaign &&
+    campaign.deadlineAtSnapshot.getTime() !==
+      data.targetWeek?.deadlineAt.getTime();
   const notice =
     typeof params.notice === "string" ? noticeText[params.notice] : undefined;
   const breakdown = [
@@ -499,7 +515,14 @@ export default async function DeadlineRemindersPage({
                 <span data-localize="off">{readiness.missing.join(", ")}</span>
               </AdminNotice>
             ) : null}
+            {deadlineChanged && params.notice !== "send-stale" ? (
+              <AdminNotice
+                tone="warning"
+                title={noticeText["send-stale"].text}
+              />
+            ) : null}
             {canPrepare &&
+            !deadlineChanged &&
             readiness.ready &&
             (campaign.counts.uncertain ?? 0) === 0 &&
             (campaign.counts.sending ?? 0) === 0 &&

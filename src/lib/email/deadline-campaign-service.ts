@@ -21,6 +21,10 @@ import { requireAdmin } from "@/lib/auth/context";
 import { getReminderDeadlineLabels } from "@/lib/fantasy/deadline-presentation";
 import type { DeadlineAudienceId } from "@/lib/email/deadline-audience";
 import {
+  reminderDeadlineIsCurrent,
+  type DeadlineBatchResult,
+} from "@/lib/email/deadline-batch";
+import {
   createDeadlineUnsubscribeToken,
   hashRecipientEmail,
 } from "@/lib/email/deadline-security";
@@ -207,10 +211,15 @@ type ClaimedRecipient = {
 
 async function claimReminderBatch(campaignId: string, gameweekId: string) {
   return transactionDb.transaction(async (tx) => {
-    await tx.execute(sql`
-      select id from deadline_reminder_campaigns
-      where id = ${campaignId}::uuid for update
+    const campaign = await tx.execute(sql`
+      select c.id from deadline_reminder_campaigns c
+      join fantasy_gameweeks gw on gw.id = c.fantasy_gameweek_id
+      where c.id = ${campaignId}::uuid and gw.id = ${gameweekId}::uuid
+        and gw.status = 'open' and gw.deadline_at > clock_timestamp()
+        and gw.deadline_at = c.deadline_at_snapshot
+      for update of c for share of gw
     `);
+    if (!campaign.rows.length) return null;
     const active = await tx.execute<{ total: number }>(sql`
       select count(*)::int total from deadline_reminder_recipients
       where campaign_id = ${campaignId}::uuid
@@ -242,12 +251,18 @@ async function currentRecipient(
   recipient: ClaimedRecipient,
   gameweekId: string,
   audience: string,
+  snapshot: Date,
 ) {
   const rows = await db.execute<{
     email: string;
     current_confirmed_at: Date | null;
+    gameweek_status: string;
+    deadline_at: Date;
+    before_deadline: boolean;
   }>(sql`
-    select u.email, selection.confirmed_at current_confirmed_at
+    select u.email, selection.confirmed_at current_confirmed_at,
+      gw.status gameweek_status, gw.deadline_at,
+      gw.deadline_at > clock_timestamp() before_deadline
     from auth_users u
     join fantasy_managers m on m.auth_user_id = u.id
     join fantasy_gameweeks gw on gw.id = ${gameweekId}::uuid
@@ -263,20 +278,30 @@ async function currentRecipient(
     where u.id = ${recipient.auth_user_id}
       and u.email_verified and not coalesce(u.is_anonymous, false)
       and m.status = 'member' and not m.is_bot and t.is_active
-      and gw.status = 'open' and gw.deadline_at > now()
       and preference.auth_user_id is null
       and suppression.auth_user_id is null
   `);
   const current = rows.rows[0];
+  if (
+    current &&
+    (!current.before_deadline ||
+      !reminderDeadlineIsCurrent(
+        current.gameweek_status,
+        new Date(current.deadline_at),
+        snapshot,
+        Date.now(),
+      ))
+  )
+    return { kind: "stale" } as const;
   if (
     !current ||
     hashRecipientEmail(current.email, recipientHashSecret()) !==
       recipient.email_hash ||
     (audience === "previous-unsaved" && current.current_confirmed_at)
   ) {
-    return null;
+    return { kind: "skipped" } as const;
   }
-  return current.email;
+  return { kind: "eligible", email: current.email } as const;
 }
 
 async function updateRecipient(
@@ -334,11 +359,25 @@ export async function sendNextDeadlineBatch(input: {
   if (!campaign || input.confirmation !== `SEND GW${campaign.gameweekNumber}`) {
     throw new Error("The campaign confirmation does not match.");
   }
+  const results: DeadlineBatchResult = {
+    claimed: 0,
+    accepted: 0,
+    skipped: 0,
+    failed: 0,
+    uncertain: 0,
+    deferred: 0,
+    staleDeadline: false,
+  };
   if (
-    campaign.gameweekStatus !== "open" ||
-    campaign.currentDeadlineAt.getTime() <= Date.now() ||
-    campaign.currentDeadlineAt.getTime() !==
-      campaign.deadlineAtSnapshot.getTime() ||
+    !reminderDeadlineIsCurrent(
+      campaign.gameweekStatus,
+      campaign.currentDeadlineAt,
+      campaign.deadlineAtSnapshot,
+      Date.now(),
+    )
+  )
+    return { ...results, staleDeadline: true };
+  if (
     campaign.subjectSnapshot !==
       deadlineReminderSubject(campaign.gameweekNumber) ||
     campaign.templateHash !==
@@ -354,35 +393,11 @@ export async function sendNextDeadlineBatch(input: {
     campaign.id,
     campaign.fantasyGameweekId,
   );
+  if (!claimed) return { ...results, staleDeadline: true };
+  results.claimed = claimed.length;
   const origin = reminderSiteOrigin();
   const secret = unsubscribeSecret();
-  const results = {
-    accepted: 0,
-    skipped: 0,
-    failed: 0,
-    uncertain: 0,
-    deferred: 0,
-  };
   for (const [index, recipient] of claimed.entries()) {
-    if (campaign.currentDeadlineAt.getTime() <= Date.now()) {
-      await updateRecipient(recipient.id, "skipped", {
-        errorCode: "deadline_passed",
-      });
-      results.skipped++;
-      continue;
-    }
-    const email = await currentRecipient(
-      recipient,
-      campaign.fantasyGameweekId,
-      campaign.audience,
-    );
-    if (!email) {
-      await updateRecipient(recipient.id, "skipped", {
-        errorCode: "no_longer_eligible",
-      });
-      results.skipped++;
-      continue;
-    }
     const token = createDeadlineUnsubscribeToken(
       recipient.auth_user_id,
       secret,
@@ -394,8 +409,36 @@ export async function sendNextDeadlineBatch(input: {
       campaign.currentDeadlineAt,
       unsubscribePageUrl,
     );
+    // Rendering and earlier deliveries may outlast a deadline edit. Re-read
+    // eligibility after rendering, without holding a lock over a provider call.
+    const current = await currentRecipient(
+      recipient,
+      campaign.fantasyGameweekId,
+      campaign.audience,
+      campaign.deadlineAtSnapshot,
+    );
+    if (
+      current.kind === "stale" ||
+      campaign.deadlineAtSnapshot.getTime() <= Date.now()
+    ) {
+      results.staleDeadline = true;
+      for (const deferred of claimed.slice(index)) {
+        await updateRecipient(deferred.id, "pending", {
+          errorCode: "deadline_changed",
+        });
+        results.deferred++;
+      }
+      break;
+    }
+    if (current.kind === "skipped") {
+      await updateRecipient(recipient.id, "skipped", {
+        errorCode: "no_longer_eligible",
+      });
+      results.skipped++;
+      continue;
+    }
     const result = await sendDeadlineReminderWithResend({
-      to: email,
+      to: current.email,
       email: rendered,
       unsubscribePostUrl,
       idempotencyKey: `deadline/${campaign.fantasyGameweekId}/${recipient.auth_user_id}`,
@@ -431,7 +474,7 @@ export async function sendNextDeadlineBatch(input: {
       }
     }
   }
-  return { claimed: claimed.length, ...results };
+  return results;
 }
 
 export async function markStaleDeadlineBatchUncertain(campaignId: string) {

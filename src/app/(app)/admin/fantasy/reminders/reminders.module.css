@@ -70,11 +70,25 @@
 
 .audienceSelect {
   flex: 1 1 320px;
+  min-width: 0;
   max-width: 520px;
 }
 
 .audienceSelect > div {
+  grid-template-columns: minmax(0, 1fr);
   width: 100%;
+}
+
+.audienceSelect [data-slot="select-trigger"] {
+  min-width: 0;
+  height: auto;
+  white-space: normal;
+}
+
+.audienceSelect [data-slot="select-value"] {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  -webkit-line-clamp: unset;
 }
 
 .audienceResult {

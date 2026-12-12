@@ -14,6 +14,7 @@ import {
   sendNextDeadlineBatch,
 } from "@/lib/email/deadline-campaign-service";
 import { sendAdminDeadlineTest } from "@/lib/email/deadline-admin-test";
+import { deadlineBatchNotice } from "@/lib/email/deadline-batch";
 
 function destination(gameweekNumber: number, audience: string, notice: string) {
   const query = new URLSearchParams({
@@ -106,13 +107,7 @@ export async function sendDeadlineBatchAction(formData: FormData) {
         campaignId,
         confirmation: String(formData.get("confirmation") ?? ""),
       });
-      notice = result.uncertain
-        ? "send-uncertain"
-        : result.deferred
-          ? "send-rate-limited"
-          : result.claimed
-            ? "send-batch-complete"
-            : "send-no-pending";
+      notice = deadlineBatchNotice(result);
     } catch {
       // A sending/uncertain row stays visible for manual review; never auto-retry.
     }
