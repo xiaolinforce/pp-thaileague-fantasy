@@ -172,6 +172,10 @@ export function buildFantasyRuleSections(
           "If a starter doesn’t play, the first substitute who played and keeps the formation valid comes on. Each substitute can come on once.",
         ),
         copy(
+          "ถ้าตัวจริงหลายคนไม่ได้ลงเล่น ระบบจะพิจารณาเปลี่ยนออกตามรหัสนักเตะแฟนตาซีจากน้อยไปมาก โดยไม่ใช้คะแนนตัดสิน",
+          "If several starters don’t play, the game considers them for replacement in ascending Fantasy player ID order, regardless of points.",
+        ),
+        copy(
           "เช่น ถ้ามีกองหลังตัวจริง 3 คนแล้วขาดไป 1 คน ระบบจะข้ามกองกลางสำรองอันดับ 1 เพื่อหากองหลังที่ได้ลงเล่นให้ครบ 3 คน",
           "For example, if one of your 3 starting defenders misses the match, the system skips a midfielder first on your bench and looks for a defender who played.",
         ),

@@ -378,7 +378,9 @@ form is zero and the statistics UI shows its no-data state.
 
 ## Automatic substitutions and captaincy
 
-For a normal Gameweek, a starter with zero minutes may be replaced by the first
+For a normal Gameweek, starters with confirmed zero minutes are considered in
+ascending Fantasy player ID order, independent of query order, points, cards
+and captaincy. Each may be replaced by the first
 eligible bench player who played and leaves a valid formation. A goalkeeper
 can only replace a goalkeeper; outfield replacements cannot be goalkeepers.
 Each bench player can be used once.

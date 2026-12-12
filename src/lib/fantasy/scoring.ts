@@ -133,9 +133,13 @@ export function resolveTeamScore({
   const results = new Map(
     playerResults.map((result) => [result.playerId, result]),
   );
-  const starters = selection.filter(
-    (player) => player.lineupRole === "starter",
-  );
+  // A zero-minute starter can still have card deductions. Resolve competing
+  // substitutions by stable Fantasy ID, independent of query order and points.
+  const starters = selection
+    .filter((player) => player.lineupRole === "starter")
+    .sort((a, b) =>
+      a.playerId < b.playerId ? -1 : a.playerId > b.playerId ? 1 : 0,
+    );
   const bench = selection
     .filter((player) => player.lineupRole === "bench")
     .sort((a, b) => (a.benchOrder ?? 99) - (b.benchOrder ?? 99));

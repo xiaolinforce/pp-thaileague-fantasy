@@ -188,3 +188,34 @@ test("automatic substitutions wait for a confirmed zero-minute starter", () => {
     [{ out: "f1", in: "f4" }],
   );
 });
+
+test("competing zero-minute starters use stable IDs even when a card changes the total", () => {
+  for (const bookedId of ["d1", "d2"]) {
+    const playerResults = selection.map(({ playerId, lineupRole }) => {
+      const played =
+        lineupRole === "starter"
+          ? playerId !== "d1" && playerId !== "d2"
+          : playerId === "d4";
+      return {
+        playerId,
+        minutes: played ? 90 : 0,
+        points: played ? 2 : playerId === bookedId ? -1 : 0,
+      };
+    });
+    for (const scoreComplete of [false, true]) {
+      const result = score(playerResults, scoreComplete);
+      assert.deepEqual(result.autoSubstitutions, [{ out: "d1", in: "d4" }]);
+      assert.equal(result.totalPoints, bookedId === "d1" ? 22 : 21);
+      assert.deepEqual(
+        resolveTeamScore({
+          selection: selection.toReversed(),
+          playerResults: playerResults.toReversed(),
+          scoreComplete,
+          activeChip: null,
+          transferPoints: 0,
+        }),
+        result,
+      );
+    }
+  }
+});
