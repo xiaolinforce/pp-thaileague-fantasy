@@ -1,5 +1,48 @@
 export type PointsLanguage = "th" | "en";
 
+export type PlayerPointsRow = {
+  fantasyPlayerId: string;
+  minutes: number;
+  totalPoints: number;
+  breakdown: Record<string, number>;
+};
+
+export function aggregateDisplayedPoints(
+  rows: readonly PlayerPointsRow[],
+  displayedIds: readonly string[],
+  scoreComplete: boolean,
+) {
+  const byPlayer = new Map<string, PlayerPointsRow>();
+  for (const row of rows) {
+    const current: PlayerPointsRow = byPlayer.get(row.fantasyPlayerId) ?? {
+      fantasyPlayerId: row.fantasyPlayerId,
+      minutes: 0,
+      totalPoints: 0,
+      breakdown: {},
+    };
+    current.minutes += row.minutes;
+    current.totalPoints += row.totalPoints;
+    for (const [key, value] of Object.entries(row.breakdown)) {
+      current.breakdown[key] = (current.breakdown[key] ?? 0) + value;
+    }
+    byPlayer.set(row.fantasyPlayerId, current);
+  }
+  return displayedIds.flatMap((fantasyPlayerId) => {
+    const result = byPlayer.get(fantasyPlayerId);
+    if (result) return [result];
+    return scoreComplete
+      ? [
+          {
+            fantasyPlayerId,
+            minutes: 0,
+            totalPoints: 0,
+            breakdown: { appearance: 0 },
+          },
+        ]
+      : [];
+  });
+}
+
 const breakdownLabels: Record<string, Record<PointsLanguage, string>> = {
   appearance: { th: "ลงสนาม", en: "Appearance" },
   goals: { th: "ประตู", en: "Goals" },

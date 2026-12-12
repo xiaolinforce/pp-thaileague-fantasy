@@ -353,7 +353,10 @@ team instead of reclaiming the prior Guest. Linking a Guest to a new member
 moves the manager ownership to the new auth user. Signing into an existing
 account keeps that account's team and marks the Guest manager `abandoned`,
 preserving both histories without merging selections. Initial account
-provisioning is idempotent: concurrent auth completion requests converge on one
+provisioning takes a shared season lock and locks the auth users in a stable
+order. It reads the current draft again inside the transaction. Guest abandonment
+refreshes the open Gameweek’s ownership counts while keeping locked history.
+Concurrent auth completion requests converge on one
 manager and team, plus an empty selection while a Gameweek can still be
 provisioned. After the last Gameweek closes, a new identity joins the season and
 Overall without receiving a retroactive selection. Selection-player snapshots
@@ -409,7 +412,11 @@ then applies automatic substitutions, captaincy, chips, and transfer deductions
 to every locked selection. Recalculation upserts the derived score, allowing
 late or corrected match data to update the original Gameweek. The same
 recalculation persists average and highest points on the Gameweek from every
-scored selection that contains at least one player. Points pages read those
+scored selection that contains at least one player. Team reads the draft, members,
+chip, relief and revision from a single repeatable-read snapshot. Points checks
+leaderboard eligibility with an existence query and loads members only for
+squads shown on the page, then limits match details to their players.
+Points pages read those
 stored summaries instead of aggregating every team on each request.
 
 Provisional scoring distinguishes an absent player result from a recorded

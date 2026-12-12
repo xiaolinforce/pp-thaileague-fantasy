@@ -2,11 +2,54 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  aggregateDisplayedPoints,
+  type PlayerPointsRow,
   getDisplayedPlayerPoints,
   getBreakdownLabel,
   sortBenchMembersForDisplay,
   summarizeGameweekScores,
 } from "./points-presentation.ts";
+
+test("combines displayed squads across fixtures and keeps missing players pending until final", () => {
+  const points: PlayerPointsRow[] = [
+    {
+      fantasyPlayerId: "shared",
+      minutes: 75,
+      totalPoints: 6,
+      breakdown: { appearance: 2, goals: 4 },
+    },
+    {
+      fantasyPlayerId: "shared",
+      minutes: 30,
+      totalPoints: 1,
+      breakdown: { appearance: 1 },
+    },
+    {
+      fantasyPlayerId: "other",
+      minutes: 90,
+      totalPoints: 2,
+      breakdown: { appearance: 2 },
+    },
+  ];
+  const ids = ["shared", "leader"];
+  const combined = {
+    fantasyPlayerId: "shared",
+    minutes: 105,
+    totalPoints: 7,
+    breakdown: { appearance: 3, goals: 4 },
+  };
+  assert.deepEqual(aggregateDisplayedPoints(points, ids, false), [combined]);
+  assert.deepEqual(aggregateDisplayedPoints(points, ids, true), [
+    combined,
+    {
+      fantasyPlayerId: "leader",
+      minutes: 0,
+      totalPoints: 0,
+      breakdown: { appearance: 0 },
+    },
+  ]);
+  assert.deepEqual(aggregateDisplayedPoints(points, [], true), []);
+});
 
 test("localizes canonical and snake-case score breakdown keys", () => {
   assert.equal(getBreakdownLabel("cleanSheet", "th"), "คลีนชีต");

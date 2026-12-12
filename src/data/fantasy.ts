@@ -1,9 +1,10 @@
 import "server-only";
 
-import { and, asc, count, desc, eq, inArray, lt, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, exists, inArray, sql } from "drizzle-orm";
 import { connection } from "next/server";
 
 import { db } from "@/db";
+import { transactionDb } from "@/db/transaction";
 import {
   clubs,
   clubVisualIdentities,
@@ -29,13 +30,17 @@ import {
   type FantasyChip,
 } from "@/lib/fantasy/rules";
 import { getTransferRevisionState } from "@/lib/fantasy/transfer-revisions";
+import { resolveFantasyGameweekContext } from "@/lib/fantasy/gameweek-context";
 import { hasGameweekDeadlinePassed } from "@/lib/fantasy/points-gameweek";
+import { aggregateDisplayedPoints } from "@/lib/fantasy/points-presentation";
+export type { PlayerPointsRow } from "@/lib/fantasy/points-presentation";
 import { requireAdmin, requireFantasyProfile } from "@/lib/auth/context";
 import { logServerTiming } from "@/lib/server/performance";
 import { isFantasySelectionInput } from "@/lib/fantasy/selection-input";
 import { normalizeFantasyRevisionMembers } from "@/lib/fantasy/revision-snapshot";
 import { getCurrentPlayerClubs } from "@/lib/fantasy/player-club-service";
 import { getTierRelief } from "@/lib/fantasy/tier-relief-service";
+import type { FantasyTransaction } from "@/lib/fantasy/season-lock";
 
 const FANTASY_SEASON_SLUG = "thai-league-1-2026-27";
 
@@ -94,50 +99,108 @@ export async function getFantasyState(): Promise<FantasyState> {
   const startedAt = Date.now();
   await connection();
   const profile = await requireFantasyProfile();
-  const fantasySeason = profile.season;
-  const gameweek = profile.gameweek;
-  const selection = profile.selection;
-  const current = { team: profile.team };
+  // The editable lineup and the revision used for optimistic writes must
+  // describe the same save, including across a simultaneous Gameweek lock.
+  const state = await transactionDb.transaction(
+    (tx) => loadTeamSnapshot(tx, profile),
+    { isolationLevel: "repeatable read", accessMode: "read only" },
+  );
+  logServerTiming("fantasy.state", startedAt, {
+    squadMembers: state.selection.members.length,
+  });
+  return state;
+}
 
-  const [members, revisions, previousLockedSquads] = selection
-    ? await Promise.all([
-        db
-          .select()
-          .from(fantasyTeamSelectionPlayers)
-          .where(eq(fantasyTeamSelectionPlayers.selectionId, selection.id)),
-        db
-          .select()
-          .from(fantasyTransferRevisions)
-          .where(eq(fantasyTransferRevisions.selectionId, selection.id))
-          .orderBy(asc(fantasyTransferRevisions.revision)),
-        db
-          .select({
-            squadSize: count(fantasyTeamSelectionPlayers.fantasyPlayerId),
-          })
-          .from(fantasyTeamSelections)
-          .innerJoin(
-            fantasyGameweeks,
-            eq(fantasyTeamSelections.fantasyGameweekId, fantasyGameweeks.id),
-          )
-          .innerJoin(
-            fantasyTeamSelectionPlayers,
-            eq(
-              fantasyTeamSelectionPlayers.selectionId,
-              fantasyTeamSelections.id,
-            ),
-          )
-          .where(
-            and(
-              eq(fantasyTeamSelections.fantasyTeamId, current.team.id),
-              eq(fantasyTeamSelections.status, "locked"),
-              lt(fantasyGameweeks.number, gameweek.number),
-            ),
-          )
-          .groupBy(fantasyTeamSelections.id),
-      ])
-    : [[], [], []];
+async function loadTeamSnapshot(
+  tx: FantasyTransaction,
+  profile: Awaited<ReturnType<typeof requireFantasyProfile>>,
+) {
+  const fantasySeason = profile.season;
+  const weeks = await tx
+    .select({
+      gameweek: fantasyGameweeks,
+      lockedChip: fantasyTeamSelections.activeChip,
+      selectionStatus: fantasyTeamSelections.status,
+      squadSize: count(fantasyTeamSelectionPlayers.id),
+    })
+    .from(fantasyGameweeks)
+    .leftJoin(
+      fantasyTeamSelections,
+      and(
+        eq(fantasyTeamSelections.fantasyGameweekId, fantasyGameweeks.id),
+        eq(fantasyTeamSelections.fantasyTeamId, profile.team.id),
+      ),
+    )
+    .leftJoin(
+      fantasyTeamSelectionPlayers,
+      eq(fantasyTeamSelectionPlayers.selectionId, fantasyTeamSelections.id),
+    )
+    .where(eq(fantasyGameweeks.fantasySeasonId, fantasySeason.id))
+    .groupBy(fantasyGameweeks.id, fantasyTeamSelections.id);
+  const context = resolveFantasyGameweekContext(
+    weeks.map(({ gameweek }) => gameweek),
+  );
+  if (!context) throw new Error("Fantasy Gameweeks were not found.");
+  const { gameweek, seasonFinished } = context;
+  const [current] = await tx
+    .select({ team: fantasyTeams, selection: fantasyTeamSelections })
+    .from(fantasyTeams)
+    .leftJoin(
+      fantasyTeamSelections,
+      and(
+        eq(fantasyTeamSelections.fantasyTeamId, fantasyTeams.id),
+        eq(fantasyTeamSelections.fantasyGameweekId, gameweek.id),
+      ),
+    )
+    .where(
+      and(
+        eq(fantasyTeams.id, profile.team.id),
+        eq(fantasyTeams.managerId, profile.manager.id),
+        eq(fantasyTeams.fantasySeasonId, fantasySeason.id),
+      ),
+    );
+  if (!current) throw new Error("Fantasy team was not found.");
+  const selection = current.selection;
+  const members = selection
+    ? await tx
+        .select()
+        .from(fantasyTeamSelectionPlayers)
+        .where(eq(fantasyTeamSelectionPlayers.selectionId, selection.id))
+    : [];
+  // Only the first confirmed revision is a reset baseline. A second one
+  // detects pending changes; cancelled revisions still advance the version.
+  const revisions = selection
+    ? await tx
+        .select({
+          revision: fantasyTransferRevisions.revision,
+          status: fantasyTransferRevisions.status,
+          lineup: fantasyTransferRevisions.lineup,
+          activeChip: fantasyTransferRevisions.activeChip,
+          squad: fantasyTransferRevisions.squad,
+        })
+        .from(fantasyTransferRevisions)
+        .where(
+          and(
+            eq(fantasyTransferRevisions.selectionId, selection.id),
+            eq(fantasyTransferRevisions.status, "confirmed"),
+          ),
+        )
+        .orderBy(asc(fantasyTransferRevisions.revision))
+        .limit(2)
+    : [];
+  const [latest] = selection
+    ? await tx
+        .select({ revision: fantasyTransferRevisions.revision })
+        .from(fantasyTransferRevisions)
+        .where(eq(fantasyTransferRevisions.selectionId, selection.id))
+        .orderBy(desc(fantasyTransferRevisions.revision))
+        .limit(1)
+    : [];
+  const lockedWeeks = weeks.filter((week) => week.selectionStatus === "locked");
   const openingGameweek = isTeamOpeningGameweek(
-    previousLockedSquads.map((item) => item.squadSize),
+    lockedWeeks
+      .filter((week) => week.gameweek.number < gameweek.number)
+      .map((week) => week.squadSize),
     THAI_LEAGUE_FANTASY_RULES,
   );
   const revisionState = getTransferRevisionState(revisions, openingGameweek);
@@ -172,45 +235,47 @@ export async function getFantasyState(): Promise<FantasyState> {
         }))
       : null;
 
-  const chipRows = await db
-    .select({ chip: fantasyTeamSelections.activeChip, uses: count() })
-    .from(fantasyTeamSelections)
-    .where(
-      and(
-        eq(fantasyTeamSelections.fantasyTeamId, current.team.id),
-        eq(fantasyTeamSelections.status, "locked"),
-      ),
-    )
-    .groupBy(fantasyTeamSelections.activeChip);
   const chipUses: Record<FantasyChip, number> = {
     triple_captain: 0,
     bench_boost: 0,
     wildcard: 0,
   };
-  for (const row of chipRows) if (row.chip) chipUses[row.chip] = row.uses;
+  for (const { lockedChip } of lockedWeeks)
+    if (lockedChip) chipUses[lockedChip]++;
 
   const editable =
-    !profile.seasonFinished &&
+    !seasonFinished &&
     selection?.status === "draft" &&
     gameweek.status === "open";
   const displayClubs = editable
     ? await getCurrentPlayerClubs({
-        database: db,
+        database: tx,
         season: fantasySeason,
         fantasyPlayerIds: members.map((member) => member.fantasyPlayerId),
       })
     : new Map(
         (
-          await db
-            .select()
+          await tx
+            .select({
+              fantasyPlayerId: fantasyGameweekPlayerPool.fantasyPlayerId,
+              clubIdSnapshot: fantasyGameweekPlayerPool.clubIdSnapshot,
+            })
             .from(fantasyGameweekPlayerPool)
-            .where(eq(fantasyGameweekPlayerPool.fantasyGameweekId, gameweek.id))
+            .where(
+              and(
+                eq(fantasyGameweekPlayerPool.fantasyGameweekId, gameweek.id),
+                inArray(
+                  fantasyGameweekPlayerPool.fantasyPlayerId,
+                  members.map((member) => member.fantasyPlayerId),
+                ),
+              ),
+            )
         ).map((member) => [member.fantasyPlayerId, member.clubIdSnapshot]),
       );
-  const tierRelief = editable ? await getTierRelief(db, selection.id) : null;
-  const state = {
+  const tierRelief = editable ? await getTierRelief(tx, selection.id) : null;
+  return {
     seasonId: fantasySeason.id,
-    seasonFinished: profile.seasonFinished,
+    seasonFinished,
     team: {
       id: current.team.id,
       name: current.team.name,
@@ -233,7 +298,7 @@ export async function getFantasyState(): Promise<FantasyState> {
           }
         : null,
       id: selection?.id ?? null,
-      revision: revisions.at(-1)?.revision ?? 0,
+      revision: latest?.revision ?? 0,
       status: selection?.status ?? "locked",
       activeChip: selection?.activeChip ?? null,
       baselineSquadIds,
@@ -263,18 +328,7 @@ export async function getFantasyState(): Promise<FantasyState> {
       wildcard: fantasySeason.chipUsesPerSeason - chipUses.wildcard,
     },
   } satisfies FantasyState;
-  logServerTiming("fantasy.state", startedAt, {
-    squadMembers: state.selection.members.length,
-  });
-  return state;
 }
-
-export type PlayerPointsRow = {
-  fantasyPlayerId: string;
-  minutes: number;
-  totalPoints: number;
-  breakdown: Record<string, number>;
-};
 
 export type FantasyPointsGameweek = {
   number: number;
@@ -290,35 +344,13 @@ export type FantasyPointsSquadMember = FantasySquadMember & {
 };
 
 export async function getFantasyPointsState(requestedGameweek?: number) {
-  const activeFantasy = await getFantasyState();
-  const [season, gameweekRows, selectionRows] = await Promise.all([
-    db.query.fantasySeasons.findFirst({
-      where: eq(fantasySeasons.id, activeFantasy.seasonId),
-    }),
-    db
-      .select()
-      .from(fantasyGameweeks)
-      .where(eq(fantasyGameweeks.fantasySeasonId, activeFantasy.seasonId))
-      .orderBy(asc(fantasyGameweeks.number)),
-    db
-      .select({
-        selection: fantasyTeamSelections,
-        gameweek: fantasyGameweeks,
-      })
-      .from(fantasyTeamSelections)
-      .innerJoin(
-        fantasyGameweeks,
-        eq(fantasyTeamSelections.fantasyGameweekId, fantasyGameweeks.id),
-      )
-      .where(
-        and(
-          eq(fantasyTeamSelections.fantasyTeamId, activeFantasy.team.id),
-          eq(fantasyGameweeks.fantasySeasonId, activeFantasy.seasonId),
-        ),
-      )
-      .orderBy(asc(fantasyGameweeks.number)),
-  ]);
-  if (!season) throw new Error("Fantasy season was not found.");
+  await connection();
+  const {
+    season,
+    team,
+    gameweeks: gameweekRows,
+    seasonFinished,
+  } = await requireFantasyProfile();
 
   const now = new Date();
   const deadlinePassedGameweeks = gameweekRows.filter((gameweek) =>
@@ -333,111 +365,125 @@ export async function getFantasyPointsState(requestedGameweek?: number) {
       : undefined) ?? defaultGameweek;
   if (!selectedGameweek)
     throw new Error("No deadline-passed Fantasy Gameweek was found.");
-  const selectedSelection = selectionRows.find(
-    (row) => row.gameweek.id === selectedGameweek.id,
-  )?.selection;
-
-  const displayClubId = sql<string>`coalesce(${fantasyGameweekPlayerPool.clubIdSnapshot}, ${fantasyTeamSelectionPlayers.clubIdSnapshot})`;
-  const pointsSquadQuery = (selectionId?: string) =>
-    selectionId
-      ? db
-          .select({
-            member: fantasyTeamSelectionPlayers,
-            displayClubId,
-            fullNameTh: players.fullNameTh,
-            fullNameEn: players.fullNameEn,
-            shortNameTh: players.shortNameTh,
-            shortNameEn: players.shortNameEn,
-            clubNameTh: clubs.nameTh,
-            clubNameEn: clubs.nameEn,
-            clubShortNameTh: clubs.shortNameTh,
-            clubShortNameEn: clubs.shortNameEn,
-            clubAbbreviation: clubs.abbreviation,
-            color: clubVisualIdentities.topLeftColor,
-            accent: clubVisualIdentities.topRightColor,
-          })
-          .from(fantasyTeamSelectionPlayers)
-          .innerJoin(
-            fantasyPlayers,
-            eq(fantasyTeamSelectionPlayers.fantasyPlayerId, fantasyPlayers.id),
-          )
-          .innerJoin(players, eq(fantasyPlayers.playerId, players.id))
-          .leftJoin(
-            fantasyGameweekPlayerPool,
-            and(
-              eq(
-                fantasyGameweekPlayerPool.fantasyGameweekId,
-                selectedGameweek.id,
+  const [[own], [highest]] = await Promise.all([
+    db
+      .select({
+        id: fantasyTeamSelections.id,
+        activeChip: fantasyTeamSelections.activeChip,
+        transferPoints: fantasyTeamSelections.transferPoints,
+        score: fantasyTeamGameweekScores,
+      })
+      .from(fantasyTeamSelections)
+      .leftJoin(
+        fantasyTeamGameweekScores,
+        eq(fantasyTeamGameweekScores.selectionId, fantasyTeamSelections.id),
+      )
+      .where(
+        and(
+          eq(fantasyTeamSelections.fantasyTeamId, team.id),
+          eq(fantasyTeamSelections.fantasyGameweekId, selectedGameweek.id),
+        ),
+      )
+      .limit(1),
+    db
+      .select({
+        id: fantasyTeamSelections.id,
+        activeChip: fantasyTeamSelections.activeChip,
+        totalPoints: fantasyTeamGameweekScores.totalPoints,
+        autoSubstitutions: fantasyTeamGameweekScores.autoSubstitutions,
+        teamName: fantasyTeams.name,
+      })
+      .from(fantasyTeamGameweekScores)
+      .innerJoin(
+        fantasyTeamSelections,
+        eq(fantasyTeamGameweekScores.selectionId, fantasyTeamSelections.id),
+      )
+      .innerJoin(
+        fantasyTeams,
+        eq(fantasyTeamSelections.fantasyTeamId, fantasyTeams.id),
+      )
+      .where(
+        and(
+          eq(fantasyTeamSelections.fantasyGameweekId, selectedGameweek.id),
+          exists(
+            db
+              .select({ id: fantasyTeamSelectionPlayers.id })
+              .from(fantasyTeamSelectionPlayers)
+              .where(
+                eq(
+                  fantasyTeamSelectionPlayers.selectionId,
+                  fantasyTeamSelections.id,
+                ),
               ),
-              eq(
-                fantasyGameweekPlayerPool.fantasyPlayerId,
-                fantasyTeamSelectionPlayers.fantasyPlayerId,
-              ),
-            ),
-          )
-          .innerJoin(clubs, eq(displayClubId, clubs.id))
-          .leftJoin(
-            clubVisualIdentities,
-            eq(displayClubId, clubVisualIdentities.clubId),
-          )
-          .where(eq(fantasyTeamSelectionPlayers.selectionId, selectionId))
-      : Promise.resolve([]);
-  const [fixtureRows, squadRows, teamScore, highestScoreRows] =
-    await Promise.all([
-      db
-        .select({ id: fixtures.id })
-        .from(fixtures)
-        .where(
-          and(
-            eq(fixtures.competitionSeasonId, season.competitionSeasonId),
-            eq(fixtures.matchweek, selectedGameweek.number),
           ),
         ),
-      pointsSquadQuery(selectedSelection?.id),
-      selectedSelection
-        ? db.query.fantasyTeamGameweekScores.findFirst({
-            where: eq(
-              fantasyTeamGameweekScores.selectionId,
-              selectedSelection.id,
-            ),
-          })
-        : Promise.resolve(undefined),
-      db
-        .select({
-          selection: fantasyTeamSelections,
-          score: fantasyTeamGameweekScores,
-          teamName: fantasyTeams.name,
-        })
-        .from(fantasyTeamGameweekScores)
-        .innerJoin(
-          fantasyTeamSelections,
-          eq(fantasyTeamGameweekScores.selectionId, fantasyTeamSelections.id),
-        )
-        .innerJoin(
-          fantasyTeams,
-          eq(fantasyTeamSelections.fantasyTeamId, fantasyTeams.id),
-        )
-        .innerJoin(
-          fantasyTeamSelectionPlayers,
-          eq(fantasyTeamSelectionPlayers.selectionId, fantasyTeamSelections.id),
-        )
-        .where(eq(fantasyTeamSelections.fantasyGameweekId, selectedGameweek.id))
-        .orderBy(
-          desc(fantasyTeamGameweekScores.totalPoints),
-          asc(fantasyTeams.name),
-        )
-        .limit(1),
-    ]);
-  const highestScoreRow = highestScoreRows[0];
-  const highestScoringSquad = await pointsSquadQuery(
-    highestScoreRow?.selection.id,
-  );
-  const fixtureIds = fixtureRows.map((fixture) => fixture.id);
-  const pointRows = fixtureIds.length
+      )
+      .orderBy(
+        desc(fantasyTeamGameweekScores.totalPoints),
+        asc(fantasyTeams.name),
+      )
+      .limit(1),
+  ]);
+  const teamScore = own?.score;
+  const selectionIds = [
+    ...new Set(
+      [own?.id, highest?.id].filter((id): id is string => Boolean(id)),
+    ),
+  ];
+  const displayClubId = sql<string>`coalesce(${fantasyGameweekPlayerPool.clubIdSnapshot}, ${fantasyTeamSelectionPlayers.clubIdSnapshot})`;
+  const squadRows = selectionIds.length
     ? await db
         .select({
-          stats: fantasyPlayerMatchStats,
-          points: fantasyPlayerMatchPoints,
+          member: fantasyTeamSelectionPlayers,
+          displayClubId,
+          fullNameTh: players.fullNameTh,
+          fullNameEn: players.fullNameEn,
+          shortNameTh: players.shortNameTh,
+          shortNameEn: players.shortNameEn,
+          clubNameTh: clubs.nameTh,
+          clubNameEn: clubs.nameEn,
+          clubShortNameTh: clubs.shortNameTh,
+          clubShortNameEn: clubs.shortNameEn,
+          clubAbbreviation: clubs.abbreviation,
+          color: clubVisualIdentities.topLeftColor,
+          accent: clubVisualIdentities.topRightColor,
+        })
+        .from(fantasyTeamSelectionPlayers)
+        .innerJoin(
+          fantasyPlayers,
+          eq(fantasyTeamSelectionPlayers.fantasyPlayerId, fantasyPlayers.id),
+        )
+        .innerJoin(players, eq(fantasyPlayers.playerId, players.id))
+        .leftJoin(
+          fantasyGameweekPlayerPool,
+          and(
+            eq(
+              fantasyGameweekPlayerPool.fantasyGameweekId,
+              selectedGameweek.id,
+            ),
+            eq(
+              fantasyGameweekPlayerPool.fantasyPlayerId,
+              fantasyTeamSelectionPlayers.fantasyPlayerId,
+            ),
+          ),
+        )
+        .innerJoin(clubs, eq(displayClubId, clubs.id))
+        .leftJoin(
+          clubVisualIdentities,
+          eq(displayClubId, clubVisualIdentities.clubId),
+        )
+        .where(inArray(fantasyTeamSelectionPlayers.selectionId, selectionIds))
+    : [];
+  const playerIds = [
+    ...new Set(squadRows.map((row) => row.member.fantasyPlayerId)),
+  ];
+  const pointRows = playerIds.length
+    ? await db
+        .select({
+          fantasyPlayerId: fantasyPlayerMatchStats.fantasyPlayerId,
+          minutes: fantasyPlayerMatchStats.minutes,
+          totalPoints: fantasyPlayerMatchPoints.totalPoints,
+          breakdown: fantasyPlayerMatchPoints.breakdown,
         })
         .from(fantasyPlayerMatchStats)
         .innerJoin(
@@ -447,136 +493,65 @@ export async function getFantasyPointsState(requestedGameweek?: number) {
             fantasyPlayerMatchPoints.playerMatchStatsId,
           ),
         )
-        .where(inArray(fantasyPlayerMatchStats.fixtureId, fixtureIds))
+        .innerJoin(fixtures, eq(fantasyPlayerMatchStats.fixtureId, fixtures.id))
+        .where(
+          and(
+            eq(fixtures.competitionSeasonId, season.competitionSeasonId),
+            eq(fixtures.matchweek, selectedGameweek.number),
+            inArray(fantasyPlayerMatchStats.fantasyPlayerId, playerIds),
+          ),
+        )
     : [];
-  const byPlayer = new Map<string, PlayerPointsRow>();
-  for (const row of pointRows) {
-    const current = byPlayer.get(row.stats.fantasyPlayerId) ?? {
-      fantasyPlayerId: row.stats.fantasyPlayerId,
-      minutes: 0,
-      totalPoints: 0,
-      breakdown: {},
-    };
-    current.minutes += row.stats.minutes;
-    current.totalPoints += row.points.totalPoints;
-    for (const [key, value] of Object.entries(row.points.breakdown)) {
-      current.breakdown[key] = (current.breakdown[key] ?? 0) + value;
-    }
-    byPlayer.set(row.stats.fantasyPlayerId, current);
-  }
-  if (selectedGameweek.scoreComplete) {
-    const displayedFantasyPlayerIds = new Set(
-      [...squadRows, ...highestScoringSquad].map(
-        (row) => row.member.fantasyPlayerId,
-      ),
-    );
-    for (const fantasyPlayerId of displayedFantasyPlayerIds) {
-      if (byPlayer.has(fantasyPlayerId)) continue;
-      byPlayer.set(fantasyPlayerId, {
-        fantasyPlayerId,
-        minutes: 0,
-        totalPoints: 0,
-        breakdown: { appearance: 0 },
+  const squadFor = (selectionId?: string): FantasyPointsSquadMember[] =>
+    squadRows
+      .filter((row) => row.member.selectionId === selectionId)
+      .map((row) => ({
+        fantasyPlayerId: row.member.fantasyPlayerId,
+        clubId: row.displayClubId,
+        position: row.member.positionSnapshot as FantasySquadMember["position"],
+        tier: resolvePlayerTier(
+          row.member.tierSnapshot,
+          selectedGameweek.tierRulesVersion,
+        ),
+        isThai: row.member.isThaiSnapshot,
+        lineupRole: row.member.lineupRole,
+        benchOrder: row.member.benchOrder,
+        captainRole: row.member.captainRole,
+        name: {
+          th: row.fullNameTh ?? row.fullNameEn,
+          en: row.fullNameEn,
+        },
+        shortName: {
+          th:
+            row.shortNameTh ??
+            row.shortNameEn ??
+            row.fullNameTh ??
+            row.fullNameEn,
+          en: row.shortNameEn ?? row.fullNameEn,
+        },
+        club: { th: row.clubNameTh, en: row.clubNameEn },
+        clubShort: {
+          th: row.clubShortNameTh ?? row.clubAbbreviation ?? row.clubNameTh,
+          en: row.clubShortNameEn ?? row.clubAbbreviation ?? row.clubNameEn,
+        },
+        color: row.color ?? "#1b6a55",
+        accent: row.accent ?? "#f4f1eb",
+      }))
+      .sort((a, b) => {
+        if (a.lineupRole !== b.lineupRole)
+          return a.lineupRole === "starter" ? -1 : 1;
+        return (a.benchOrder ?? -1) - (b.benchOrder ?? -1);
       });
-    }
-  }
-  const members: FantasyPointsSquadMember[] = squadRows
-    .map((row) => ({
-      fantasyPlayerId: row.member.fantasyPlayerId,
-      clubId: row.displayClubId,
-      position: row.member.positionSnapshot as FantasySquadMember["position"],
-      tier: resolvePlayerTier(
-        row.member.tierSnapshot,
-        selectedGameweek.tierRulesVersion,
-      ),
-      isThai: row.member.isThaiSnapshot,
-      lineupRole: row.member.lineupRole,
-      benchOrder: row.member.benchOrder,
-      captainRole: row.member.captainRole,
-      name: {
-        th: row.fullNameTh ?? row.fullNameEn,
-        en: row.fullNameEn,
-      },
-      shortName: {
-        th:
-          row.shortNameTh ??
-          row.shortNameEn ??
-          row.fullNameTh ??
-          row.fullNameEn,
-        en: row.shortNameEn ?? row.fullNameEn,
-      },
-      club: { th: row.clubNameTh, en: row.clubNameEn },
-      clubShort: {
-        th: row.clubShortNameTh ?? row.clubAbbreviation ?? row.clubNameTh,
-        en: row.clubShortNameEn ?? row.clubAbbreviation ?? row.clubNameEn,
-      },
-      color: row.color ?? "#1b6a55",
-      accent: row.accent ?? "#f4f1eb",
-    }))
-    .sort((a, b) => {
-      if (a.lineupRole !== b.lineupRole)
-        return a.lineupRole === "starter" ? -1 : 1;
-      return (a.benchOrder ?? -1) - (b.benchOrder ?? -1);
-    });
-  const highestScoringMembers: FantasyPointsSquadMember[] = highestScoringSquad
-    .map((row) => ({
-      fantasyPlayerId: row.member.fantasyPlayerId,
-      clubId: row.displayClubId,
-      position: row.member.positionSnapshot as FantasySquadMember["position"],
-      tier: resolvePlayerTier(
-        row.member.tierSnapshot,
-        selectedGameweek.tierRulesVersion,
-      ),
-      isThai: row.member.isThaiSnapshot,
-      lineupRole: row.member.lineupRole,
-      benchOrder: row.member.benchOrder,
-      captainRole: row.member.captainRole,
-      name: {
-        th: row.fullNameTh ?? row.fullNameEn,
-        en: row.fullNameEn,
-      },
-      shortName: {
-        th:
-          row.shortNameTh ??
-          row.shortNameEn ??
-          row.fullNameTh ??
-          row.fullNameEn,
-        en: row.shortNameEn ?? row.fullNameEn,
-      },
-      club: { th: row.clubNameTh, en: row.clubNameEn },
-      clubShort: {
-        th: row.clubShortNameTh ?? row.clubAbbreviation ?? row.clubNameTh,
-        en: row.clubShortNameEn ?? row.clubAbbreviation ?? row.clubNameEn,
-      },
-      color: row.color ?? "#1b6a55",
-      accent: row.accent ?? "#f4f1eb",
-    }))
-    .sort((a, b) => {
-      if (a.lineupRole !== b.lineupRole)
-        return a.lineupRole === "starter" ? -1 : 1;
-      return (a.benchOrder ?? -1) - (b.benchOrder ?? -1);
-    });
-  const fantasy: FantasyState = {
-    ...activeFantasy,
+  const members = squadFor(own?.id);
+  const fantasy = {
+    seasonFinished,
     gameweek: {
-      id: selectedGameweek.id,
       number: selectedGameweek.number,
-      deadlineAt: selectedGameweek.deadlineAt.toISOString(),
-      status: selectedGameweek.status,
       scoreComplete: selectedGameweek.scoreComplete,
     },
     selection: {
-      id: selectedSelection?.id ?? null,
-      revision: 0, // Historical Points selections are never submitted for editing.
-      status: selectedSelection?.status ?? "locked",
-      activeChip: selectedSelection?.activeChip ?? null,
-      baselineSquadIds: members.map((member) => member.fantasyPlayerId),
-      baselineMembers: members,
-      baselineActiveChip: selectedSelection?.activeChip ?? null,
-      hasPendingChanges: false,
-      netTransferCount: selectedSelection?.netTransferCount ?? 0,
-      transferPoints: selectedSelection?.transferPoints ?? 0,
-      members,
+      activeChip: own?.activeChip ?? null,
+      transferPoints: own?.transferPoints ?? 0,
     },
   };
   return {
@@ -585,7 +560,11 @@ export async function getFantasyPointsState(requestedGameweek?: number) {
       number: gameweek.number,
     })) satisfies FantasyPointsGameweek[],
     squad: members,
-    players: [...byPlayer.values()],
+    players: aggregateDisplayedPoints(
+      pointRows,
+      playerIds,
+      selectedGameweek.scoreComplete,
+    ),
     gameweekSummary: {
       averagePoints: selectedGameweek.averagePoints,
       highestPoints: selectedGameweek.highestPoints,
@@ -602,13 +581,13 @@ export async function getFantasyPointsState(requestedGameweek?: number) {
           computedAt: teamScore.computedAt.toISOString(),
         }
       : null,
-    highestScoringTeam: highestScoreRow
+    highestScoringTeam: highest
       ? {
-          name: highestScoreRow.teamName,
-          totalPoints: highestScoreRow.score.totalPoints,
-          activeChip: highestScoreRow.selection.activeChip,
-          autoSubstitutions: highestScoreRow.score.autoSubstitutions,
-          squad: highestScoringMembers,
+          name: highest.teamName,
+          totalPoints: highest.totalPoints,
+          activeChip: highest.activeChip,
+          autoSubstitutions: highest.autoSubstitutions,
+          squad: squadFor(highest.id),
         }
       : null,
   };
