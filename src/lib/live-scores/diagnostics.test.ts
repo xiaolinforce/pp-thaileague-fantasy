@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createLiveScoreDiagnostics } from "./diagnostics.ts";
+import { watchScoreExpiry } from "./display.ts";
 import { fixtureKey, LIVE_MATCH_WINDOW_MS, type LiveScore } from "./model.ts";
 import type { ProviderFixture } from "./providers.ts";
 
@@ -33,7 +34,6 @@ function poll(
     startedAt: finishedAt - 12_000,
     finishedAt,
     score: undefined,
-    displayedScore: undefined,
     observations: [],
     providers: {
       sportscore: [{ stage: "match", reason: "timeout" }],
@@ -104,6 +104,21 @@ test("reports consecutive misses after kickoff grace and keeps the preceding loo
   assert.equal(events.length, 1);
 });
 
+function runningScore(fixture: ProviderFixture, observedAt: number): LiveScore {
+  return {
+    fixtureKey: fixtureKey(fixture),
+    source: "sportscore",
+    sources: ["sportscore"],
+    phaseSource: "sportscore",
+    phase: "second-half",
+    phaseObservedAt: observedAt,
+    observedAt,
+    home: 1,
+    away: 0,
+    minute: 52,
+  };
+}
+
 test("reports the loss of an accepted live score and describes unresolved observations", () => {
   const events: Record<string, unknown>[] = [];
   const kickoff = firstKickoff + day;
@@ -111,23 +126,11 @@ test("reports the loss of an accepted live score and describes unresolved observ
   const tracker = createLiveScoreDiagnostics("/fixtures", (_message, attrs) =>
     events.push(attrs),
   );
-  const score: LiveScore = {
-    fixtureKey: fixtureKey(fixture),
-    source: "sportscore",
-    sources: ["sportscore"],
-    phaseSource: "sportscore",
-    phase: "second-half",
-    phaseObservedAt: kickoff + 2 * minute,
-    observedAt: kickoff + 2 * minute,
-    home: 1,
-    away: 0,
-    minute: 52,
-  };
+  const score = runningScore(fixture, kickoff + 2 * minute);
   tracker.record(poll(fixture, kickoff + 2 * minute, { score }));
   const finishedAt = kickoff + 4 * minute;
   tracker.record(
     poll(fixture, finishedAt, {
-      displayedScore: score,
       providers: {
         sportscore: [{ stage: "match", reason: "timeout" }],
         thscore: [],
@@ -141,7 +144,7 @@ test("reports the loss of an accepted live score and describes unresolved observ
       ],
     }),
   );
-  tracker.record(poll(fixture, finishedAt + minute, { displayedScore: score }));
+  tracker.record(poll(fixture, finishedAt + minute));
   assert.equal(events.length, 1);
   assert.equal(events[0].issue, "score-disappeared");
   assert.equal(events[0].last_displayed_phase, "second-half");
@@ -149,6 +152,66 @@ test("reports the loss of an accepted live score and describes unresolved observ
   assert.equal(events[0].resolution, "observations-unresolved");
   assert.equal(events[0].thscore_result, "observation");
   assert.equal(events[0].thscore_observation_age_ms, 1_000);
+});
+
+test("a failed poll after timer expiry reports one disappearance without restoring a stale score", (t) => {
+  const kickoff = firstKickoff + day;
+  const fixture = match("expired-between-polls", kickoff, "live");
+  t.mock.timers.enable({
+    apis: ["Date", "setTimeout"],
+    now: kickoff + 55 * minute,
+  });
+  const events: Record<string, unknown>[] = [];
+  const tracker = createLiveScoreDiagnostics("/", (_message, attrs) =>
+    events.push(attrs),
+  );
+  const score = runningScore(fixture, Date.now() - 110_000);
+  let visible: ReadonlyMap<string, LiveScore> = new Map();
+  const stop = watchScoreExpiry(new Map([[fixture.id, score]]), (scores) => {
+    visible = scores;
+  });
+  t.after(stop);
+  const record = () =>
+    tracker.record(
+      poll(fixture, Date.now(), { score: visible.get(fixture.id) }),
+    );
+  assert.equal(visible.get(fixture.id), score);
+  record();
+  t.mock.timers.tick(10_000);
+  assert.equal(visible.size, 0);
+  assert.equal(events.length, 0);
+  t.mock.timers.tick(20_000);
+  record();
+  assert.equal(events.length, 1);
+  assert.equal(events[0].issue, "score-disappeared");
+  assert.equal(events[0].last_displayed_age_ms, 140_000);
+  assert.equal(events[0].last_displayed_phase, "second-half");
+  assert.equal(events[0].sportscore_result, "timeout");
+  t.mock.timers.tick(30_000);
+  record();
+  assert.equal(events.length, 1);
+  assert.equal(visible.size, 0);
+});
+
+test("restarting a tab or reaching full time clears the disappearance baseline", () => {
+  const kickoff = firstKickoff + day;
+  const now = kickoff + 95 * minute;
+  let events = 0;
+  const tracker = createLiveScoreDiagnostics("/fixtures", () => {
+    events++;
+  });
+  const resumed = match("resumed", kickoff, "live");
+  tracker.record(poll(resumed, now, { score: runningScore(resumed, now) }));
+  tracker.resetMisses();
+  tracker.record(poll(resumed, now + minute));
+  const final = match("final", kickoff, "live");
+  tracker.record(
+    poll(final, now, {
+      score: { ...runningScore(final, now), phase: "finished" },
+    }),
+  );
+  tracker.record(poll(final, now + minute));
+  assert.equal(events, 0);
 });
 
 test("omits a skipped fallback even if it failed on a previous poll", () => {

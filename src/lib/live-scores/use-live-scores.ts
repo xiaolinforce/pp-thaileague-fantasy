@@ -85,7 +85,6 @@ export function useLiveScores(
       );
       if (disposed || controller.signal.aborted) return;
       rememberFinalScores(newFinals, Date.now());
-      const displayed = scores;
       stopExpiry?.();
       stopExpiry = watchScoreExpiry(next, display);
       if (!document.hidden && navigator.onLine) {
@@ -94,7 +93,6 @@ export function useLiveScores(
           diagnostics.record({
             ...attempt,
             score: scores.get(attempt.fixture.id),
-            displayedScore: displayed.get(attempt.fixture.id),
             startedAt: started,
             finishedAt,
           });

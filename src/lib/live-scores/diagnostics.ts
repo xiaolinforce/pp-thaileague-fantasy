@@ -18,7 +18,6 @@ type ProviderResults = Partial<Record<Provider, ProviderDiagnostic[]>>;
 type Poll = {
   fixture: ProviderFixture;
   score: LiveScore | undefined;
-  displayedScore: LiveScore | undefined;
   observations: readonly ScoreObservation[];
   providers: ProviderResults;
   startedAt: number;
@@ -46,6 +45,7 @@ type LogAttributes = Record<string, string | number | boolean>;
 type FixtureProgress = {
   misses: number;
   sawScore: boolean;
+  lastDisplayed?: Pick<LiveScore, "phase" | "observedAt">;
   last: ProviderResults;
 };
 
@@ -94,11 +94,12 @@ export function createLiveScoreDiagnostics(
     resetMisses() {
       for (const state of progress.values()) {
         state.misses = 0;
+        state.lastDisplayed = undefined;
         state.last = {};
       }
     },
     record(poll: Poll) {
-      const { fixture, score, displayedScore, observations, finishedAt } = poll;
+      const { fixture, score, observations, finishedAt } = poll;
       if (!isLiveCandidate(fixture, finishedAt)) return;
       const key = fixtureKey(fixture);
       const state: FixtureProgress = progress.get(key) ?? {
@@ -107,6 +108,13 @@ export function createLiveScoreDiagnostics(
         last: {},
       };
       progress.set(key, state);
+      // The UI can expire a running score before the next poll finishes.
+      // Compare consecutive visible polls without keeping the overlay alive.
+      const displayedScore = state.lastDisplayed;
+      state.lastDisplayed =
+        score && score.phase !== "finished"
+          ? { phase: score.phase, observedAt: score.observedAt }
+          : undefined;
       if (score) {
         state.sawScore = true;
         state.misses = 0;
@@ -122,13 +130,12 @@ export function createLiveScoreDiagnostics(
           state.last[provider] = current;
       }
       const elapsed = finishedAt - Date.parse(fixture.kickoffAt ?? "");
-      const disappeared = displayedScore && displayedScore.phase !== "finished";
       const missing =
         !state.sawScore &&
         state.misses >= minimumMisses &&
         (fixture.status === "live" || elapsed >= kickoffGraceMs);
-      if (!disappeared && !missing) return;
-      const issue = disappeared ? "score-disappeared" : "score-missing";
+      if (!displayedScore && !missing) return;
+      const issue = displayedScore ? "score-disappeared" : "score-missing";
       if (!claimReport(`${key}:${issue}`, finishedAt)) return;
 
       const attributes: LogAttributes = {
