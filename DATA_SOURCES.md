@@ -69,7 +69,9 @@ Verify the current format and coverage with licensed access before rollout.
 3. [FotMob](https://www.fotmob.com/leagues/8984/overview/thai-league) embeds T1
    scores in the league page. For combined league score strings, check the
    running clock against the period start to reject stale snapshots and
-   distinguish first-half stoppage time from the second half.
+   distinguish first-half stoppage time from the second half. Skip paused
+   half-time snapshots in this format because the listing can be cached for
+   an hour and the clock cannot establish freshness.
    Its League Cup listing can supply the displayed
    extra-time minute when the exact fixture and score match and its period
    timestamps corroborate a fresh report. Keep the confirmed phase label

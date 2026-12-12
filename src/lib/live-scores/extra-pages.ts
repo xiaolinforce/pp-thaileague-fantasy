@@ -308,8 +308,11 @@ export async function readFotMob(
   let clock =
     typeof short === "string" ? short.replace(/[\u200e\u200f]/g, "") : "";
   if (clock === "FT") return reject(diagnostics, "no-playing-phase");
-  if (useTally && clock !== "HT") {
+  if (useTally) {
+    // This listing can be cached for an hour. A paused HT clock cannot
+    // establish freshness, so leave that phase to the next enabled source.
     if (
+      clock === "HT" ||
       (basePeriod !== 45 && basePeriod !== 90) ||
       !record(status.halfs) ||
       !!status.halfs.secondHalfStarted !== (basePeriod === 90) ||

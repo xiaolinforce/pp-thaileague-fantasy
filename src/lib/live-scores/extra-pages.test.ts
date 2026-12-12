@@ -88,6 +88,14 @@ test("FotMob accepts a combined T1 tally with fresh half clocks and rejects conf
     ...listing,
     status: {
       ...status,
+      liveTime: { short: "HT", long: "Half-Time", basePeriod: 45 },
+    },
+  };
+  assert.equal(await read(), null);
+  row = {
+    ...listing,
+    status: {
+      ...status,
       halfs: { ...halfs, secondHalfStarted: "02.02.2025 13:00:00" },
       liveTime: { short: "97′", long: "96:00", basePeriod: 90 },
     },
