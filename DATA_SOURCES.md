@@ -8,6 +8,9 @@ football match-day previews. Kickoff opens the lookup window. A provider must id
 the exact match and supply evidence of play before a live score appears. The
 page checks the enabled sources every 30 seconds while visible. A
 paused match clock or an unchanged score can span several checks.
+When the provider identifies the regulation half, show running minutes past
+its end as added time (for example, 45+6 or 90+3). Preserve a bare 45+ or 90+
+when no additional minute is reported.
 
 - [SportScore](https://sportscore.com/developers/) publishes a credential-free
   JSON API. Its team fixture lists identify individual meetings. Its match

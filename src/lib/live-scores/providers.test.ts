@@ -89,12 +89,13 @@ test("discovers a T2 fixture using both club identities, then polls its exact ma
 
 test("retains stoppage clocks without guessing how many minutes have passed", async (t) => {
   let clock = "90+";
+  let status = "1st half";
   t.mock.method(globalThis, "fetch", () =>
     Response.json({
       sport: "football",
       updated: published,
       matches: [row],
-      match: { ...row, id: "123abc", live_minute: clock },
+      match: { ...row, id: "123abc", status_text: status, live_minute: clock },
     }),
   );
   for (clock of ["45+", "90+", "90+5", "105+", "120+2", "invalid"]) {
@@ -106,6 +107,18 @@ test("retains stoppage clocks without guessing how many minutes have passed", as
     assert.equal(
       score?.stoppageMinute,
       clock === "invalid" ? undefined : clock,
+    );
+  }
+  clock = "51";
+  for (status of ["1st half", "2nd half", "Live"]) {
+    const score = await readSportScore(
+      { ...fixture },
+      new AbortController().signal,
+    );
+    assert.equal(score?.minute, 51);
+    assert.equal(
+      score?.stoppageMinute,
+      status === "1st half" ? "45+6" : undefined,
     );
   }
 });
@@ -377,6 +390,19 @@ test("shares one text snapshot across games and resolves league indices, aliases
   });
   assert.equal(second?.phase, "halftime");
   assert.equal(second?.minute, undefined);
+});
+
+test("Thscore formats stoppage time without changing the numerical comparison clock", async (t) => {
+  let rows = game;
+  t.mock.method(globalThis, "fetch", () => snapshot(rows));
+  const read = () => readThscore(thaiFixture, new AbortController().signal);
+  assert.equal((await read())?.stoppageMinute, undefined);
+  rows = game.replace("12:30:00", "11:45:00").replace(",3,2,1,", ",1,2,1,");
+  const first = await read();
+  assert.deepEqual([first?.minute, first?.stoppageMinute], [51, "45+6"]);
+  rows = game.replace("12:30:00", "11:48:00");
+  const second = await read();
+  assert.deepEqual([second?.minute, second?.stoppageMinute], [93, "90+3"]);
 });
 
 test("Thscore identifies both alternate Thai club names for Lamphun vs PT Prachuap", async (t) => {

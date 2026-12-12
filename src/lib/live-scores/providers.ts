@@ -122,6 +122,19 @@ export function count(value: unknown) {
     : undefined;
 }
 
+// Keep the numeric clock for score reconciliation. Only format added time
+// when the provider identifies the half, never from a generic "live" label.
+export function regulationClock(minute: number | undefined, base: 45 | 90) {
+  return {
+    minute,
+    ...(minute !== undefined &&
+      minute > base &&
+      minute <= base + 30 && {
+        stoppageMinute: base + "+" + (minute - base),
+      }),
+  };
+}
+
 function requestFailure(
   signal: AbortSignal,
   reason: "network-error" | "invalid-json",
@@ -430,13 +443,17 @@ function sportObservation(
   // SportScore can mark stoppage time without specifying the added minutes.
   const added =
     typeof clock === "string" && /^(45|90|105|120)\+\d{0,2}$/.test(clock);
+  const minute = count(clock);
+  const half = slug(row.status_text);
   return {
     source: "sportscore",
     phase,
     home,
     away,
     observedAt,
-    minute: count(clock),
+    ...(half === "1st-half" || half === "2nd-half"
+      ? regulationClock(minute, half === "1st-half" ? 45 : 90)
+      : { minute }),
     ...(added && { stoppageMinute: clock }),
     ...(events.length && { events, eventsSource: "sportscore" }),
   };
@@ -802,6 +819,6 @@ export async function readThscore(
     phase: pendingShootout ? "penalties" : phase,
     ...score,
     observedAt,
-    minute,
+    ...regulationClock(minute, phase === "second-half" ? 90 : 45),
   };
 }

@@ -4,6 +4,7 @@ import {
   count,
   readText,
   record,
+  regulationClock,
   teamSlug,
   type ProviderDiagnostic,
   type ProviderFixture,
@@ -92,7 +93,7 @@ function observation(
     minute > (first ? 69 : 114)
   )
     return miss(diagnostics, "invalid-score");
-  return { ...result, minute };
+  return { ...result, ...regulationClock(minute, first ? 45 : 90) };
 }
 
 export async function read365Scores(

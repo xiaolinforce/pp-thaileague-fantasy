@@ -129,6 +129,10 @@ test("Flashscore keeps bare stoppage clocks only for the corresponding half", as
   assert.equal((await read())?.stoppageMinute, "45+");
   status = "2nd Half - 90+'";
   assert.equal((await read())?.stoppageMinute, "90+");
+  status = "1st Half - 48'";
+  assert.equal((await read())?.stoppageMinute, "45+3");
+  status = "2nd Half - 48'";
+  assert.equal((await read())?.stoppageMinute, undefined);
   for (status of ["2nd Half - 45+'", "1st Half - 90+'", "1st Half - 43+'"]) {
     assert.equal(await read(), null);
   }
