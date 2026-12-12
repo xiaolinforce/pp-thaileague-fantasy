@@ -76,24 +76,36 @@ checks are ready. No browser needs to remain open after activation.
 `.github/workflows/production-release.yml` runs checks on `dev` and `main`.
 Only `main` can enter the production environment. Its release job:
 
-1. Verifies the current main commit, configuration and migration history, and
-   selects one reviewed migration order for the release.
+1. Verifies the current main commit, configuration, PP Prod Neon project,
+   production branch, database name and migration history. It selects one
+   reviewed migration order for the release. When migration `0043` is pending,
+   it checks that each season has at most one published ranking and every
+   private league has an invite code.
 2. Uses the pinned Vercel CLI to build remotely with production configuration.
 3. Creates a production candidate with `--prod --skip-domain`. Sensitive build
    credentials, including Sentry upload credentials, stay available inside
    Vercel; they are not pulled as redacted values into a local prebuilt build.
 4. Confirms the candidate's project, target, exact commit and Ready state.
-5. For `compatible` migrations, applies SQL in one transaction and verifies the
-   journal before checking the candidate.
-6. Checks candidate liveness, authorized database readiness, and public Thai
-   and English rules/privacy pages, using the protection bypass header.
-7. Promotes that candidate and verifies the production domain points to its
-   deployment ID.
-8. For `app-first` migrations, only then applies SQL in one transaction and
+5. When `0043_ranking_publication_and_private_invites` is pending, checks
+   `/api/health`, authorized `/api/health/ready`, `/rules` and `/privacy` on
+   the staged deployment against the current schema. This extra check applies
+   to `0043` because its candidate supports the preceding schema. Other
+   database-first releases may need their new schema before readiness can pass.
+6. For `compatible` migrations, applies SQL in one transaction, verifies the
+   committed journal and runs the optimal-team backfill. The migration runner
+   rechecks both data conditions and requires the successful preflight for
+   the exact main SHA and deployment ID before applying `0043`.
+7. Checks all four candidate paths with the deployment protection bypass.
+   For `0043`, the runner requires proof of the full committed journal before
+   recording this second check for the same SHA and deployment ID.
+8. Promotes only the candidate that passed step 7 and verifies the production
+   domain points to its deployment ID.
+9. For `app-first` migrations, only then applies SQL in one transaction and
    verifies the journal. The exact production verification is persisted in the
-   runner state and is required by the migration command.
-9. Runs final production health checks. Coordinated or mixed-order migration
-   batches stop before deployment.
+   runner state and is required by the migration command. The optimal-team
+   backfill follows journal verification.
+10. Runs final production health checks. Coordinated or mixed-order migration
+    batches stop before deployment.
 
 Runs are serialized per branch and stale main commits cannot promote. No build
 command runs migrations by itself. An up-to-date database performs no migration
@@ -101,10 +113,12 @@ writes. Promotion can reset Vercel's domain-assignment setting, so the runner
 restores it even after an uncertain promotion response; disabling main's Git
 deployments avoids a parallel Git release bypassing this sequence.
 
-Manual **Run workflow** defaults to `dry_run=true`: build/stage/check only,
-without migration or promotion. A candidate that requires pending schema changes
-can fail health checks during a dry run. Set `dry_run=false` for a reviewed retry
-of the current main release. Do not rerun an older commit after main has moved.
+Manual **Run workflow** defaults to `dry_run=true`. On `main` this stages a
+production candidate and checks the four paths once against the existing
+schema. It skips migration, backfill and promotion. A candidate that requires
+pending schema changes can fail these checks. A reviewed retry with
+`dry_run=false` builds a fresh candidate and repeats the required checks.
+Do not rerun an older commit after main has moved.
 
 ## New migrations
 
@@ -152,10 +166,14 @@ separate compatible expansion, application transition and later cleanup releases
 The runner rejects empty or divergent databases, checks the complete journal
 prefix and hashes, and locks both the release and journal during each transaction.
 All pending SQL and journal inserts commit atomically; failure rolls them back.
-After journal verification, the release runs the idempotent optimal-team
-backfill for scored Gameweeks that do not yet have a saved result or whose
-algorithm-version marker is stale. The command rechecks the configured
-Production branch before writing.
+After journal verification, the release checks the configured season's
+provisional and final Gameweeks for a missing optimal team, a squad size
+other than 15, a stale score status or a stale algorithm marker. The marker includes
+the algorithm version and the Gameweek's tier rules. Historical results with
+the bare `canonical-full-squad-v2` marker remain valid only for
+`four-tier-v1`. The backfill rechecks the production target before writing and
+uses the original deadline pool. An incomplete repair rolls back the affected
+Gameweek and stops the release.
 `CREATE INDEX CONCURRENTLY` and other non-transactional maintenance require a
 separate reviewed procedure. Keep imports and source-data maintenance outside
 this schema-only workflow.

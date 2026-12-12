@@ -59,6 +59,7 @@ jobs:
     timeout-minutes: 30
     environment: Production
     env:
+      RELEASE_DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       READINESS_SECRET: ${{ secrets.READINESS_SECRET }}
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
@@ -99,6 +100,9 @@ jobs:
         run: |
           candidate_url=$(vercel deploy --prod --skip-domain --yes --meta githubCommitSha="$GITHUB_SHA" --meta githubCommitRef=main)
           node scripts/release/vercel.ts candidate "$candidate_url"
+      - name: Verify the staged candidate before migration 0043
+        if: (github.event_name != 'workflow_dispatch' || !inputs.dry_run) && env.RELEASE_CANDIDATE_PREFLIGHT == 'true'
+        run: node scripts/release/vercel.ts preflight
       - name: Apply reviewed database-first migrations atomically
         if: (github.event_name != 'workflow_dispatch' || !inputs.dry_run) && env.RELEASE_MIGRATION_ORDER == 'database-first'
         run: |

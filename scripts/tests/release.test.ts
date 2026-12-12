@@ -4,9 +4,13 @@ import test from "node:test";
 import {
   applyMigrationBatch,
   assertApplicationFirstReady,
+  assertCandidateStage,
   assertDeployment,
+  checkMigration0043Data,
   migrationFromSource,
+  needsCandidatePreflight,
   planMigrations,
+  recordCandidateStage,
   releaseHealthPaths,
 } from "../release/core.ts";
 import type { Deployment, Migration } from "../release/core.ts";
@@ -90,6 +94,83 @@ test("only a reviewed pending migration is selected", () => {
     pending: [migrations[1]],
     order: "database-first",
   });
+});
+test("candidate preflight applies only while migration 0043 is pending", () => {
+  const pending = {
+    ...migrations[1],
+    tag: "0043_ranking_publication_and_private_invites",
+  };
+  const later = { ...pending, tag: "0044_future" };
+  assert.equal(
+    needsCandidatePreflight({
+      pending: [pending, later],
+      order: "database-first",
+    }),
+    true,
+  );
+  for (const remaining of [[], [later]]) {
+    assert.equal(
+      needsCandidatePreflight({ pending: remaining, order: "database-first" }),
+      false,
+    );
+  }
+});
+test("migration 0043 rejects duplicate publications, missing invites and unavailable checks", async () => {
+  const clean = { duplicate_publications: false, missing_invites: false };
+  await checkMigration0043Data(async (sql) => {
+    assert.match(
+      sql,
+      /status = 'published'\s+group by fantasy_season_id having count\(\*\) > 1/,
+    );
+    assert.match(sql, /type = 'private' and invite_code is null/);
+    return { rows: [clean] };
+  });
+  for (const rows of [
+    [{ ...clean, duplicate_publications: true }],
+    [{ ...clean, missing_invites: true }],
+    [],
+    [{}],
+  ]) {
+    await assert.rejects(
+      checkMigration0043Data(async () => ({ rows })),
+      /Migration 0043 requires/,
+    );
+  }
+});
+test("migration preflight, journal verification and promotion require the same checked SHA and deployment", () => {
+  const staged = { id: "dpl_test", sha };
+  const preflight = recordCandidateStage(staged, sha, "preflight");
+  const verified = recordCandidateStage(preflight, sha, "journal-verified");
+  const checked = recordCandidateStage(verified, sha, "checked", true);
+  assert.doesNotThrow(() => assertCandidateStage(checked, sha, "checked"));
+  for (const state of [
+    staged,
+    preflight,
+    verified,
+    { ...checked, id: "dpl_other" },
+    { ...checked, sha: "b".repeat(40) },
+  ]) {
+    assert.throws(() => assertCandidateStage(state, sha, "checked"));
+  }
+  for (const state of [
+    staged,
+    { ...preflight, id: "dpl_other" },
+    { ...preflight, sha: "b".repeat(40) },
+  ]) {
+    assert.throws(() => recordCandidateStage(state, sha, "journal-verified"));
+  }
+  for (const state of [staged, preflight, { ...verified, id: "dpl_other" }]) {
+    assert.throws(() => recordCandidateStage(state, sha, "checked", true));
+  }
+  assert.throws(() => recordCandidateStage(preflight, sha, "checked"));
+  // Other releases may require the new schema before their first health check.
+  assert.doesNotThrow(() =>
+    assertCandidateStage(
+      recordCandidateStage(staged, sha, "checked"),
+      sha,
+      "checked",
+    ),
+  );
 });
 test("empty, future, duplicated and incomplete database journals stop release", () => {
   for (const rows of [
@@ -192,7 +273,7 @@ test("application-first SQL requires the exact verified production candidate", (
     );
   }
 });
-test("workflow promotes and verifies before application-first SQL", async () => {
+test("workflow checks the staged candidate before 0043 and after database-first SQL, then verifies production before application-first SQL", async () => {
   const workflow = await readFile(
     ".github/workflows/production-release.yml",
     "utf8",
@@ -200,6 +281,31 @@ test("workflow promotes and verifies before application-first SQL", async () => 
   const candidateCheck = workflow.indexOf(
     "Check candidate liveness, database readiness and public documents",
   );
+  const stage = workflow.indexOf('vercel.ts candidate "$candidate_url"');
+  const preflight = workflow.indexOf("vercel.ts preflight");
+  const applyBefore = workflow.indexOf("migrate.ts apply-before");
+  const verify = workflow.indexOf("migrate.ts verify");
+  const backfill = workflow.indexOf("npm run db:backfill:optimal-teams");
+  assert.ok(
+    stage >= 0 &&
+      stage < preflight &&
+      preflight < applyBefore &&
+      applyBefore < verify &&
+      verify < backfill &&
+      backfill < candidateCheck,
+  );
+  assert.match(workflow, /if: github.ref == 'refs\/heads\/main'/);
+  assert.match(
+    workflow,
+    /env.RELEASE_CANDIDATE_PREFLIGHT == 'true'\s+run: node scripts\/release\/vercel.ts preflight/,
+  );
+  for (const step of workflow.split("      - name: ")) {
+    if (/migrate\.ts apply-|vercel\.ts promote|npm run db:backfill/.test(step))
+      assert.match(
+        step,
+        /github.event_name != 'workflow_dispatch' \|\| !inputs.dry_run/,
+      );
+  }
   const promote = workflow.indexOf("Promote the exact verified candidate");
   const productionCheck = workflow.indexOf(
     "Verify the promoted application before application-first migrations",
@@ -252,6 +358,7 @@ test("a Ready deployment from this main commit and project is accepted", () => {
 });
 test("preview, failed build, stale commit and another project are rejected", () => {
   for (const changed of [
+    { id: undefined },
     { target: "preview" },
     { readyState: "ERROR" },
     { projectId: "prj_other" },

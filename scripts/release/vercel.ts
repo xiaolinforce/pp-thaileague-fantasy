@@ -1,6 +1,12 @@
 import { appendFile, readFile, writeFile } from "node:fs/promises";
 import { setTimeout as delay } from "node:timers/promises";
-import { assertDeployment, releaseHealthPaths, ReleaseError } from "./core.ts";
+import {
+  assertCandidateStage,
+  assertDeployment,
+  recordCandidateStage,
+  releaseHealthPaths,
+  ReleaseError,
+} from "./core.ts";
 import type { Deployment } from "./core.ts";
 
 const productionOrigin = "https://ppthaileague.com";
@@ -166,12 +172,28 @@ async function run() {
     `/v13/deployments/${encodeURIComponent(state.id)}`,
   );
   const origin = assertDeployment(deployment, sha, projectId);
-  if (state.sha !== sha || state.origin !== origin)
+  if (
+    state.sha !== sha ||
+    state.id !== deployment.id ||
+    state.origin !== origin
+  )
     throw new ReleaseError("Candidate state differs from this release.");
-  if (mode === "check") {
+  const dryRun = process.env.RELEASE_DRY_RUN === "true";
+  if (mode === "preflight" || mode === "check") {
     await assertStagingConfiguration();
     await health(origin, true);
+    if (dryRun) return;
+    const verified = recordCandidateStage(
+      state,
+      sha,
+      mode === "preflight" ? "preflight" : "checked",
+      process.env.RELEASE_CANDIDATE_PREFLIGHT === "true",
+    );
+    await writeFile(statePath, JSON.stringify(verified));
+    console.log(`Candidate ${deployment.id} passed ${mode} for ${sha}.`);
   } else if (mode === "promote") {
+    if (dryRun) throw new ReleaseError("A dry run cannot promote.");
+    assertCandidateStage(state, sha, "checked");
     await assertStagingConfiguration();
     try {
       await vercel(

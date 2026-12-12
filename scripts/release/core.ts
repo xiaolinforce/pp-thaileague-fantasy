@@ -47,13 +47,58 @@ export type MigrationPlan = {
   order: MigrationOrder;
 };
 
+// This candidate works against the previous schema. Future database-first
+// migrations may introduce objects that their candidate needs for readiness.
+export function needsCandidatePreflight(plan: MigrationPlan) {
+  return plan.pending.some(
+    ({ tag }) => tag === "0043_ranking_publication_and_private_invites",
+  );
+}
+
+type CandidateStage = "preflight" | "journal-verified" | "checked";
+
 export type ReleaseState = {
   id?: string;
   origin?: string;
   sha?: string;
+  verification?: { stage: CandidateStage; id: string; sha: string };
   productionVerifiedSha?: string;
   productionVerifiedDeploymentId?: string;
 };
+
+export function assertCandidateStage(
+  state: ReleaseState,
+  sha: string | undefined,
+  stage: CandidateStage,
+) {
+  if (
+    !sha ||
+    !state.id ||
+    state.sha !== sha ||
+    state.verification?.stage !== stage ||
+    state.verification.sha !== sha ||
+    state.verification.id !== state.id
+  ) {
+    throw new ReleaseError(
+      `The exact candidate requires verification at stage ${stage}.`,
+    );
+  }
+}
+
+export function recordCandidateStage(
+  state: ReleaseState,
+  sha: string | undefined,
+  stage: CandidateStage,
+  preflightRequired = false,
+): ReleaseState {
+  if (!sha || !state.id || state.sha !== sha)
+    throw new ReleaseError("Candidate state differs from this release.");
+  if (stage === "journal-verified")
+    assertCandidateStage(state, sha, "preflight");
+  if (stage === "checked" && (preflightRequired || state.verification))
+    assertCandidateStage(state, sha, "journal-verified");
+  return { ...state, verification: { stage, id: state.id, sha } };
+}
 
 export function assertApplicationFirstReady(
   state: ReleaseState,
@@ -61,6 +106,7 @@ export function assertApplicationFirstReady(
 ) {
   if (
     !sha ||
+    !state.id ||
     state.sha !== sha ||
     state.productionVerifiedSha !== sha ||
     state.productionVerifiedDeploymentId !== state.id
@@ -142,6 +188,25 @@ export type Query = (
   parameters?: unknown[],
 ) => Promise<{ rows: Record<string, unknown>[] }>;
 
+export async function checkMigration0043Data(query: Query) {
+  const { rows } = await query(`
+    select exists (
+      select 1 from fantasy_ranking_runs where status = 'published'
+      group by fantasy_season_id having count(*) > 1
+    ) as duplicate_publications,
+    exists (
+      select 1 from fantasy_leagues where type = 'private' and invite_code is null
+    ) as missing_invites
+  `);
+  if (
+    rows[0]?.duplicate_publications !== false ||
+    rows[0]?.missing_invites !== false
+  )
+    throw new ReleaseError(
+      "Migration 0043 requires at most one published ranking per season and an invite code for every private league.",
+    );
+}
+
 export async function applyMigrationBatch(query: Query, pending: Migration[]) {
   for (const migration of pending) {
     for (const statement of migration.statements) {
@@ -172,6 +237,7 @@ export function assertDeployment(
   projectId: string,
 ) {
   if (
+    !deployment.id ||
     deployment.target !== "production" ||
     deployment.meta?.githubCommitRef !== "main" ||
     deployment.meta?.githubCommitSha !== sha ||
