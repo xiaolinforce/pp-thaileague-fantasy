@@ -3,6 +3,7 @@ import {
   scrubSentryBreadcrumb,
   scrubSentryEvent,
   scrubSentryLog,
+  transactionPrivacy,
 } from "@/lib/observability/sentry";
 
 const environment =
@@ -16,7 +17,7 @@ Sentry.init({
   environment,
   beforeSend: scrubSentryEvent,
   beforeBreadcrumb: scrubSentryBreadcrumb,
-  beforeSendTransaction: scrubSentryEvent,
+  ...transactionPrivacy,
   beforeSendLog: scrubSentryLog,
   includeServerName: false,
   tracesSampleRate: environment === "production" ? 0.05 : 0.1,

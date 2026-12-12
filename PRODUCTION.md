@@ -800,6 +800,12 @@ job can keep running until Vercel is verified.
 
 ## Monitoring cadence
 
+Browser, Node and Edge share the static trace lifecycle so Sentry SDK 11
+applies the transaction scrubber to the entire event, including child spans.
+When upgrading the SDK, verify a local transport with synthetic sensitive
+fields before enabling a different trace mode. After release, check runtime
+logs for warnings about ignored transaction callbacks.
+
 Sentry #13 investigation (2026-10-23): seven new `POST /` failures occurred on
 2026-10-21 at 14:40:10–20 UTC on release `d3834c7`, deployed on 2026-10-19 at
 16:58 UTC. The exact Next.js error is emitted while decoding native multipart

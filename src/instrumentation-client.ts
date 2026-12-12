@@ -2,8 +2,8 @@ import * as Sentry from "@sentry/nextjs";
 import {
   prepareBrowserSentryEvent,
   scrubSentryBreadcrumb,
-  scrubSentryEvent,
   scrubSentryLog,
+  transactionPrivacy,
 } from "@/lib/observability/sentry";
 
 const environment = process.env.NEXT_PUBLIC_SENTRY_ENVIRONMENT ?? "development";
@@ -14,7 +14,7 @@ Sentry.init({
   environment,
   beforeSend: (event) => prepareBrowserSentryEvent(event, navigator.userAgent),
   beforeBreadcrumb: scrubSentryBreadcrumb,
-  beforeSendTransaction: scrubSentryEvent,
+  ...transactionPrivacy,
   beforeSendLog: scrubSentryLog,
   integrations: [
     Sentry.replayIntegration({

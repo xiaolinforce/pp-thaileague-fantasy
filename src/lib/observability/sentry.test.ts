@@ -6,7 +6,29 @@ import {
   scrubSentryBreadcrumb,
   scrubSentryEvent,
   scrubSentryLog,
+  transactionPrivacy,
 } from "./sentry.ts";
+
+test("transaction redaction covers nested spans before sending", () => {
+  assert.equal(transactionPrivacy.traceLifecycle, "static");
+  const original = {
+    type: "transaction" as const,
+    spans: [
+      {
+        trace_id: "a".repeat(32),
+        span_id: "b".repeat(16),
+        start_timestamp: 1,
+        timestamp: 2,
+        status: "ok" as const,
+        data: { url: "/team?invite=private-value", email: "private-value" },
+      },
+    ],
+  };
+  const clean = transactionPrivacy.beforeSendTransaction(original);
+  assert.ok(!JSON.stringify(clean).includes("private-value"));
+  assert.equal(clean.spans?.[0]?.data?.url, "/team");
+  assert.equal(original.spans[0].data.email, "private-value");
+});
 
 test("redacts Drizzle parameters throughout an event while retaining the cause", () => {
   const message =

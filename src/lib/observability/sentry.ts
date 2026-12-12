@@ -76,6 +76,13 @@ export function scrubSentryEvent<T extends Event>(event: T): T {
   return clean;
 }
 
+// SDK 11 ignores beforeSendTransaction in streaming mode. Keep nested spans
+// inside the event until the same redaction policy has run on every runtime.
+export const transactionPrivacy = {
+  traceLifecycle: "static",
+  beforeSendTransaction: scrubSentryEvent,
+} as const;
+
 export function scrubSentryBreadcrumb(breadcrumb: Breadcrumb): Breadcrumb {
   const clean = scrubValue(breadcrumb) as Breadcrumb;
   if (clean.category === "console" && clean.data) {
