@@ -7,6 +7,7 @@ import {
   type FantasyRules,
   type FantasyPosition,
   type LineupPlayer,
+  type TierRulesVersion,
 } from "./rules.ts";
 import { resolveTeamScore, type TeamScore } from "./scoring.ts";
 
@@ -32,6 +33,30 @@ export type OptimalTeam = {
 };
 
 export const OPTIMAL_TEAM_ALGORITHM_VERSION = "canonical-full-squad-v2";
+
+export function optimalTeamVersion(tierRulesVersion: TierRulesVersion) {
+  return `${OPTIMAL_TEAM_ALGORITHM_VERSION}:${tierRulesVersion}`;
+}
+
+export function hasCurrentOptimalTeam(week: {
+  status: string;
+  tierRulesVersion: TierRulesVersion;
+  resultStatus: string | null;
+  algorithmVersion: string | null;
+  memberCount: number;
+}) {
+  // Before the two-tier rollout the v2 solver always used four-tier rules.
+  const originalV2 =
+    week.tierRulesVersion === "four-tier-v1" &&
+    week.algorithmVersion === "canonical-full-squad-v2" &&
+    week.algorithmVersion === OPTIMAL_TEAM_ALGORITHM_VERSION;
+  return (
+    week.status === week.resultStatus &&
+    week.memberCount === THAI_LEAGUE_FANTASY_RULES.squadSize &&
+    (originalV2 ||
+      week.algorithmVersion === optimalTeamVersion(week.tierRulesVersion))
+  );
+}
 
 type Formation = Record<FantasyPosition, number>;
 type RoleGroup = {

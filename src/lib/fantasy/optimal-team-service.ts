@@ -12,10 +12,7 @@ import {
   fixtures,
 } from "@/db/schema";
 import { transactionDb } from "@/db/transaction";
-import {
-  findOptimalTeam,
-  OPTIMAL_TEAM_ALGORITHM_VERSION,
-} from "./optimal-team";
+import { findOptimalTeam, optimalTeamVersion } from "./optimal-team";
 import {
   getFantasyRules,
   resolvePlayerTier,
@@ -182,7 +179,7 @@ export async function persistGameweekOptimalTeam({
       countedPlayerIds: optimal.score.countedPlayerIds,
       playerPoolSize: pool.length,
       playerPoolSource: pool[0].sourceName,
-      algorithmVersion: `${OPTIMAL_TEAM_ALGORITHM_VERSION}:${gameweek.tierRulesVersion}`,
+      algorithmVersion: optimalTeamVersion(gameweek.tierRulesVersion),
       computedAt,
     })
     .onConflictDoUpdate({

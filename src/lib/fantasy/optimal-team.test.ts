@@ -3,6 +3,8 @@ import test from "node:test";
 
 import {
   findOptimalTeam as findOptimalTeamWithRules,
+  hasCurrentOptimalTeam,
+  optimalTeamVersion,
   type OptimalTeamCandidate,
 } from "./optimal-team.ts";
 import {
@@ -13,6 +15,66 @@ import {
 } from "./rules.ts";
 const findOptimalTeam = (candidates: OptimalTeamCandidate[]) =>
   findOptimalTeamWithRules(candidates, LEGACY_FANTASY_RULES);
+
+test("backfill accepts complete current results and only compatible legacy versions", () => {
+  const week = {
+    status: "final",
+    resultStatus: "final",
+    tierRulesVersion: "two-tier-v1",
+    algorithmVersion: optimalTeamVersion("two-tier-v1"),
+    memberCount: 15,
+  } as const;
+  assert.equal(hasCurrentOptimalTeam(week), true);
+  assert.equal(
+    hasCurrentOptimalTeam({
+      ...week,
+      status: "provisional",
+      resultStatus: "provisional",
+    }),
+    true,
+  );
+  const legacy = {
+    ...week,
+    tierRulesVersion: "four-tier-v1",
+    algorithmVersion: "canonical-full-squad-v2",
+  } as const;
+  assert.equal(hasCurrentOptimalTeam(legacy), true);
+  assert.equal(
+    hasCurrentOptimalTeam({
+      ...legacy,
+      algorithmVersion: optimalTeamVersion("four-tier-v1"),
+    }),
+    true,
+  );
+  assert.equal(
+    hasCurrentOptimalTeam({ ...legacy, resultStatus: "provisional" }),
+    false,
+  );
+  assert.equal(hasCurrentOptimalTeam({ ...legacy, memberCount: 14 }), false);
+  assert.equal(
+    hasCurrentOptimalTeam({
+      ...week,
+      algorithmVersion: legacy.algorithmVersion,
+    }),
+    false,
+  );
+  assert.equal(
+    hasCurrentOptimalTeam({
+      ...week,
+      algorithmVersion: optimalTeamVersion("four-tier-v1"),
+    }),
+    false,
+  );
+  assert.equal(
+    hasCurrentOptimalTeam({
+      ...week,
+      algorithmVersion: null,
+      resultStatus: null,
+      memberCount: 0,
+    }),
+    false,
+  );
+});
 
 const positionCounts: Record<FantasyPosition, number> = {
   goalkeeper: 2,

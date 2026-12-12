@@ -5,26 +5,32 @@ import {
 } from "./database-target.ts";
 import { FANTASY_SEASON_SLUG } from "../src/lib/fantasy/season.ts";
 import { loadEnvConfig } from "@next/env";
-import { and, asc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 
 loadEnvConfig(process.cwd());
 
 async function backfillOptimalTeams() {
   const [
-    { db },
-    { fantasyGameweeks, fantasyGameweekOptimalTeams, fantasySeasons },
+    { transactionDb: db },
+    {
+      fantasyGameweeks,
+      fantasyGameweekOptimalTeams,
+      fantasyGameweekOptimalTeamPlayers,
+      fantasySeasons,
+    },
     optimalTeamService,
-    { OPTIMAL_TEAM_ALGORITHM_VERSION },
+    { hasCurrentOptimalTeam },
+    { lockFantasySeason },
   ] = await Promise.all([
-    import("../src/db/index.ts"),
+    import("../src/db/transaction.ts"),
     import("../src/db/schema.ts"),
     import("../src/lib/fantasy/optimal-team-service.ts"),
     import("../src/lib/fantasy/optimal-team.ts"),
+    import("../src/lib/fantasy/season-lock.ts"),
   ]);
   assertMaintenanceTarget(
     (await db.execute<DatabaseTarget>(databaseTarget)).rows[0],
   );
-  const { transactionDb } = await import("../src/db/transaction.ts");
   const args = process.argv
     .slice(2)
     .filter((arg) => arg.startsWith("--gameweek"));
@@ -34,38 +40,41 @@ async function backfillOptimalTeams() {
   )
     throw new Error("Choose one --gameweek=1 through --gameweek=30.");
   const week = args.length ? Number(args[0].split("=")[1]) : undefined;
-  const gameweeks = await db
-    .select({
-      id: fantasyGameweeks.id,
-      number: fantasyGameweeks.number,
-      status: fantasyGameweeks.status,
-    })
-    .from(fantasyGameweeks)
-    .innerJoin(
-      fantasySeasons,
-      eq(fantasyGameweeks.fantasySeasonId, fantasySeasons.id),
-    )
-    .leftJoin(
-      fantasyGameweekOptimalTeams,
-      eq(fantasyGameweekOptimalTeams.fantasyGameweekId, fantasyGameweeks.id),
-    )
-    .where(
-      and(
-        eq(fantasySeasons.slug, FANTASY_SEASON_SLUG),
-        week ? eq(fantasyGameweeks.number, week) : undefined,
-        inArray(fantasyGameweeks.status, ["provisional", "final"]),
-        or(
-          isNull(fantasyGameweekOptimalTeams.id),
-          sql`${fantasyGameweekOptimalTeams.status}::text <> ${fantasyGameweeks.status}::text`,
-          ne(
-            fantasyGameweekOptimalTeams.algorithmVersion,
-            OPTIMAL_TEAM_ALGORITHM_VERSION,
-          ),
+  // Read at most one season. The same predicate verifies what was persisted.
+  const loadWeeks = (database: Pick<typeof db, "select">, id?: string) =>
+    database
+      .select({
+        id: fantasyGameweeks.id,
+        seasonId: fantasyGameweeks.fantasySeasonId,
+        tierRulesVersion: fantasyGameweeks.tierRulesVersion,
+        resultStatus: fantasyGameweekOptimalTeams.status,
+        algorithmVersion: fantasyGameweekOptimalTeams.algorithmVersion,
+        memberCount: sql<number>`(select count(*)::int from ${fantasyGameweekOptimalTeamPlayers} where ${fantasyGameweekOptimalTeamPlayers.optimalTeamId} = ${fantasyGameweekOptimalTeams.id})`,
+        number: fantasyGameweeks.number,
+        status: fantasyGameweeks.status,
+      })
+      .from(fantasyGameweeks)
+      .innerJoin(
+        fantasySeasons,
+        eq(fantasyGameweeks.fantasySeasonId, fantasySeasons.id),
+      )
+      .leftJoin(
+        fantasyGameweekOptimalTeams,
+        eq(fantasyGameweekOptimalTeams.fantasyGameweekId, fantasyGameweeks.id),
+      )
+      .where(
+        and(
+          eq(fantasySeasons.slug, FANTASY_SEASON_SLUG),
+          week ? eq(fantasyGameweeks.number, week) : undefined,
+          inArray(fantasyGameweeks.status, ["provisional", "final"]),
+          id ? eq(fantasyGameweeks.id, id) : undefined,
         ),
-      ),
-    )
-    .orderBy(asc(fantasyGameweeks.number));
+      )
+      .orderBy(asc(fantasyGameweeks.number));
 
+  const gameweeks = (await loadWeeks(db)).filter(
+    (row) => !hasCurrentOptimalTeam(row),
+  );
   if (gameweeks.length === 0) {
     console.log(
       "No eligible Gameweeks need an optimal-team backfill in this scope.",
@@ -80,8 +89,13 @@ async function backfillOptimalTeams() {
     );
     // A failed recomputation must not delete the last historical result.
     const rollback = new Error("Incomplete historical data");
-    const result = await transactionDb
+    const result = await db
       .transaction(async (tx) => {
+        await lockFantasySeason(tx, gameweek.seasonId);
+        const [current] = await loadWeeks(tx, gameweek.id);
+        if (!current) throw rollback;
+        if (hasCurrentOptimalTeam(current))
+          return { state: "unchanged" } as const;
         const computed =
           await optimalTeamService.recalculateGameweekOptimalTeam(
             gameweek.id,
@@ -93,25 +107,8 @@ async function backfillOptimalTeams() {
           );
           throw rollback;
         }
-        const [verified] = await tx
-          .select({
-            status: fantasyGameweekOptimalTeams.status,
-            weekStatus: fantasyGameweeks.status,
-          })
-          .from(fantasyGameweekOptimalTeams)
-          .innerJoin(
-            fantasyGameweeks,
-            eq(
-              fantasyGameweeks.id,
-              fantasyGameweekOptimalTeams.fantasyGameweekId,
-            ),
-          )
-          .where(eq(fantasyGameweeks.id, gameweek.id));
-        if (
-          verified?.status !== verified?.weekStatus ||
-          computed.players !== 15 ||
-          !verified
-        ) {
+        const [verified] = await loadWeeks(tx, gameweek.id);
+        if (!verified || !hasCurrentOptimalTeam(verified)) {
           console.warn(
             `GW ${gameweek.number} retained prior state (inconsistent result).`,
           );
@@ -127,6 +124,7 @@ async function backfillOptimalTeams() {
       unresolved.push(gameweek.number);
       continue;
     }
+    if (result.state === "unchanged") continue;
     console.log(
       `GW ${gameweek.number} (${gameweek.status}): ready, ${result.totalPoints} points from ${result.players} players.`,
     );
@@ -139,6 +137,10 @@ async function backfillOptimalTeams() {
 }
 
 backfillOptimalTeams().catch((error) => {
-  console.error(error);
+  console.error(
+    error instanceof Error && error.message.startsWith("Check the original")
+      ? error.message
+      : "Optimal team backfill failed. Check database target, gameweek and stored results.",
+  );
   process.exitCode = 1;
 });
