@@ -17,6 +17,10 @@ const aliases = new Map([
   ["ratchaburi", "ratchaburi-fc"],
   ["muang-thong-united", "muangthong-united"],
   ["satun-fc", "pt-satun-fc"],
+  ["phrae", "phrae-united-fc"],
+  ["songkhla", "songkhla-fc"],
+  ["chanthaburi", "chanthaburi-fc"],
+  ["kasetsart", "kasetsart-fc"],
   ["nong-bua-pitchaya", "nongbua-pitchaya-fc"],
   ["nakhon-ratchasima-fc", "nakhon-ratchasima-mazda-fc"],
   ["chainat", "chainat-hornbill-fc"],
@@ -158,7 +162,6 @@ const flashCupAliases = new Map([
   ["phichit-united", "phichit-united-2025"],
   ["chonburi", "chonburi-fc"],
   ["mahasarakham", "mahasarakham-sbt-fc"],
-  ["songkhla", "songkhla-fc"],
   ["nakhon-pathom", "nakhon-pathom-fc"],
 ]);
 const flashTime = new Intl.DateTimeFormat("en-GB", {
@@ -206,9 +209,11 @@ function findFlashId(
     if (!rows || plainText(heading).replace(/ Standings$/, "") !== league)
       continue;
     for (const row of rows.split(/<br\s*\/?>/i)) {
+      // A dismissal adds a red-card icon next to the affected club name.
+      const listing = row.replace(/<img\b[^>]*\sclass="rcard-\d+"[^>]*>/gi, "");
       const match =
         /<\/span>\s*([^<]+?) - ([^<]+?)\s*<a\s+href="\/match\/([A-Za-z0-9]{8})\/(?:\?[^"]*)?"/i.exec(
-          row,
+          listing,
         );
       if (match && sameFlashClubs(fixture, match[1], match[2]))
         matches.push(match[3]);

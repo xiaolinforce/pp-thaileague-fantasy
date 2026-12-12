@@ -108,6 +108,61 @@ test("Flashscore checks the CET detail kickoff and reuses a verified ID through 
   assert.deepEqual(paths, ["/", "/match/Sample01/", "/match/Sample01/"]);
 });
 
+test("Flashscore matches league club aliases with red-card icons on either side", async (t) => {
+  const icon = '<img src="blank.gif" alt="" class="rcard-1">';
+  let list = "";
+  let page = "";
+  t.mock.method(
+    globalThis,
+    "fetch",
+    (url: URL) => new Response(url.pathname === "/" ? list : page),
+  );
+  for (const [league, homeName, awayName, home, away] of [
+    [
+      "1",
+      "Sukhothai FC",
+      "Singha Chiangrai United",
+      "Sukhothai",
+      "Chiangrai Utd",
+    ],
+    ["1", "Lamphun Warriors", "PT Prachuap FC", "Lamphun Warrior", "Prachuap"],
+    ["2", "Phrae United", "PT Satun FC", "Phrae", "Satun FC"],
+    ["2", "Songkhla FC", "Chanthaburi FC", "Songkhla", "Chanthaburi"],
+    [
+      "2",
+      "Nakhonratchasima Mazda FC",
+      "Kasetsart FC",
+      "Nakhon Ratchasima FC",
+      "Kasetsart",
+    ],
+  ]) {
+    const match = {
+      ...fixture,
+      competition: "Thai League " + league,
+      homeName,
+      awayName,
+    };
+    page = detail("2nd Half - 72'")
+      .replaceAll("Chiangrai Utd", home)
+      .replaceAll("Ayutthaya Utd", away);
+    for (const clubs of [
+      home + " - " + away + icon,
+      home + icon + " - " + away,
+    ]) {
+      list =
+        heading.replace("League 1", "League " + league) +
+        row.replace("Chiangrai Utd - Ayutthaya Utd", clubs);
+      assert.equal(
+        (await readFlashscore({ ...match }, signal()))?.minute,
+        72,
+        clubs,
+      );
+    }
+    list = list.replace("rcard-1", "other");
+    assert.equal(await readFlashscore({ ...match }, signal()), null);
+  }
+});
+
 test("Flashscore keeps league sections separate and rejects unsafe links, changed sides and ambiguous clocks", async (t) => {
   let listing = heading + row;
   let page = detail("2nd Half - 72'");

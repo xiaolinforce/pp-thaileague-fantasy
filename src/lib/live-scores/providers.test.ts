@@ -379,6 +379,29 @@ test("shares one text snapshot across games and resolves league indices, aliases
   assert.equal(second?.minute, undefined);
 });
 
+test("Thscore identifies both alternate Thai club names for Lamphun vs PT Prachuap", async (t) => {
+  t.mock.method(globalThis, "fetch", () =>
+    snapshot(
+      game
+        .replace("เมืองทอง ยูไนเต็ด", "ลำพูน วอร์ริเออร์")
+        .replace("ขอนแก่น ยูไนเต็ด", "ประจวบคีรีขันธ์ เอฟซี"),
+      "B[7]=[700,'THA L1','Thai League 1'];",
+    ),
+  );
+  const match = {
+    ...thaiFixture,
+    organizerTournamentId: "224",
+    homeThai: "ลำพูน วอริเออร์",
+    awayThai: "พีที ประจวบ เอฟซี",
+  };
+  const signal = new AbortController().signal;
+  assert.equal((await readThscore(match, signal))?.phase, "second-half");
+  assert.equal(
+    await readThscore({ ...match, awayThai: "ประจวบ" }, signal),
+    null,
+  );
+});
+
 test("rejects ambiguous, mismatched, malformed and pre-kickoff fallback rows", async (t) => {
   let rows = game;
   t.mock.method(globalThis, "fetch", () => snapshot(rows));
