@@ -11,6 +11,7 @@ import {
   type ProviderDiagnostic,
   type ProviderFixture,
 } from "./providers";
+import { withRequestTimeout } from "./request-signal";
 import type { LiveProvider } from "./sources";
 
 const readers: Record<LiveProvider, typeof readSportScore> = {
@@ -58,7 +59,7 @@ export function createScorePoll(
   signal: AbortSignal,
   started: number,
 ) {
-  const deadline = AbortSignal.any([signal, AbortSignal.timeout(budget)]);
+  const deadline = withRequestTimeout(signal, budget);
   const thscoreEnabled = enabled.includes("thscore");
   const fotMobEnabled = enabled.includes("fotmob");
   const flashscoreEnabled = enabled.includes("flashscore");
@@ -67,7 +68,7 @@ export function createScorePoll(
     const timeout =
       budget - remaining * Math.min(4000, Math.floor(budget / enabled.length));
     const request = remaining
-      ? AbortSignal.any([deadline, AbortSignal.timeout(timeout)])
+      ? withRequestTimeout(deadline, timeout)
       : deadline;
     return { provider, request };
   });
@@ -174,7 +175,7 @@ export function createScorePoll(
         const shootout = await readFlashscoreCupShootout(
           fixture,
           score,
-          AbortSignal.any([deadline, AbortSignal.timeout(2500)]),
+          withRequestTimeout(deadline, 2500),
         );
         if (shootout && advancesCupShootout(score, { ...score, ...shootout })) {
           score = {
@@ -200,7 +201,7 @@ export function createScorePoll(
         const clock = await readFotMobCupClock(
           fixture,
           score,
-          AbortSignal.any([deadline, AbortSignal.timeout(2000)]),
+          withRequestTimeout(deadline, 2000),
         );
         if (clock) score = { ...score, ...clock };
       } catch {

@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import test, { type TestContext } from "node:test";
 import { fixtureKey, type LiveScore } from "./model.ts";
 import { createScorePoll } from "./poll.ts";
+import { withRequestTimeout } from "./request-signal.ts";
 import {
   defaultProviders,
   liveProviders,
@@ -94,6 +95,60 @@ test("drops a running score that expires while the fallback is pending", async (
   assert.equal(result.observations.length, 1);
   assert.ok(Date.now() - result.observations[0].observedAt >= 120_000);
   assert.equal(result.score, undefined);
+});
+
+function omitSignalMethod(t: TestContext, name: "any" | "timeout") {
+  const descriptor = Object.getOwnPropertyDescriptor(AbortSignal, name);
+  assert.ok(descriptor);
+  Object.defineProperty(AbortSignal, name, { value: undefined });
+  t.after(() => {
+    Object.defineProperty(AbortSignal, name, descriptor);
+  });
+}
+
+test("without AbortSignal.timeout cancellation reaches nested requests and clears timers", (t) => {
+  omitSignalMethod(t, "timeout");
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const clear = t.mock.method(globalThis, "clearTimeout");
+  const controller = new AbortController();
+  const deadline = withRequestTimeout(controller.signal, 12000);
+  const request = withRequestTimeout(deadline, 8000);
+  controller.abort();
+  assert.equal(clear.mock.callCount(), 2);
+  assert.equal(request.reason, controller.signal.reason);
+  assert.equal(
+    withRequestTimeout(deadline, 100).reason,
+    controller.signal.reason,
+  );
+});
+
+test("without AbortSignal.any a slow provider can time out before the poll", async (t) => {
+  omitSignalMethod(t, "any");
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const controller = new AbortController();
+  const requests: AbortSignal[] = [];
+  t.mock.method(globalThis, "fetch", async (_url: URL, init: RequestInit) => {
+    const signal = init.signal!;
+    requests.push(signal);
+    if (requests.length === 1) {
+      t.mock.timers.tick(8000);
+      throw signal.reason;
+    }
+    return new Response(null, { status: 503 });
+  });
+  const poll = createScorePoll(
+    ["sportscore", "thscore"],
+    controller.signal,
+    Date.now(),
+  );
+  const result = await poll({ ...fixture });
+  assert.equal(requests.length, 2);
+  assert.equal(requests[0].reason.name, "TimeoutError");
+  assert.equal(result.providers.sportscore?.[0].reason, "timeout");
+  assert.equal(requests[1].aborted, false);
+  t.mock.timers.tick(4000);
+  assert.equal(requests[1].reason.name, "TimeoutError");
+  assert.equal(controller.signal.aborted, false);
 });
 
 test("a cancelled poll cannot start new fallback requests", async (t) => {

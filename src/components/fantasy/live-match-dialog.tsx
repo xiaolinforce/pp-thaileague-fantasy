@@ -22,6 +22,7 @@ import {
   findThscoreMatchId,
   type ProviderFixture,
 } from "@/lib/live-scores/providers";
+import { withRequestTimeout } from "@/lib/live-scores/request-signal";
 import type { LiveProvider } from "@/lib/live-scores/sources";
 import { cn } from "@/lib/utils";
 
@@ -119,10 +120,7 @@ function useSupplementalEvents(
       if (document.hidden) return;
       const controller = new AbortController();
       active = controller;
-      const signal = AbortSignal.any([
-        controller.signal,
-        AbortSignal.timeout(8000),
-      ]);
+      const signal = withRequestTimeout(controller.signal, 8000);
       const reports = await read(signal, thscoreMatchId);
       if (controller.signal.aborted || !reports) return;
       const [flashscore, fotmob, thscore] = reports;
