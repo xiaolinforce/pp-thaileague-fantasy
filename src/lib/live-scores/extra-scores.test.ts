@@ -60,6 +60,15 @@ test("365Scores shares the T1 request, checks the original kickoff and keeps hom
   assert.equal(new URL(requests[0]).searchParams.get("competitions"), "475");
 });
 
+test("365Scores accepts the Just Ended status for a verified match", async (t) => {
+  t.mock.method(globalThis, "fetch", () =>
+    Response.json({
+      games: [{ ...game, statusText: "Just Ended", gameTime: 90 }],
+    }),
+  );
+  assert.equal((await read365Scores(fixture, signal()))?.phase, "finished");
+});
+
 test("365Scores rejects duplicates, other leagues, bad scores, clocks and inactive matches", async (t) => {
   let games: unknown[] = [];
   t.mock.method(globalThis, "fetch", () => Response.json({ games }));

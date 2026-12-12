@@ -57,6 +57,51 @@ test("FotMob reads running and stoppage clocks from the league fixture list", as
   assert.equal((await readFotMob(fixture, signal()))?.phase, "finished");
 });
 
+test("FotMob accepts a combined T1 tally with fresh half clocks and rejects conflicts", async (t) => {
+  const halfs = { firstHalfStarted: "02.02.2025 12:00:00" };
+  const status = {
+    ...game.status,
+    halfs,
+    scoreStr: "2 - 1",
+    liveTime: { short: "47′", long: "46:30", basePeriod: 45 },
+  };
+  const listing = {
+    home: { name: game.home.name },
+    away: { name: game.away.name },
+    status,
+  };
+  let row: unknown = listing;
+  t.mock.method(globalThis, "fetch", () => fotMobPage([row]));
+  t.mock.timers.enable({
+    apis: ["Date"],
+    now: new Date("2025-02-02T11:46:31Z"),
+  });
+  const read = () => readFotMob(fixture, signal());
+  const first = await read();
+  assert.deepEqual(
+    [first?.home, first?.away, first?.phase, first?.stoppageMinute],
+    [2, 1, "live", "45+2"],
+  );
+  t.mock.timers.setTime(Date.parse("2025-02-02T12:51:05Z"));
+  assert.equal(await read(), null);
+  row = {
+    ...listing,
+    status: {
+      ...status,
+      halfs: { ...halfs, secondHalfStarted: "02.02.2025 13:00:00" },
+      liveTime: { short: "97′", long: "96:00", basePeriod: 90 },
+    },
+  };
+  assert.equal((await read())?.stoppageMinute, "90+7");
+  const final = { ...status, finished: true, ongoing: false };
+  row = { ...listing, status: final };
+  assert.equal((await read())?.phase, "finished");
+  row = { ...listing, status: { ...final, scoreStr: "2 - 1 (5 - 4)" } };
+  assert.equal(await read(), null);
+  row = { ...game, status: { ...final, scoreStr: "1 - 2" } };
+  assert.equal(await read(), null);
+});
+
 test("FotMob rejects ambiguous, mismatched, invalid and inactive rows", async (t) => {
   let rows: unknown[];
   t.mock.method(globalThis, "fetch", () => fotMobPage(rows));
@@ -294,6 +339,36 @@ test("SoccerVista matches the listing and detail and reads only the live header"
   assert.equal(await readSoccerVista(fixture, signal()), null);
   header = "";
   assert.equal(await readSoccerVista(fixture, signal()), null);
+});
+
+test("SoccerVista verifies suffixless UTC times on both league and detail pages", async (t) => {
+  const listing = {
+    ...event,
+    "@type": ["Event", "SportsEvent"],
+    startDate: "2025-02-02T11:00:00",
+  };
+  let startDate = "2025-02-02T11:00";
+  t.mock.method(
+    globalThis,
+    "fetch",
+    (url: URL) =>
+      new Response(
+        url.href === event.url
+          ? structured({ ...event, startDate }) +
+              "Home Thai League 1 Chiangrai Utd vs Ayutthaya United CHI , 1:0 HT"
+          : structured(listing),
+      ),
+  );
+  const read = () => readSoccerVista(fixture, signal());
+  assert.equal((await read())?.phase, "halftime");
+  startDate = "2025-02-02T18:00";
+  assert.equal(await read(), null);
+  startDate = "2025-02-02T11:00";
+  listing.startDate = "2025-02-02T11:00:01";
+  assert.equal(await read(), null);
+  listing.startDate = "2025-02-02T11:00:00";
+  listing["@type"] = ["Event"];
+  assert.equal(await read(), null);
 });
 
 test("SoccerVista ignores external URLs and ambiguous meetings", async (t) => {

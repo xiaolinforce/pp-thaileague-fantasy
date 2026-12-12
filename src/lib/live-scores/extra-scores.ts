@@ -142,7 +142,7 @@ export async function read365Scores(
   const game = matches[0];
   return observation(
     "365scores",
-    game.status,
+    game.status === "Just Ended" ? "Finished" : game.status,
     game.clock,
     game.home,
     game.away,

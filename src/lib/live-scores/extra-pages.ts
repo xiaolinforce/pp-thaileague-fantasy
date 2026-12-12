@@ -282,19 +282,46 @@ export async function readFotMob(
   const { home, away, status } = found[0];
   if (status.cancelled !== false || status.started !== true)
     return reject(diagnostics, "no-playing-phase");
+  // The league listing can put both scores in status instead of the team objects.
+  const tally =
+    typeof status.scoreStr === "string"
+      ? /^(\d{1,2})\s*-\s*(\d{1,2})$/.exec(status.scoreStr)
+      : null;
+  const useTally = home.score === undefined && away.score === undefined;
+  const homeScore = useTally ? tally?.[1] : home.score;
+  const awayScore = useTally ? tally?.[2] : away.score;
+  if (
+    tally &&
+    (count(homeScore) !== Number(tally[1]) ||
+      count(awayScore) !== Number(tally[2]))
+  )
+    return reject(diagnostics, "invalid-score");
   if (status.finished === true && !status.ongoing)
-    return scoreFromClock("fotmob", home.score, away.score, "FT", diagnostics);
+    return scoreFromClock("fotmob", homeScore, awayScore, "FT", diagnostics);
   if (
     status.finished !== false ||
     status.ongoing !== true ||
     !record(status.liveTime)
   )
     return reject(diagnostics, "no-playing-phase");
-  const raw = status.liveTime.short;
-  const clock =
-    typeof raw === "string" ? raw.replace(/[\u200e\u200f]/g, "") : "";
+  const { short, long, basePeriod } = status.liveTime;
+  let clock =
+    typeof short === "string" ? short.replace(/[\u200e\u200f]/g, "") : "";
   if (clock === "FT") return reject(diagnostics, "no-playing-phase");
-  return scoreFromClock("fotmob", home.score, away.score, clock, diagnostics);
+  if (useTally && clock !== "HT") {
+    if (
+      (basePeriod !== 45 && basePeriod !== 90) ||
+      !record(status.halfs) ||
+      !!status.halfs.secondHalfStarted !== (basePeriod === 90) ||
+      !freshFotMobClock(fixture.kickoffAt, status.halfs, basePeriod, long)
+    )
+      return reject(diagnostics, "no-playing-phase");
+    // FotMob can show a running 47' or 97' during regulation stoppage time.
+    const minute = Number(/^(\d{1,3})['’′]$/.exec(clock)?.[1]);
+    if (minute > basePeriod && minute <= basePeriod + 30)
+      clock = basePeriod + "+" + (minute - basePeriod) + "′";
+  }
+  return scoreFromClock("fotmob", homeScore, awayScore, clock, diagnostics);
 }
 
 function fotMobLocalTimestamp(value: unknown) {
@@ -313,11 +340,11 @@ function fotMobLocalTimestamp(value: unknown) {
 function freshFotMobClock(
   kickoffAt: string | null,
   halfs: Record<string, unknown>,
-  basePeriod: 105 | 120,
+  basePeriod: 45 | 90 | 105 | 120,
   long: unknown,
 ) {
   const elapsed =
-    typeof long === "string" && /^(\d{2,3}):([0-5]\d)$/.exec(long);
+    typeof long === "string" && /^(\d{1,3}):([0-5]\d)$/.exec(long);
   if (!elapsed) return false;
   const kickoff = Date.parse(kickoffAt ?? "");
   const first = fotMobLocalTimestamp(halfs.firstHalfStarted);
@@ -331,14 +358,18 @@ function freshFotMobClock(
 
   // FotMob's period anchors have no zone. The first-half anchor establishes
   // their offset. Use the native long clock only to check the report's age.
-  const start = fotMobLocalTimestamp(
-    basePeriod === 105
-      ? halfs.firstExtraHalfStarted
-      : halfs.secondExtraHalfStarted,
-  );
+  const starts = {
+    45: halfs.firstHalfStarted,
+    90: halfs.secondHalfStarted,
+    105: halfs.firstExtraHalfStarted,
+    120: halfs.secondExtraHalfStarted,
+  };
+  const start = fotMobLocalTimestamp(starts[basePeriod]);
+  const duration = basePeriod <= 90 ? 45 : 15;
   const played =
-    (Number(elapsed[1]) - basePeriod + 15) * 60 + Number(elapsed[2]);
-  if (!Number.isFinite(start) || played < 0 || played > 45 * 60) return false;
+    (Number(elapsed[1]) - basePeriod + duration) * 60 + Number(elapsed[2]);
+  if (!Number.isFinite(start) || played < 0 || played > (duration + 30) * 60)
+    return false;
   const age = Date.now() - (start - offsetHours * 3_600_000 + played * 1000);
   return age >= -5000 && age <= 120_000;
 }
@@ -419,11 +450,21 @@ function vistaEvents(html: string, fixture: ProviderFixture) {
     }
     if (!record(row)) continue;
     pending.push(row["@graph"], row.itemListElement, row.item);
-    if (row["@type"] !== "SportsEvent" || typeof row.url !== "string") continue;
+    const type = row["@type"];
+    const sportsEvent = Array.isArray(type)
+      ? type.includes("SportsEvent")
+      : type === "SportsEvent";
+    if (!sportsEvent || typeof row.url !== "string") continue;
     const names = typeof row.name === "string" ? row.name.split(" vs ") : [];
     const home = record(row.homeTeam) ? row.homeTeam.name : names[0];
     const away = record(row.awayTeam) ? row.awayTeam.name : names[1];
-    if (!matches(fixture, home, away, row.startDate)) continue;
+    // SoccerVista uses UTC without a suffix, omitting seconds on detail pages.
+    const kickoff =
+      typeof row.startDate === "string" &&
+      /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?$/.test(row.startDate)
+        ? row.startDate + "Z"
+        : row.startDate;
+    if (!matches(fixture, home, away, kickoff)) continue;
     const path =
       /^https:\/\/www\.soccervista\.com(\/event\/[a-z0-9-]+\/[a-zA-Z0-9]+\/)$/.exec(
         row.url,

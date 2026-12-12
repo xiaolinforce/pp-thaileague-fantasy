@@ -67,14 +67,19 @@ Verify the current format and coverage with licensed access before rollout.
    use a newer advancing tally from that section when the fixture and scored
    goals agree. Continue polling for a confirmed finish.
 3. [FotMob](https://www.fotmob.com/leagues/8984/overview/thai-league) embeds T1
-   scores in the league page. Its League Cup listing can supply the displayed
+   scores in the league page. For combined league score strings, check the
+   running clock against the period start to reject stale snapshots and
+   distinguish first-half stoppage time from the second half.
+   Its League Cup listing can supply the displayed
    extra-time minute when the exact fixture and score match and its period
    timestamps corroborate a fresh report. Keep the confirmed phase label
    when the clock is missing or stale. When a T1 or League Cup match dialog
    opens, verify the kickoff, clubs, competition and match ID again on the
    linked detail page, then read named goals and cards from its timeline.
    Exclude shootout kicks.
-4. [SoccerVista](https://www.soccervista.com/terms/) links T1 matches through structured event data. The match header and kickoff must agree.
+4. [SoccerVista](https://www.soccervista.com/terms/) links T1 matches through
+   structured event data. Its unzoned listing and detail times are UTC. The
+   match header and both kickoffs must agree with the scheduled fixture.
 5. [HalaScore](https://halascore.com/en/terms) is off by default and only
    supports verified League Cup regulation play and half-time here. The server
    checks the saved setting, uses the Thailand date board to find the match and
