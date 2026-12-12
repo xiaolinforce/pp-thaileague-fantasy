@@ -1,4 +1,5 @@
 import "server-only";
+import { FANTASY_SEASON_SLUG } from "@/lib/fantasy/season";
 
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { revalidateTag } from "next/cache";
@@ -26,8 +27,6 @@ import {
 } from "@/lib/fantasy/season-lock";
 import { THAI_LEAGUE_FANTASY_RULES } from "@/lib/fantasy/rules";
 import { logServerTiming } from "@/lib/server/performance";
-
-export const FANTASY_SEASON_SLUG = "thai-league-1-2026-27";
 
 type SelectionMemberValue = typeof fantasyTeamSelectionPlayers.$inferInsert;
 

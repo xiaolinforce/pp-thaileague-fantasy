@@ -15,7 +15,7 @@ import { requireAdmin, requireFantasyProfile } from "@/lib/auth/context";
 import { GameweekOperationError } from "@/lib/fantasy/gameweek-readiness";
 import { MatchImportError } from "@/lib/fantasy/match-import";
 import { lockSeasonForManagerChange } from "@/lib/fantasy/season-lock";
-import { FANTASY_SEASON_SLUG } from "@/lib/fantasy/provisioning";
+import { FANTASY_SEASON_SLUG } from "@/lib/fantasy/season";
 import { validateFantasyName } from "@/lib/auth/names";
 import { parseInterfaceLanguage } from "@/lib/auth/preferences";
 import { getFantasyAutoFillCandidates } from "@/data/fantasy-auto-fill";

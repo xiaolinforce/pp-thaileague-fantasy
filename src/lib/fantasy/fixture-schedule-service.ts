@@ -15,7 +15,7 @@ import {
   planFixtureSchedule,
   type FixtureScheduleStatus,
 } from "./fixture-schedule";
-import { FANTASY_SEASON_SLUG } from "./provisioning";
+import { FANTASY_SEASON_SLUG } from "./season";
 import { lockFantasySeason, type FantasyTransaction } from "./season-lock";
 
 export type FixtureScheduleInput = {

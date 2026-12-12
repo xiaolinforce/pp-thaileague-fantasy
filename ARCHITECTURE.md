@@ -135,6 +135,13 @@ The sign-in widget clears expired or failed Turnstile tokens. A failed script
 load or a 12-second load timeout exposes a localized retry action. OTP requests
 still require a fresh token.
 
+## Season and navigation
+
+`src/lib/fantasy/season.ts` owns the configured Fantasy slug, competition ID
+and season label. Read models, mutations, readiness and maintenance share
+those values without loading profile provisioning. The shell checks the cached
+session before querying Points availability for signed-in navigation.
+
 ## Route model
 
 | Route                        | Rendering and data                                                                                  |
@@ -673,10 +680,11 @@ do not recursively translate streamed children. Points resolves text on the
 server from the same request language as its layout; remaining game screens keep
 the hydration-safe compatibility boundary while they migrate incrementally.
 
-`/api/health` remains liveness. `/api/health/ready` requires the existing
-CRON_SECRET Bearer credential before issuing a shared-client `select 1`; it
-returns 200 or a bounded 503 with no SQL/provider details and never caches the
-response. Its five-second response deadline does not claim cancellation of a
+`/api/health` remains liveness. `/api/health/ready` requires a
+`READINESS_SECRET` or `CRON_SECRET` Bearer credential. It verifies that the
+configured season joins to Gameweek 1 and the tier rules column is readable.
+Missing data, schema errors and timeouts return 503 with no SQL or provider
+details. Responses are never cached. The five-second deadline cannot cancel an
 already dispatched driver request. No external monitor was created by this change.
 
 ## Gameweek club identity

@@ -47,6 +47,16 @@ test("readiness authorizes before querying and hides dependency failures", async
   delete process.env.CRON_SECRET;
   assert.equal((await GET(request())).status, 401);
   process.env.CRON_SECRET = "readiness-test-only";
+  neonConfig.fetchFunction = async () =>
+    Response.json({
+      fields: [{ name: "tier_rules_version", dataTypeID: 1043 }],
+      rows: [],
+      rowCount: 0,
+      command: "SELECT",
+    });
+  const missingSeason = await GET(request());
+  assert.equal(missingSeason.status, 503);
+  assert.deepEqual(await missingSeason.json(), { ready: false });
   neonConfig.fetchFunction = async () => {
     throw new Error("sensitive database failure");
   };

@@ -10,7 +10,7 @@ import {
   isPointsNavigationDisabled,
   type FantasyNavigationAvailability,
 } from "@/lib/fantasy/navigation";
-import { FANTASY_SEASON_SLUG } from "@/lib/fantasy/provisioning";
+import { FANTASY_SEASON_SLUG } from "@/lib/fantasy/season";
 
 export const getFantasyNavigationAvailability = cache(
   async (): Promise<FantasyNavigationAvailability> => {

@@ -2,7 +2,7 @@ import "server-only";
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
 import { requireAdmin } from "@/lib/auth/context";
-import { FANTASY_SEASON_SLUG } from "@/lib/fantasy/provisioning";
+import { FANTASY_SEASON_SLUG } from "@/lib/fantasy/season";
 
 type FixtureReport = {
   id: string;

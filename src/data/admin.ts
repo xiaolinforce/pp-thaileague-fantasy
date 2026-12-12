@@ -15,7 +15,7 @@ import {
   fantasyTierChangeEvents,
 } from "@/db/schema";
 import { requireAdmin } from "@/lib/auth/context";
-import { FANTASY_SEASON_SLUG } from "@/lib/fantasy/provisioning";
+import { FANTASY_SEASON_SLUG } from "@/lib/fantasy/season";
 import { fixtureAwaitsMatchImport } from "@/lib/fantasy/fixture-score-state";
 
 export const getAdminContext = cache(async () => {

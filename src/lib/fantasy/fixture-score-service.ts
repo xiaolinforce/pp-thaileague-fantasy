@@ -12,7 +12,7 @@ import {
   fixtureScoreFields,
   PUBLISH_FIXTURE_SCORE_ACTION,
 } from "./fixture-score-state";
-import { FANTASY_SEASON_SLUG } from "./provisioning";
+import { FANTASY_SEASON_SLUG } from "./season";
 import { lockFantasySeason, type FantasyTransaction } from "./season-lock";
 
 export async function publishFixtureScore(

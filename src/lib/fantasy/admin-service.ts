@@ -53,7 +53,7 @@ import {
   writeTierRelief,
 } from "./tier-relief-service";
 import { isTierOneAllowed } from "./tier-relief";
-import { FANTASY_SEASON_SLUG } from "./provisioning";
+import { FANTASY_SEASON_SLUG } from "./season";
 import {
   completedGameweekRevision,
   GameweekOperationError,

@@ -1,3 +1,4 @@
+import { FANTASY_SEASON_SLUG } from "../src/lib/fantasy/season.ts";
 import { loadEnvConfig } from "@next/env";
 import { sql } from "drizzle-orm";
 
@@ -18,7 +19,7 @@ async function auditPlayerClubs() {
       "The database branch does not match the requested audit target.",
     );
   const result = await db.execute(sql`
-    with season as (select * from fantasy_seasons where slug = 'thai-league-1-2026-27'),
+    with season as (select * from fantasy_seasons where slug = ${FANTASY_SEASON_SLUG}),
     eligible as (
       select fp.id, e.club_id
       from fantasy_players fp join season fs on fs.id = fp.fantasy_season_id

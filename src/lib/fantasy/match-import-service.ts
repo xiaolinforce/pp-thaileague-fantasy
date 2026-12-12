@@ -10,7 +10,7 @@ import {
   fantasyPlayerMatchPoints,
 } from "@/db/schema";
 import { lockFantasySeason, type FantasyTransaction } from "./season-lock";
-import { FANTASY_SEASON_SLUG } from "./provisioning";
+import { FANTASY_SEASON_SLUG } from "./season";
 import { recalculateGameweek } from "./scoring-service";
 import { IMPORT_MATCH_BATCH_ACTION } from "./fixture-score-state";
 import {

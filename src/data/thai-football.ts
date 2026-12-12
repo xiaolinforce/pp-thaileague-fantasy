@@ -1,4 +1,5 @@
 import "server-only";
+import { COMPETITION_SEASON_EXTERNAL_ID } from "@/lib/fantasy/season";
 
 import { and, asc, eq, gte, inArray, lt, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
@@ -65,7 +66,7 @@ export async function getThaiLeagueClubOptions(
     .where(
       eq(
         competitionSeasons.competitionId,
-        sql`(select competition_id from competition_seasons where external_id = '224' limit 1)`,
+        sql`(select competition_id from competition_seasons where external_id = ${COMPETITION_SEASON_EXTERNAL_ID} limit 1)`,
       ),
     )
     .orderBy(asc(clubs.nameTh));

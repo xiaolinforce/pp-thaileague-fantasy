@@ -19,10 +19,8 @@ import {
   isAdminPasswordEnabled,
 } from "@/lib/auth/admin-password";
 import { startFantasyHref, START_FANTASY_PATH } from "@/lib/auth/return-to";
-import {
-  ensureFantasyProfile,
-  FANTASY_SEASON_SLUG,
-} from "@/lib/fantasy/provisioning";
+import { ensureFantasyProfile } from "@/lib/fantasy/provisioning";
+import { FANTASY_SEASON_SLUG } from "@/lib/fantasy/season";
 
 export const getAuthSession = cache(async function getAuthSession() {
   return auth.api.getSession({ headers: await headers() });

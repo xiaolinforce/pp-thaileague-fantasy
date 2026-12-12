@@ -6,7 +6,7 @@ import { transactionDb } from "@/db/transaction";
 import { requireAdmin } from "@/lib/auth/context";
 import { canPublishFixtureScore } from "@/lib/fantasy/fixture-score";
 import { fixtureScoreFields } from "@/lib/fantasy/fixture-score-state";
-import { FANTASY_SEASON_SLUG } from "@/lib/fantasy/provisioning";
+import { FANTASY_SEASON_SLUG } from "@/lib/fantasy/season";
 import {
   getLatestMatchImport,
   getMatchImportRoster,

@@ -4,7 +4,7 @@ export { metadata } from "@/components/fantasy/root-document";
 import type { ReactNode } from "react";
 import { GameProviders } from "@/components/fantasy/game-providers";
 import { getFantasyNavigationAvailability } from "@/data/navigation";
-import { getCurrentFantasyIdentity } from "@/lib/auth/context";
+import { getAuthSession, getCurrentFantasyIdentity } from "@/lib/auth/context";
 import { createAppIdentity } from "@/lib/auth/types";
 import { getRequestLanguage, getDeviceLanguage } from "@/lib/i18n/server";
 export default async function GameLayout({
@@ -15,7 +15,9 @@ export default async function GameLayout({
   const [current, navigationAvailability, language, deviceLanguage] =
     await Promise.all([
       getCurrentFantasyIdentity(),
-      getFantasyNavigationAvailability(),
+      getAuthSession().then((session) =>
+        session ? getFantasyNavigationAvailability() : { pointsEnabled: false },
+      ),
       getRequestLanguage(),
       getDeviceLanguage(),
     ]);

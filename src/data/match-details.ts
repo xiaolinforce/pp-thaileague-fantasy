@@ -4,7 +4,7 @@ import { sql } from "drizzle-orm";
 import { unstable_cache } from "next/cache";
 
 import { db } from "@/db";
-import { FANTASY_SEASON_SLUG } from "@/lib/fantasy/provisioning";
+import { FANTASY_SEASON_SLUG } from "@/lib/fantasy/season";
 import type {
   FixtureMatchDetails,
   MatchDetailPlayer,

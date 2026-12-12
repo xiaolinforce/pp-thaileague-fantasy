@@ -1,4 +1,5 @@
 import "server-only";
+import { FANTASY_SEASON_SLUG } from "@/lib/fantasy/season";
 
 import { and, asc, count, desc, eq, exists, inArray, sql } from "drizzle-orm";
 import { connection } from "next/server";
@@ -41,8 +42,6 @@ import { normalizeFantasyRevisionMembers } from "@/lib/fantasy/revision-snapshot
 import { getCurrentPlayerClubs } from "@/lib/fantasy/player-club-service";
 import { getTierRelief } from "@/lib/fantasy/tier-relief-service";
 import type { FantasyTransaction } from "@/lib/fantasy/season-lock";
-
-const FANTASY_SEASON_SLUG = "thai-league-1-2026-27";
 
 export type FantasySquadMember = {
   fantasyPlayerId: string;

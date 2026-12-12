@@ -1,4 +1,8 @@
 import "server-only";
+import {
+  COMPETITION_SEASON_EXTERNAL_ID,
+  SEASON_LABEL,
+} from "@/lib/fantasy/season";
 import { resolvePlayerTier } from "@/lib/fantasy/rules";
 import { getMarketPosition } from "@/lib/fantasy/team-player-data";
 
@@ -41,9 +45,7 @@ import type {
 import { getPlayerOwnership } from "./ownership";
 import { logServerTiming } from "@/lib/server/performance";
 
-const COMPETITION_SEASON_EXTERNAL_ID = "224";
-const OFFICIAL_PLAYER_STATS_SOURCE_URL =
-  "https://competition.tl.prod.c0d1um.io/thaileague/api/player-public/all_players_search/?tournament=224";
+const OFFICIAL_PLAYER_STATS_SOURCE_URL = `https://competition.tl.prod.c0d1um.io/thaileague/api/player-public/all_players_search/?tournament=${COMPETITION_SEASON_EXTERNAL_ID}`;
 
 const DEFAULT_CLUB_COLORS: ClubColorPalette = [
   "#E7E5E4",
@@ -96,7 +98,8 @@ async function loadCompetitionDataset() {
   const season = await db.query.competitionSeasons.findFirst({
     where: eq(competitionSeasons.externalId, COMPETITION_SEASON_EXTERNAL_ID),
   });
-  if (!season) throw new Error("Competition season 2026/27 was not found.");
+  if (!season)
+    throw new Error(`Competition season ${SEASON_LABEL} was not found.`);
 
   const [entryRows, fixtureRows, venueRows] = await Promise.all([
     db
@@ -408,7 +411,7 @@ async function loadCompetitionDataset() {
   );
 
   const dataset = {
-    season: localized(season.nameTh, season.nameEn, "2026/27"),
+    season: localized(season.nameTh, season.nameEn, SEASON_LABEL),
     players: playerViews,
     fixtures: fixtureViews,
     clubs: clubViews.sort((a, b) => a.name.en.localeCompare(b.name.en)),

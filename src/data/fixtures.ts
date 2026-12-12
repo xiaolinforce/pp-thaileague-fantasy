@@ -1,4 +1,8 @@
 import "server-only";
+import {
+  COMPETITION_SEASON_EXTERNAL_ID,
+  SEASON_LABEL,
+} from "@/lib/fantasy/season";
 
 import { and, asc, eq } from "drizzle-orm";
 import { unstable_cache } from "next/cache";
@@ -23,7 +27,6 @@ import type {
 import { getInitialFixtureMatchweek } from "@/lib/fixture-matchweeks";
 import { logServerTiming } from "@/lib/server/performance";
 
-const COMPETITION_SEASON_EXTERNAL_ID = "224";
 const DEFAULT_CLUB_COLORS: ClubColorPalette = [
   "#E7E5E4",
   "#D6D3D1",
@@ -85,7 +88,8 @@ async function loadFixturesDataset(): Promise<
   const season = await db.query.competitionSeasons.findFirst({
     where: eq(competitionSeasons.externalId, COMPETITION_SEASON_EXTERNAL_ID),
   });
-  if (!season) throw new Error("Competition season 2026/27 was not found.");
+  if (!season)
+    throw new Error(`Competition season ${SEASON_LABEL} was not found.`);
 
   const [entryRows, fixtureRows, venueRows] = await Promise.all([
     db
