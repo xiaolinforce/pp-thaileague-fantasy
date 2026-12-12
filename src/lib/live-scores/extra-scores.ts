@@ -378,9 +378,11 @@ export async function readFlashscoreEvents(
     const type = flashEventTypes.get(icon);
     if (!type || (code !== teams[1] && code !== teams[2])) continue;
     const playerDetail = /\s+\((Own goal|Penalty)?\)(?:\s+\(\))?$/i.exec(name);
-    const player = flashPlayerName(
-      playerDetail ? name.slice(0, playerDetail.index) : name,
-    );
+    const reported = playerDetail ? name.slice(0, playerDetail.index) : name;
+    // A goal can include the assisting player in parentheses before a trailing ().
+    const scorer =
+      type.kind === "goal" ? reported.replace(/\s+\([^()]+\)$/, "") : reported;
+    const player = flashPlayerName(scorer);
     if (player.length > 120 || /[<>\p{Cc}]/u.test(player)) continue;
     const team = code === teams[1] ? "home" : "away";
     const detail = playerDetail?.[1]?.toLowerCase();

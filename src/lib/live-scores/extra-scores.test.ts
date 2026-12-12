@@ -267,7 +267,7 @@ test("Flashscore events match the League Cup kickoff and parse only reported goa
     " [" +
     team +
     "]</div>";
-  const goal = incident("15", "ball", "Burapha Y. ()", "CHO");
+  const goal = incident("15", "ball", "Burapha Y. (Helper A.) ()", "CHO");
   let hour = "12:30";
   const paths: string[] = [];
   t.mock.method(globalThis, "fetch", (url: URL) => {
@@ -279,7 +279,8 @@ test("Flashscore events match the League Cup kickoff and parse only reported goa
       "</div>" +
       '<div id="detail-tab-content"><h4>1st Half: <b>0-3</b></h4><div class="detail">' +
       goal +
-      goal +
+      incident("15", "ball", "Burapha Y. (Helper A.)", "CHO") +
+      incident("15", "ball", "Burapha Y. ()", "CHO") +
       incident("32", "ball", "Another Scorer (Penalty)", "CHO") +
       incident("36", "ball", "Phadungpattanodom B. (Own goal) ()", "CHO") +
       incident("44", "y-card", "Home Player", "PHI") +

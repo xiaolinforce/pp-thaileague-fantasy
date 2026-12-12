@@ -64,7 +64,9 @@ Verify the current format and coverage with licensed access before rollout.
 1. [365Scores](https://www.365scores.com/pages/terms) lists T1 games under competition 475.
 2. [Flashscore Mobile](https://www.flashscore.com/terms-of-use/) supplies T1 and
    T2 live scores and can supplement reported goals and cards for T1, T2 and
-   League Cup matches while the dialog is open. Check both teams and the exact
+   League Cup matches while the dialog is open. Keep the scorer name separate
+   from a parenthesized assist and preserve penalty and own-goal markers.
+   Check both teams and the exact
    kickoff in Europe/Prague time. The separate shootout section supplies kicks
    rather than match incidents. During an already verified League Cup shootout,
    use a newer advancing tally from that section when the fixture and scored
