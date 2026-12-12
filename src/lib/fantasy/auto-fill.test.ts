@@ -148,6 +148,41 @@ test("fills a relief squad without adding an unauthorized Level 1 player", () =>
   );
 });
 
+test("keeps eligible unranked players but fills vacancies only from the published ranking", () => {
+  const { candidates, members, removedCandidate } =
+    createSingleVacancyFixture(7);
+  const held = candidates.map((player, index) =>
+    index === 0
+      ? { ...player, overallRank: null, projectedPoints: null }
+      : player,
+  );
+  const unranked = {
+    ...removedCandidate,
+    id: "new-unranked",
+    overallRank: null,
+    projectedPoints: null,
+  };
+  const filled = autoFillSquadDraft({
+    members,
+    candidates: [...held, unranked, removedCandidate],
+    random: () => 0.5,
+  });
+  assert.ok(filled);
+  assert.deepEqual(filled.addedPlayerIds, [removedCandidate.id]);
+  assert.ok(filled.members.some((m) => m.fantasyPlayerId === held[0].id));
+  assert.equal(
+    autoFillSquadDraft({ members, candidates: [...held, unranked] }),
+    null,
+  );
+  assert.equal(
+    autoFillSquadDraft({
+      members,
+      candidates: [...held.slice(1), removedCandidate],
+    }),
+    null,
+  );
+});
+
 test("classifies the highest-projected goalkeeper in each club's best tier and preserves ties", () => {
   const candidates: AutoFillCandidate[] = [
     {

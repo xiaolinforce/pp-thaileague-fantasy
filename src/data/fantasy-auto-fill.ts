@@ -18,7 +18,7 @@ import {
 } from "@/db/schema";
 import {
   classifyLikelyClubStartingGoalkeepers,
-  type AutoFillCandidate,
+  type AutoFillPlayer,
 } from "@/lib/fantasy/auto-fill";
 import type { FantasyPosition } from "@/lib/fantasy/rules";
 import { getCurrentPlayerClubs } from "@/lib/fantasy/player-club-service";
@@ -63,10 +63,13 @@ export async function getFantasyAutoFillCandidates(
       ownershipTeamCount: fantasyPlayerOwnerships.countedTeamCount,
       isThai: fantasyPlayers.isThai,
     })
-    .from(fantasyPlayerRankings)
-    .innerJoin(
-      fantasyPlayers,
-      eq(fantasyPlayerRankings.fantasyPlayerId, fantasyPlayers.id),
+    .from(fantasyPlayers)
+    .leftJoin(
+      fantasyPlayerRankings,
+      and(
+        eq(fantasyPlayerRankings.fantasyPlayerId, fantasyPlayers.id),
+        eq(fantasyPlayerRankings.rankingRunId, publishedRun.id),
+      ),
     )
     .innerJoin(players, eq(fantasyPlayers.playerId, players.id))
     .innerJoin(
@@ -86,7 +89,6 @@ export async function getFantasyAutoFillCandidates(
     )
     .where(
       and(
-        eq(fantasyPlayerRankings.rankingRunId, publishedRun.id),
         eq(fantasyPlayers.fantasySeasonId, season.id),
         eq(fantasyPlayers.isAvailable, true),
         eq(players.isActive, true),
@@ -127,7 +129,7 @@ export async function getFantasyAutoFillCandidates(
     tierByPlayer.set(row.fantasyPlayerId, row.level);
   }
 
-  const candidatesById = new Map<string, AutoFillCandidate>();
+  const candidatesById = new Map<string, AutoFillPlayer>();
   for (const row of rows) {
     if (currentClubs.get(row.fantasyPlayerId) !== row.clubId) continue;
     if (candidatesById.has(row.fantasyPlayerId)) continue;

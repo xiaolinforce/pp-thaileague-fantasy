@@ -1181,6 +1181,8 @@ export default function TeamClient({
   const isEditable =
     fantasy.gameweek.status === "open" &&
     (remainingMs === null || remainingMs > 0);
+  const showPurchaseGuidance =
+    (showSquadGuidance || isGuest) && isEditable && vacancies.length > 0;
   const interactionsDisabled = !isEditable || isAutoFilling;
   const remaining = Math.max(0, remainingMs ?? 0);
   const remainingDays = Math.floor(remaining / 86_400_000);
@@ -1768,13 +1770,15 @@ export default function TeamClient({
             </AccordionItem>
           </Accordion>
         </section>
-        {showSquadGuidance || isGuest ? (
+        {showPurchaseGuidance || isGuest ? (
           <div className="team-squad-guidance-group">
-            <p className="team-squad-guidance">
-              {translate(
-                "ซื้อนักเตะจากตลาดนักเตะให้ครบ 15 คนแล้วจัด 11 ตัวจริงลงสนามกันเลย",
-              )}
-            </p>
+            {showPurchaseGuidance ? (
+              <p className="team-squad-guidance">
+                {translate(
+                  "ซื้อนักเตะจากตลาดนักเตะให้ครบ 15 คนแล้วจัด 11 ตัวจริงลงสนามกันเลย",
+                )}
+              </p>
+            ) : null}
             {isGuest ? (
               <p className="team-squad-guidance team-squad-guidance--guest">
                 {translate(

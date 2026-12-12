@@ -1,5 +1,6 @@
 import "server-only";
 import { resolvePlayerTier } from "@/lib/fantasy/rules";
+import { getMarketPosition } from "@/lib/fantasy/team-player-data";
 
 import { and, asc, eq, getTableColumns, inArray } from "drizzle-orm";
 import { unstable_cache } from "next/cache";
@@ -35,7 +36,6 @@ import type {
   CompetitionDataset,
   CompetitionFixtureView,
   CompetitionPlayerView,
-  CompetitionPosition,
   LocalizedText,
 } from "@/lib/competition-types";
 import { getPlayerOwnership } from "./ownership";
@@ -51,14 +51,6 @@ const DEFAULT_CLUB_COLORS: ClubColorPalette = [
   "#D6D3D1",
   "#E7E5E4",
 ];
-
-function toPosition(position: string): CompetitionPosition | null {
-  if (position === "goalkeeper") return "GK";
-  if (position === "defender") return "DEF";
-  if (position === "midfielder") return "MID";
-  if (position === "forward") return "FWD";
-  return null;
-}
 
 function localized(
   th: string | null,
@@ -300,7 +292,9 @@ async function loadCompetitionDataset() {
 
   const playerViews: CompetitionPlayerView[] = registrationRows.flatMap(
     ({ registration, player }) => {
-      const position = toPosition(
+      const fantasyPlayer = fantasyPlayerByPlayerId.get(player.id);
+      const position = getMarketPosition(
+        fantasyPlayer?.lockedPosition,
         registration.registeredPosition || player.primaryPosition,
       );
       const club = clubByEntry.get(registration.competitionEntryId);
@@ -324,7 +318,6 @@ async function loadCompetitionDataset() {
         }
       }
       const [color, accent] = club.colors;
-      const fantasyPlayer = fantasyPlayerByPlayerId.get(player.id);
       const tier = resolvePlayerTier(
         fantasyPlayer ? tierByFantasyPlayerId.get(fantasyPlayer.id) : undefined,
         currentFantasyGameweek?.tierRulesVersion ?? "two-tier-v1",
@@ -458,7 +451,7 @@ async function loadCompetitionDataset() {
 
 const getCachedCompetitionDataset = unstable_cache(
   loadCompetitionDataset,
-  ["competition-dataset-v3"],
+  ["competition-dataset-v4"],
   { revalidate: 300, tags: ["competition-dataset"] },
 );
 

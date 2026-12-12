@@ -8,25 +8,36 @@ import {
   type LineupPlayer,
 } from "./rules.ts";
 
-export type AutoFillCandidate = {
+// A manager can already hold an eligible player added after publication.
+// Only players with a published projection may fill vacant slots.
+export type AutoFillPlayer = {
   id: string;
   clubId: string;
   position: FantasyPosition;
   tier: number;
-  overallRank: number;
-  projectedPoints: number;
+  overallRank: number | null;
+  projectedPoints: number | null;
   ownershipPercent: number;
   ownershipTeamCount: number;
   isThai: boolean;
   isLikelyClubStartingGoalkeeper: boolean;
 };
 
-export function classifyLikelyClubStartingGoalkeepers(
-  candidates: AutoFillCandidate[],
+export type AutoFillCandidate = AutoFillPlayer & {
+  overallRank: number;
+  projectedPoints: number;
+};
+
+function hasRanking(player: AutoFillPlayer): player is AutoFillCandidate {
+  return player.overallRank !== null && player.projectedPoints !== null;
+}
+
+export function classifyLikelyClubStartingGoalkeepers<T extends AutoFillPlayer>(
+  candidates: T[],
 ) {
   const bestByClub = new Map<string, AutoFillCandidate>();
   for (const candidate of candidates) {
-    if (candidate.position !== "goalkeeper") continue;
+    if (candidate.position !== "goalkeeper" || !hasRanking(candidate)) continue;
     const best = bestByClub.get(candidate.clubId);
     if (
       !best ||
@@ -41,6 +52,7 @@ export function classifyLikelyClubStartingGoalkeepers(
     ...candidate,
     isLikelyClubStartingGoalkeeper:
       candidate.position === "goalkeeper" &&
+      hasRanking(candidate) &&
       candidate.tier === bestByClub.get(candidate.clubId)?.tier &&
       candidate.projectedPoints ===
         bestByClub.get(candidate.clubId)?.projectedPoints,
@@ -277,7 +289,7 @@ function getPreservedCaptaincyIds(members: DraftLineupMember[]) {
 
 function assignCaptaincy(
   members: DraftLineupMember[],
-  candidatesById: Map<string, AutoFillCandidate>,
+  candidatesById: Map<string, AutoFillPlayer>,
   qualityBandByCandidate: Map<string, number>,
   randomPriorityByCandidate: Map<string, number>,
 ) {
@@ -287,7 +299,7 @@ function assignCaptaincy(
   let { captainId, viceCaptainId } = getPreservedCaptaincyIds(members);
   const preferredStarters = starterMembers
     .map((member) => candidatesById.get(member.fantasyPlayerId!))
-    .filter((candidate): candidate is AutoFillCandidate => Boolean(candidate))
+    .filter((candidate) => candidate !== undefined)
     .sort(
       (left, right) =>
         left.tier - right.tier ||
@@ -324,21 +336,20 @@ function assignCaptaincy(
 
 export function autoFillSquadDraft({
   members,
-  candidates,
+  candidates: players,
   random = Math.random,
   tierReliefIds = [],
 }: {
   members: DraftLineupMember[];
-  candidates: AutoFillCandidate[];
+  candidates: AutoFillPlayer[];
   random?: () => number;
   tierReliefIds?: readonly string[];
 }): AutoFillResult | null {
   const rules = THAI_LEAGUE_FANTASY_RULES;
   if (members.length !== rules.squadSize) return null;
 
-  const candidatesById = new Map(
-    candidates.map((candidate) => [candidate.id, candidate]),
-  );
+  const candidatesById = new Map(players.map((player) => [player.id, player]));
+  const candidates = players.filter(hasRanking);
   const qualityBandByCandidate = buildQualityBandByCandidate(candidates);
   const randomPriorityByCandidate = new Map(
     [...candidates]

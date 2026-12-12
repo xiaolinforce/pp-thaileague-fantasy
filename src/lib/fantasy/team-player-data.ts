@@ -10,6 +10,16 @@ const positions = {
   forward: "FWD",
 } as const;
 
+export function getMarketPosition(
+  lockedPosition: string | undefined,
+  registeredPosition: string,
+) {
+  const position = lockedPosition ?? registeredPosition;
+  return Object.hasOwn(positions, position)
+    ? positions[position as keyof typeof positions]
+    : null;
+}
+
 export function mergeTeamPlayerData(
   data: CompetitionDataset,
   retained: CompetitionPlayerView[],

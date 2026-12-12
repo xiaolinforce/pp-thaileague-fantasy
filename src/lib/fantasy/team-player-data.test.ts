@@ -4,7 +4,13 @@ import type {
   CompetitionDataset,
   CompetitionPlayerView,
 } from "../competition-types.ts";
-import { mergeTeamPlayerData } from "./team-player-data.ts";
+import { getMarketPosition, mergeTeamPlayerData } from "./team-player-data.ts";
+
+test("market positions agree with the locked Fantasy position even before selection", () => {
+  assert.equal(getMarketPosition("forward", "midfielder"), "FWD");
+  assert.equal(getMarketPosition(undefined, "midfielder"), "MID");
+  assert.equal(getMarketPosition("unknown", "midfielder"), null);
+});
 
 function player(id: string): CompetitionPlayerView {
   return {

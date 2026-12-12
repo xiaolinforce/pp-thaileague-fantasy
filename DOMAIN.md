@@ -203,8 +203,10 @@ the stored rows and never aggregate all teams.
 ### Automatic squad completion
 
 Before the deadline, a manager may fill every vacant draft slot automatically.
-The suggestion preserves players already in the draft, ignores market display
-filters, and uses the current published ranking with fresh availability, club,
+The market and saves use each player’s locked Fantasy position when present.
+Auto-fill preserves eligible selections even when absent from the published
+ranking. Only ranked players can fill vacancies. The suggestion ignores market
+display filters and uses fresh availability, club,
 position, Thai-status, and effective-tier data interpreted with the current Gameweek rules. It first
 minimizes the shortfall from five Level 1 players, without removing existing
 choices or requiring five when constraints make that impossible. Among equally
