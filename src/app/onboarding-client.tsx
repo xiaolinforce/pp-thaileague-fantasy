@@ -17,6 +17,7 @@ import { completeAuthenticationAction } from "@/app/auth-actions";
 import { checkEmailAvailabilityAction } from "@/app/auth-email-actions";
 import { useSetAppIdentity } from "@/components/fantasy/identity";
 import { Localized, useLanguage } from "@/components/fantasy/i18n";
+import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth/client";
 import { authCompleteHref } from "@/lib/auth/return-to";
 
@@ -29,6 +30,8 @@ const onboardingCopy = {
     upgradeGoogle: "สมัครด้วย Google",
     upgradeEmail: "สมัครด้วยอีเมล",
     changeEmail: "เปลี่ยนอีเมลหรือขอรหัสใหม่",
+    verificationFailed: "ยืนยันตัวตนไม่สำเร็จ กรุณาลองอีกครั้งก่อนขอรหัส OTP",
+    retryVerification: "ลองยืนยันอีกครั้ง",
   },
   en: {
     guest: "Play as Guest",
@@ -38,6 +41,9 @@ const onboardingCopy = {
     upgradeGoogle: "Sign up with Google",
     upgradeEmail: "Sign up with email",
     changeEmail: "Change email or get a new code",
+    verificationFailed:
+      "Verification failed. Please try again before requesting a code.",
+    retryVerification: "Retry verification",
   },
 };
 
@@ -51,6 +57,7 @@ declare global {
           callback: (token: string) => void;
           "expired-callback": () => void;
           "error-callback": () => void;
+          "timeout-callback": () => void;
           theme: "light";
           size: "flexible" | "compact";
         },
@@ -63,41 +70,95 @@ declare global {
 function Turnstile({
   siteKey,
   onToken,
+  onRetry,
 }: {
   siteKey: string;
   onToken: (token: string) => void;
+  onRetry: () => void;
 }) {
+  const { language } = useLanguage();
+  const copy = onboardingCopy[language];
+  const [failed, setFailed] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const scriptId = "cloudflare-turnstile-script";
-    if (!document.getElementById(scriptId)) {
-      const script = document.createElement("script");
-      script.id = scriptId;
-      script.src =
-        "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
-      script.async = true;
-      script.defer = true;
-      document.head.appendChild(script);
-    }
+    let script = document.getElementById(scriptId);
+    let active = true;
     let widgetId: string | null = null;
-    const interval = window.setInterval(() => {
-      if (!window.turnstile || !containerRef.current || widgetId) return;
-      window.clearInterval(interval);
-      widgetId = window.turnstile.render(containerRef.current, {
-        sitekey: siteKey,
-        callback: onToken,
-        "expired-callback": () => onToken(""),
-        "error-callback": () => onToken(""),
-        theme: "light",
-        size: "flexible",
-      });
-    }, 100);
+    const timeout = window.setTimeout(fail, 12_000);
+
+    function fail() {
+      if (!active) return;
+      active = false;
+      window.clearTimeout(timeout);
+      if (!window.turnstile) script?.remove();
+      onToken("");
+      setFailed(true);
+    }
+
+    function render() {
+      if (!active || !containerRef.current) return;
+      if (!window.turnstile) return fail();
+      window.clearTimeout(timeout);
+      try {
+        widgetId = window.turnstile.render(containerRef.current, {
+          sitekey: siteKey,
+          callback: (token) => {
+            if (active) onToken(token);
+          },
+          "expired-callback": fail,
+          "error-callback": fail,
+          "timeout-callback": fail,
+          theme: "light",
+          size: "flexible",
+        });
+        if (!widgetId) fail();
+      } catch {
+        fail();
+      }
+    }
+
+    if (window.turnstile) {
+      render();
+    } else {
+      if (!script) {
+        const loader = document.createElement("script");
+        loader.id = scriptId;
+        loader.src =
+          "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+        loader.async = true;
+        script = loader;
+      }
+      script.addEventListener("load", render);
+      script.addEventListener("error", fail);
+      if (!script.isConnected) document.head.appendChild(script);
+    }
     return () => {
-      window.clearInterval(interval);
+      active = false;
+      window.clearTimeout(timeout);
+      script?.removeEventListener("load", render);
+      script?.removeEventListener("error", fail);
       if (widgetId && window.turnstile) window.turnstile.remove(widgetId);
     };
   }, [onToken, siteKey]);
-  return <div ref={containerRef} className="turnstile-slot" />;
+  return (
+    <>
+      <div ref={containerRef} className="turnstile-slot" hidden={failed} />
+      {failed && (
+        <div className="auth-email-status" data-localize="off">
+          <p role="alert">{copy.verificationFailed}</p>
+          <Button
+            type="button"
+            variant="link"
+            className="auth-text-button"
+            onClick={onRetry}
+          >
+            {copy.retryVerification}
+          </Button>
+        </div>
+      )}
+    </>
+  );
 }
 
 function errorMessage(error: unknown) {
@@ -369,6 +430,7 @@ export default function OnboardingClient({
               key={captchaEpoch}
               siteKey={turnstileSiteKey}
               onToken={setCaptchaToken}
+              onRetry={() => setCaptchaEpoch((value) => value + 1)}
             />
           )}
           <button
