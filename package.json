@@ -90,7 +90,11 @@
   "overrides": {
     "@esbuild-kit/core-utils": {
       "esbuild": "0.25.12"
-    }
+    },
+    "@vercel/cli-config": {
+      "zod": "4.6.7"
+    },
+    "ws@^8.0.0": "^8.22.3"
   },
   "engines": {
     "node": "26.x"

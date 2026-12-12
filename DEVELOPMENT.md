@@ -687,7 +687,17 @@ on 2026-09-05 after the owner deployed the matching application release; see
 Older writers do not supply its required season keys, so rollback must account
 for application/schema compatibility.
 
-## Dependency security patches (2026-09-05)
+## Dependency security checks
+
+Audit both lockfiles with `npm audit`, `npm audit --omit=dev` and
+`npm audit --prefix .github/release-cli`. On 2026-12-13 all three reported zero
+known advisories after updating the locks, including cross-spawn 7.1.2. Review
+the scoped ws and Vercel CLI config overrides as upstream pins change. The
+isolated release environment uses Vercel CLI 69.1.0. Its optional support
+packages require overrides including tar 8, undici 6 and minimatch 11. Check
+the native CLI, the locked install and the candidate dry run before rollout.
+
+### Historical fixes (2026-09-05)
 
 The lockfile resolves `fast-uri` 3.1.7 and `qs` 6.16.0. A scoped override moves
 `@esbuild-kit/core-utils` to esbuild 0.25.12, matching Drizzle Kit’s existing
