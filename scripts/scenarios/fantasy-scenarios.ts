@@ -1,3 +1,8 @@
+import {
+  assertQaTarget,
+  databaseTarget,
+  type DatabaseTarget,
+} from "../database-target.ts";
 import { createHash } from "node:crypto";
 
 import { sql } from "drizzle-orm";
@@ -6,20 +11,27 @@ import { transactionDb } from "../../src/db/transaction.ts";
 import {
   autoFillSquadDraft,
   classifyLikelyClubStartingGoalkeepers,
-  type AutoFillCandidate,
+  type AutoFillPlayer,
 } from "../../src/lib/fantasy/auto-fill.ts";
 import {
   calculatePlayerPoints,
   resolveTeamScore,
-  type GameweekPlayerResult,
 } from "../../src/lib/fantasy/scoring.ts";
+import {
+  persistGameweekOptimalTeam,
+  type OptimalTeamPlayerResult,
+} from "../../src/lib/fantasy/optimal-team-service.ts";
+import { refreshFantasyPlayerOwnership } from "../../src/lib/fantasy/ownership-service.ts";
+import { lockFantasySeason } from "../../src/lib/fantasy/season-lock.ts";
 import { refreshOverallLeagueStandings as refreshPersistedOverallStandings } from "../../src/lib/fantasy/league-standings-service.ts";
 import {
   createEmptySquadDraft,
   getCompleteSelectionMembers,
 } from "../../src/lib/fantasy/team-draft.ts";
 import {
+  resolvePlayerTier,
   settleTransfers,
+  validateLineup,
   type FantasyChip,
   type FantasyPosition,
 } from "../../src/lib/fantasy/rules.ts";
@@ -720,14 +732,18 @@ async function captureCompleteSquads(
   return squads;
 }
 
-async function loadSquadCandidates(tx: ScenarioTransaction, season: SeasonRow) {
+async function loadSquadCandidates(
+  tx: ScenarioTransaction,
+  season: SeasonRow,
+  through: number,
+) {
   const candidatesResult = await tx.execute<{
     id: string;
     club_id: string;
     position: FantasyPosition;
-    tier: number;
-    overall_rank: number;
-    projected_points: number;
+    tier_changes: Record<string, number> | null;
+    overall_rank: number | null;
+    projected_points: number | null;
     is_thai: boolean;
   }>(sql`
     with latest_run as (
@@ -742,49 +758,61 @@ async function loadSquadCandidates(tx: ScenarioTransaction, season: SeasonRow) {
            fp.id,
            ce.club_id,
            fp.locked_position as position,
-           coalesce(tier.level, 4)::int as tier,
+           tier.changes as tier_changes,
            ranking.overall_rank,
            ranking.projected_points,
            fp.is_thai
-    from latest_run run
-    join fantasy_player_rankings ranking on ranking.ranking_run_id = run.id
-    join fantasy_players fp on fp.id = ranking.fantasy_player_id
+    from fantasy_players fp
+    join players p on p.id = fp.player_id and p.is_active
+    left join fantasy_player_rankings ranking on ranking.fantasy_player_id = fp.id
+      and ranking.ranking_run_id = (select id from latest_run)
     join player_registrations registration on registration.player_id = fp.player_id
     join competition_entries ce on ce.id = registration.competition_entry_id
     left join lateral (
-      select player_tier.level
+      select jsonb_object_agg(gw.number, player_tier.level) changes
       from fantasy_player_tiers player_tier
       join fantasy_gameweeks gw on gw.id = player_tier.effective_gameweek_id
       where player_tier.fantasy_player_id = fp.id
         and gw.fantasy_season_id = ${season.id}::uuid
-        and gw.number <= 1
-      order by gw.number desc
-      limit 1
+        and gw.number <= ${through}
     ) tier on true
     where fp.fantasy_season_id = ${season.id}::uuid
       and fp.is_available = true
       and registration.status = 'active'
+      and registration.registered_from <= (now() at time zone 'Asia/Bangkok')::date
+      and (registration.registered_until is null or
+           registration.registered_until >= (now() at time zone 'Asia/Bangkok')::date)
+      and ce.is_active = true
       and ce.competition_season_id = ${season.competition_season_id}::uuid
       and fp.locked_position in ('goalkeeper', 'defender', 'midfielder', 'forward')
-    order by fp.id, registration.updated_at desc
+    order by fp.id, registration.updated_at desc, ce.id
   `);
-  const candidates = candidatesResult.rows.map((row) => ({
-    id: row.id,
-    clubId: row.club_id,
-    position: row.position,
-    tier: row.tier,
-    overallRank: row.overall_rank,
-    projectedPoints: row.projected_points,
-    ownershipPercent: 0,
-    ownershipTeamCount: 0,
-    isThai: row.is_thai,
-    isLikelyClubStartingGoalkeeper: false,
-  }));
+  const candidates = candidatesResult.rows.map((row) => {
+    let tier = resolvePlayerTier(undefined);
+    const tiers = Array.from({ length: through }, (_, i) => {
+      tier = resolvePlayerTier(row.tier_changes?.[i + 1] ?? tier);
+      return tier;
+    });
+    return {
+      id: row.id,
+      clubId: row.club_id,
+      position: row.position,
+      // A reusable QA squad must fit the Level 1 quota in every generated week.
+      tier: Math.min(...tiers),
+      tiers,
+      overallRank: row.overall_rank,
+      projectedPoints: row.projected_points,
+      ownershipPercent: 0,
+      ownershipTeamCount: 0,
+      isThai: row.is_thai,
+      isLikelyClubStartingGoalkeeper: false,
+    };
+  });
   return classifyLikelyClubStartingGoalkeepers(candidates);
 }
 
 function generateSquad(
-  candidates: AutoFillCandidate[],
+  candidates: AutoFillPlayer[],
   seed: number,
 ): SquadMember[] {
   const filled = autoFillSquadDraft({
@@ -822,12 +850,28 @@ async function loadSquadTemplates(
   tx: ScenarioTransaction,
   season: SeasonRow,
   preferredTeamId: string | null,
+  through: number,
 ) {
-  const captured = await captureCompleteSquads(tx, season.id, preferredTeamId);
+  const candidates = await loadSquadCandidates(tx, season, through);
+  const byId = new Map(candidates.map((player) => [player.id, player]));
+  const saved = await captureCompleteSquads(tx, season.id, preferredTeamId);
+  // Reuse lineup choices only. A copied branch can have stale registration,
+  // nationality, position and tier snapshots from a different rule version.
+  const captured = saved.flatMap((squad) => {
+    const fresh = squad.flatMap((member) => {
+      const player = byId.get(member.fantasyPlayerId);
+      if (!player) return [];
+      const { clubId, position, tier, isThai } = player;
+      return [{ ...member, clubId, position, tier, isThai }];
+    });
+    return validateLineup(fresh.map((p) => ({ ...p, id: p.fantasyPlayerId })))
+      .length
+      ? []
+      : [fresh];
+  });
   const squads = [...captured];
   const signatures = new Set(squads.map(squadSignature));
   if (squads.length < SQUAD_TEMPLATE_COUNT) {
-    const candidates = await loadSquadCandidates(tx, season);
     for (
       let attempt = 0;
       squads.length < SQUAD_TEMPLATE_COUNT && attempt < 48;
@@ -845,7 +889,7 @@ async function loadSquadTemplates(
       `Could not construct ${SQUAD_TEMPLATE_COUNT} distinct valid squad templates.`,
     );
   }
-  return { squads, capturedCount: captured.length };
+  return { squads, capturedCount: captured.length, candidates, byId };
 }
 
 async function clearPrivateLeagues(tx: ScenarioTransaction, seasonId: string) {
@@ -1302,12 +1346,8 @@ async function applyGameweekScenario(
   primaryChipOverride: FantasyChip | null | undefined,
 ) {
   const preservePrimary = mode !== "reset";
-  const templates = await loadSquadTemplates(
-    tx,
-    season,
-    requestedPrimaryTeam?.id ?? null,
-  );
-  const squads = templates.squads;
+  await lockFantasySeason(tx, season.id);
+  const plan = gameweekPlan(definition, new Date());
   if (preservePrimary && !requestedPrimaryTeam) {
     throw new Error(
       "Cannot preserve progression: a signed-in primary tester team was not found.",
@@ -1322,8 +1362,40 @@ async function applyGameweekScenario(
       "Cannot preserve progression: the primary tester team has no Gameweek selection.",
     );
   }
+  // Progression retains the primary selection exactly. QA rebuilds use two
+  // tiers and cannot carry a relief tied to a deleted selection ID.
+  for (const { gameweek, members } of preservedSelections) {
+    const violations = validateLineup(
+      members.map((member) => ({ ...member, id: member.fantasyPlayerId })),
+    );
+    if (
+      violations.some(
+        ({ code }) => code === "unknown_tier" || code === "tier_quota",
+      )
+    ) {
+      throw new Error(
+        `Cannot preserve GW${gameweek} under the two-tier rules. Reset the disposable QA branch with a named preset such as gw1-before before using --advance or --refresh.`,
+      );
+    }
+  }
+  const templates = await loadSquadTemplates(
+    tx,
+    season,
+    requestedPrimaryTeam?.id ?? null,
+    plan.selectionThrough,
+  );
+  const squads = templates.squads;
 
   await clearPrivateLeagues(tx, season.id);
+  await tx.execute(
+    sql`delete from fantasy_gameweek_optimal_teams where fantasy_season_id = ${season.id}::uuid`,
+  );
+  await tx.execute(
+    sql`delete from fantasy_gameweek_player_pool where fantasy_season_id = ${season.id}::uuid`,
+  );
+  await tx.execute(
+    sql`delete from fantasy_player_ownerships where fantasy_season_id = ${season.id}::uuid`,
+  );
   await tx.execute(sql`
     delete from fantasy_player_match_stats
     where fixture_id in (
@@ -1352,11 +1424,10 @@ async function applyGameweekScenario(
     squad: personalizeSquad(squads[index % squads.length], index),
   }));
 
-  const now = new Date();
-  const plan = gameweekPlan(definition, now);
   await tx.execute(sql`
     update fantasy_gameweeks
     set status = 'planned',
+        tier_rules_version = 'two-tier-v1',
         score_complete = false,
         average_points = 0,
         highest_points = 0,
@@ -1387,6 +1458,31 @@ async function applyGameweekScenario(
     throw new Error(
       `Expected 30 Gameweeks, found ${gameweeksResult.rows.length}.`,
     );
+  }
+  // QA deadlines move relative to today and can precede the real season.
+  // Snapshot the same synthetic roster used to generate these fixtures.
+  if (plan.scoredThrough) {
+    const pool = templates.candidates.map(
+      ({ id, clubId, position, isThai, tiers }) => ({
+        id,
+        club_id: clubId,
+        position,
+        is_thai: isThai,
+        tiers,
+      }),
+    );
+    await tx.execute(sql`
+      insert into fantasy_gameweek_player_pool
+        (fantasy_season_id, fantasy_gameweek_id, fantasy_player_id, club_id_snapshot,
+         position_snapshot, tier_snapshot, is_thai_snapshot, source_name)
+      select gw.fantasy_season_id, gw.id, player.id, player.club_id,
+             player.position, player.tiers[gw.number], player.is_thai, 'qa-scenario'
+      from fantasy_gameweeks gw
+      cross join jsonb_to_recordset(${JSON.stringify(pool)}::jsonb)
+        as player(id uuid, club_id uuid, position player_position, is_thai boolean, tiers smallint[])
+      where gw.fantasy_season_id = ${season.id}::uuid
+        and gw.status in ('provisional', 'final')
+    `);
   }
   const deadlineByGameweek = new Map(
     plan.gameweeks.map((gameweek) => [
@@ -1604,7 +1700,7 @@ async function applyGameweekScenario(
       fantasy_player_id: member.fantasyPlayerId,
       club_id: member.clubId,
       position: member.position,
-      tier: member.tier,
+      tiers: templates.byId.get(member.fantasyPlayerId)!.tiers,
       is_thai: member.isThai,
       lineup_role: member.lineupRole,
       bench_order: member.benchOrder,
@@ -1619,7 +1715,7 @@ async function applyGameweekScenario(
            member.fantasy_player_id::uuid,
            member.club_id::uuid,
            member.position::player_position,
-           member.tier,
+           member.tiers[gw.number],
            member.is_thai,
            member.lineup_role::fantasy_lineup_role,
            member.bench_order,
@@ -1627,7 +1723,7 @@ async function applyGameweekScenario(
     from fantasy_team_selections selection
     join fantasy_gameweeks gw on gw.id = selection.fantasy_gameweek_id
     join jsonb_to_recordset(${JSON.stringify(teamSquadPayload)}::jsonb)
-      as member(team_id text, fantasy_player_id text, club_id text, position text, tier int,
+      as member(team_id text, fantasy_player_id text, club_id text, position text, tiers smallint[],
                 is_thai boolean, lineup_role text, bench_order int, captain_role text)
       on member.team_id::uuid = selection.fantasy_team_id
     where gw.fantasy_season_id = ${season.id}::uuid
@@ -1681,39 +1777,27 @@ async function applyGameweekScenario(
       `);
     }
   }
-  const revisionPayload = teamSquads.map(({ team, squad }) => {
-    const members = squad.map((member) => ({
-      fantasyPlayerId: member.fantasyPlayerId,
-      clubIdSnapshot: member.clubId,
-      positionSnapshot: member.position,
-      tierSnapshot: member.tier,
-      isThaiSnapshot: member.isThai,
-      lineupRole: member.lineupRole,
-      benchOrder: member.benchOrder,
-      captainRole: member.captainRole,
-    }));
-    return {
-      team_id: team.id,
-      squad: squad.map((member) => member.fantasyPlayerId),
-      lineup: { members },
-    };
-  });
+  // Build each generated revision from its actual Gameweek snapshot so that
+  // effective tier changes also appear in the saved lineup.
   await tx.execute(sql`
     insert into fantasy_transfer_revisions
       (selection_id, revision, status, squad, lineup, net_transfer_count, transfer_points)
-    select selection.id,
-           1,
-           'confirmed',
-           revision.squad,
-           revision.lineup,
-           0,
-           0
-    from fantasy_team_selections selection
-    join fantasy_gameweeks gw on gw.id = selection.fantasy_gameweek_id
-    join jsonb_to_recordset(${JSON.stringify(revisionPayload)}::jsonb)
-      as revision(team_id text, squad jsonb, lineup jsonb)
-      on revision.team_id::uuid = selection.fantasy_team_id
-    where gw.fantasy_season_id = ${season.id}::uuid
+    select member.selection_id, 1, 'confirmed',
+           jsonb_agg(member.fantasy_player_id order by member.fantasy_player_id),
+           jsonb_build_object('members', jsonb_agg(jsonb_build_object(
+             'fantasyPlayerId', member.fantasy_player_id,
+             'clubIdSnapshot', member.club_id_snapshot,
+             'positionSnapshot', member.position_snapshot,
+             'tierSnapshot', member.tier_snapshot,
+             'isThaiSnapshot', member.is_thai_snapshot,
+             'lineupRole', member.lineup_role,
+             'benchOrder', member.bench_order,
+             'captainRole', member.captain_role
+           ) order by member.fantasy_player_id)),
+           0, 0
+    from fantasy_team_selection_players member
+    where member.fantasy_season_id = ${season.id}::uuid
+    group by member.selection_id
   `);
   if (preservePrimary) {
     await tx.execute(sql`
@@ -1828,6 +1912,17 @@ async function applyGameweekScenario(
     clubPlayers.push(player);
     playersByClub.set(player.clubId, clubPlayers);
   }
+  const finalRoster = Map.groupBy(
+    templates.candidates.map((player) => ({
+      fantasyPlayerId: player.id,
+      clubId: player.clubId,
+      position: player.position,
+    })),
+    (player) => player.clubId,
+  );
+  for (const week of gameweeksResult.rows.slice(0, plan.selectionThrough)) {
+    await refreshFantasyPlayerOwnership(week.id, tx);
+  }
   const fixturesByGameweek = new Map<number, FixtureState[]>();
   for (const fixture of fixturePlan.states) {
     const gameweekFixtures = fixturesByGameweek.get(fixture.matchweek) ?? [];
@@ -1835,7 +1930,7 @@ async function applyGameweekScenario(
     fixturesByGameweek.set(fixture.matchweek, gameweekFixtures);
   }
   for (let gameweek = 1; gameweek <= plan.scoredThrough; gameweek += 1) {
-    const results: GameweekPlayerResult[] = [];
+    const results: OptimalTeamPlayerResult[] = [];
     const activeFixtures = (fixturesByGameweek.get(gameweek) ?? []).filter(
       (fixture) => fixture.status !== "scheduled",
     );
@@ -1853,7 +1948,14 @@ async function applyGameweekScenario(
         },
       ];
       for (const [sideIndex, side] of sides.entries()) {
-        const clubPlayers = playersByClub.get(side.clubId) ?? [];
+        const clubPlayers =
+          (fixture.status === "finished" ? finalRoster : playersByClub).get(
+            side.clubId,
+          ) ?? [];
+        if (fixture.status === "finished" && clubPlayers.length < 11)
+          throw new Error(
+            `The synthetic fixture needs 11 eligible players for club ${side.clubId}.`,
+          );
         const goalkeepers = rotateValues(
           clubPlayers
             .filter((player) => player.position === "goalkeeper")
@@ -1891,7 +1993,7 @@ async function applyGameweekScenario(
         ];
         const goalsByPlayer = new Map<string, number>();
         const assistsByPlayer = new Map<string, number>();
-        const scorers: SquadMember[] = [];
+        const scorers: (typeof participants)[number][] = [];
         for (let goalIndex = 0; goalIndex < side.goalsFor; goalIndex += 1) {
           const scorer =
             scorerPool[(goalIndex + gameweek + sideIndex) % scorerPool.length];
@@ -1955,7 +2057,7 @@ async function applyGameweekScenario(
           };
           const points = calculatePlayerPoints(member.position, stats);
           const statsId = uuidFor(
-            `stats:${gameweek}:${member.fantasyPlayerId}`,
+            `stats:${fixture.id}:${member.fantasyPlayerId}`,
           );
           statRows.push({
             id: statsId,
@@ -1989,10 +2091,25 @@ async function applyGameweekScenario(
             playerId: member.fantasyPlayerId,
             minutes: stats.minutes,
             points: points.total,
+            breakdown: points.breakdown,
           });
         }
       }
     }
+    const complete = gameweek <= plan.finalThrough;
+    const optimal = await persistGameweekOptimalTeam({
+      database: tx,
+      gameweek: {
+        id: gameweeksResult.rows[gameweek - 1].id,
+        fantasySeasonId: season.id,
+        status: complete ? "final" : "provisional",
+        scoreComplete: complete,
+        tierRulesVersion: "two-tier-v1",
+      },
+      playerResults: results,
+    });
+    if (optimal.state !== "ready")
+      throw new Error(`GW${gameweek} optimal team: ${optimal.state}`);
     for (const { team, squad } of teamSquads) {
       const scoringState =
         preservePrimary && team.id === primaryTeam.id
@@ -2100,6 +2217,42 @@ async function applyGameweekScenario(
       select x.stats_id::uuid, x.breakdown, x.total_points, now()
       from jsonb_to_recordset(${JSON.stringify(pointRows)}::jsonb)
         as x(stats_id text, breakdown jsonb, total_points int)
+    `);
+    // Completed matches include confirmed non-appearances. Live matches only
+    // contain known appearances, just like provisional scoring.
+    await tx.execute(sql`
+      with games as (
+        select f.id, gw.id gw_id, f.home_entry_id, f.away_entry_id,
+               home.club_id home_club, away.club_id away_club,
+               (f.kickoff_at at time zone 'Asia/Bangkok')::date match_date
+        from fixtures f
+        join competition_entries home on home.id = f.home_entry_id
+        join competition_entries away on away.id = f.away_entry_id
+        join fantasy_gameweeks gw on gw.number = f.matchweek
+        where f.competition_season_id = ${season.competition_season_id}::uuid
+          and gw.fantasy_season_id = ${season.id}::uuid and f.status = 'finished'
+      ), roster as (
+        select g.id fixture_id, pool.fantasy_player_id, pool.club_id_snapshot club_id
+        from games g join fantasy_gameweek_player_pool pool on pool.fantasy_gameweek_id = g.gw_id
+        where pool.club_id_snapshot in (g.home_club, g.away_club)
+        union
+        select g.id, fp.id, e.club_id
+        from games g join player_registrations r on r.competition_entry_id in (g.home_entry_id, g.away_entry_id)
+        join competition_entries e on e.id = r.competition_entry_id
+        join fantasy_players fp on fp.player_id = r.player_id and fp.fantasy_season_id = ${season.id}::uuid
+        where r.registered_from <= g.match_date
+          and ((r.registered_until is null and r.status = 'active') or r.registered_until >= g.match_date)
+      ), unused as (
+        insert into fantasy_player_match_stats
+          (fixture_id, fantasy_player_id, status, source_name, source_payload, reviewed_at)
+        select fixture_id, fantasy_player_id, 'reviewed', 'qa-scenario',
+               jsonb_build_object('scenario', ${scenarioName}::text, 'clubId', club_id), now()
+        from roster
+        on conflict (fixture_id, fantasy_player_id) do nothing
+        returning id
+      )
+      insert into fantasy_player_match_points (player_match_stats_id, breakdown, total_points)
+      select id, '{}'::jsonb, 0 from unused
     `);
   }
 
@@ -2520,10 +2673,21 @@ async function verifyGameweekScenario(
     invalid_transfer_balance: number;
     invalid_team_transfer_balance: number;
     invalid_score_status: number;
+    invalid_week_data: number;
     invalid_gameweek_summary: number;
     impossible_player_totals: number;
   }>(sql`
     select
+      (select count(*)::int from fantasy_gameweeks gw
+       where gw.fantasy_season_id = ${seasonId}::uuid and (
+         gw.tier_rules_version <> 'two-tier-v1'
+         or (gw.status in ('open','provisional','final')) <> exists (
+           select 1 from fantasy_player_ownerships o where o.fantasy_gameweek_id = gw.id)
+         or (gw.status in ('provisional','final')) <> exists (
+           select 1 from fantasy_gameweek_player_pool p where p.fantasy_gameweek_id = gw.id)
+         or (gw.status in ('provisional','final')) <> exists (
+           select 1 from fantasy_gameweek_optimal_teams t where t.fantasy_gameweek_id = gw.id and t.status::text = gw.status::text)
+       )) as invalid_week_data,
       (select count(*)::int from fantasy_gameweeks
        where fantasy_season_id = ${seasonId}::uuid and status = 'open') as open_gameweeks,
       (select count(*)::int from fantasy_gameweeks
@@ -2703,6 +2867,7 @@ async function verifyGameweekScenario(
     counts.invalid_transfer_balance !== 0 ||
     counts.invalid_team_transfer_balance !== 0 ||
     counts.invalid_score_status !== 0 ||
+    counts.invalid_week_data !== 0 ||
     counts.invalid_gameweek_summary !== 0 ||
     counts.impossible_player_totals !== 0 ||
     (definition.phase === "live" &&
@@ -2789,26 +2954,8 @@ async function verifyLeagueScenario(
 }
 
 async function assertBranch(expectedBranchId: string | null) {
-  if (process.env.NODE_ENV === "production") {
-    throw new Error(
-      "Fantasy QA scenarios cannot run with NODE_ENV=production.",
-    );
-  }
-  if (!expectedBranchId) {
-    throw new Error(
-      "Set FANTASY_SCENARIO_BRANCH_ID or pass --branch-id=<Neon branch id>.",
-    );
-  }
-  const result = await transactionDb.execute<{ branch_id: string | null }>(sql`
-    select current_setting('neon.branch_id', true) as branch_id
-  `);
-  const actualBranchId = result.rows[0]?.branch_id ?? null;
-  if (actualBranchId !== expectedBranchId) {
-    throw new Error(
-      `Refusing scenario write: expected Neon branch ${expectedBranchId}, connected to ${actualBranchId ?? "unknown"}.`,
-    );
-  }
-  return actualBranchId;
+  const result = await transactionDb.execute<DatabaseTarget>(databaseTarget);
+  return assertQaTarget(expectedBranchId, result.rows[0]);
 }
 
 export async function runFantasyScenarioCli(args: string[]) {

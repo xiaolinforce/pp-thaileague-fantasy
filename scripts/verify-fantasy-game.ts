@@ -495,6 +495,10 @@ async function verifyFantasyGame() {
         eq(fantasyTeamSelectionPlayers.selectionId, fantasyTeamSelections.id),
       )
       .innerJoin(
+        fantasyGameweeks,
+        eq(fantasyGameweeks.id, fantasyTeamSelections.fantasyGameweekId),
+      )
+      .innerJoin(
         fantasyPlayerRankings,
         and(
           eq(
@@ -510,7 +514,9 @@ async function verifyFantasyGame() {
           eq(fantasyTeamSelections.status, "draft"),
           ne(
             fantasyTeamSelectionPlayers.tierSnapshot,
-            fantasyPlayerRankings.tierLevel,
+            sql`case when ${fantasyGameweeks.tierRulesVersion} = 'two-tier-v1'
+                and ${fantasyPlayerRankings.tierLevel} in (3,4) then 2
+              else ${fantasyPlayerRankings.tierLevel} end`,
           ),
         ),
       );

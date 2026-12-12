@@ -11,8 +11,7 @@ may differ from older Next.js versions.
 
 The production release workflow installs Vercel CLI from
 `.github/release-cli/package-lock.json` into the runner's temporary directory.
-Its scoped `tar` override keeps `@vercel/container` on the patched release
-until upstream updates its pinned dependency.
+Review its transitive overrides with the dependency security checks below.
 
 ## Environment setup
 
@@ -203,7 +202,7 @@ mobile browser; a clean desktop reload alone does not establish recovery.
 | `npm run db:verify:competition`  | Assert expected source/import structure.                                          |
 | `npm run db:verify:fantasy`      | Verify Fantasy, ranking, Gameweek, and League invariants.                         |
 | `npm run db:verify:player-stats` | Verify stored official current-season player-stat rows.                           |
-| `npm run db:verify:transaction`  | Prove rollback on the exact development branch.                                   |
+| `npm run db:verify:transaction`  | Prove rollback on a disposable PP Dev branch.                                     |
 
 Vercel Schedules calls `GET /api/cron/auth-maintenance` daily at 02:17
 Asia/Bangkok with `CRON_SECRET` as a bearer token. The Sentry monitor retains
@@ -236,10 +235,15 @@ format-check failures.
 
 ## Database workflow
 
-`npm run db:verify:tier-relief -- --branch-id=br-late-block-a1ewumjr` runs
+Migration 0043 requires at most one published ranking per season and an
+invite code for each private league. Before rollout check for existing
+duplicates and missing codes on the intended branch. Resolve conflicts
+explicitly before retrying. The migration never rewrites old records.
+
+`npm run db:verify:tier-relief -- --branch-id=<qa-branch>` runs
 rollback-only integration scenarios for tier events, gradual saves, forbidden
 new elites, stale revisions, restore protection and future-event carryover.
-The command refuses production and verifies fingerprints after rollback.
+The command checks the disposable QA target and verifies fingerprints after rollback.
 Use the server-only `publishTierChange` service for reviewed batch changes;
 planned changes must remain pending events until their Gameweek opens.
 
@@ -351,9 +355,16 @@ must leave both Fantasy history and source registrations unchanged.
 
 Use a disposable Neon branch for lifecycle and League UI testing. Set
 `DATABASE_URL` to that branch and set `FANTASY_SCENARIO_BRANCH_ID` to its exact
-Neon branch ID. The runner refuses a missing or mismatched branch ID and refuses
-`NODE_ENV=production`. Every write is applied in one transaction and ends with
-compact postcondition checks; a failure rolls the whole scenario back.
+Neon branch ID. Scenarios, browser setup and rollback checks share
+`scripts/database-target.ts`. They require an exact ID, the PP Dev project and
+`neondb`. Both shared roots and `NODE_ENV=production` are refused. Pass
+`--branch-id=<qa-branch>` to each rollback verification. Each reset runs in one transaction. A failed postcondition
+rolls the whole scenario back.
+
+Named resets generate two-tier squads and revisions from the first week.
+Synthetic completed fixtures include unused players. Scored weeks receive a
+synthetic deadline pool and optimal team. Ownership refreshes for both open
+and scored weeks. These generated pools cannot repair real historical data.
 
 List the available scenarios or apply one directly:
 
@@ -397,6 +408,10 @@ Before committing, each League overlay compares protected row counts, score
 totals, Overall membership/standings, and a Gameweek summary checksum inside
 the same transaction. Any unexpected lifecycle or scoring change rolls the
 entire overlay back.
+
+If a retained selection contains a retired tier or exceeds the current
+Level 1 quota, preservation stops before writing. Use a named reset only on
+a disposable QA branch where discarding that history is intended.
 
 Named Gameweek scenarios are reset presets: they rebuild every team's Fantasy
 history for a repeatable baseline. `--advance` is the progression mode. It
@@ -443,7 +458,7 @@ disposable branch from the PP Dev `development` branch. Set
 `E2E_NEON_BRANCH_ID` to its exact branch ID in the shell. Run
 `npm run test:e2e` and delete the disposable branch after testing.
 
-Playwright verifies the disposable branch ID and database name, applies pending
+Playwright verifies the project, disposable branch ID and database name, applies pending
 workspace migrations to that branch, and loads `gw1-before` through the guarded
 scenario runner. The test Gameweek uses the current tier rules so that squad
 auto-fill and save validation agree. Playwright starts its own Next.js server
@@ -452,8 +467,10 @@ server can stay open, and `next build` can clean `.next` without deleting
 the running test server's webpack cache.
 The mobile Chromium suite covers captain persistence after reload, rejection
 of a stale Team edit after the server deadline, and historical Gameweek Points
-with a persisted English language preference. The Points case uses `gw2-final`
-and restores `gw1-before` when it finishes. The suite runs with one worker
+with a persisted English language preference. It checks that purchase guidance
+disappears after a full squad is saved and that a closed season still shows
+GW30 points and Overall ranks 1–100 without edit controls. Scored scenarios
+use `gw2-final` and `gw30-final` and restore `gw1-before` after each test. The suite runs with one worker
 because it changes shared Gameweek data on its disposable branch.
 Open a failed run's `test-results/**/trace.zip` with
 `npx playwright show-trace <path>`.
@@ -470,8 +487,12 @@ are retained for seven days.
 
 Gameweek lock, finalization, and later score corrections persist the current
 best possible legal team in the scoring transaction. After deploying the schema
-that introduces this read model, run `npm run db:backfill:optimal-teams` once
-against the confirmed environment to materialize existing scored Gameweeks.
+that introduces this read model, run `npm run db:backfill:optimal-teams -- --branch-id=<confirmed-branch>`
+for the configured season. Add `--gameweek=1` to limit a repair to one week.
+Release automation uses the configured production branch ID. Status mismatches
+are included. Missing pools, invalid rosters or inconsistent results roll back
+the affected week and fail the command. Investigate the original deadline
+snapshot before retrying. Never substitute current registrations.
 The command logs each Gameweek before optimization. Solver attempts are bounded,
 so an unexpectedly difficult pool fails the maintenance step instead of leaving
 the release waiting indefinitely. It also refreshes saved results whose
@@ -514,7 +535,8 @@ uses the unified editor.
 
 Gameweek lock, finalization, and later score corrections rebuild current
 Overall standings in the scoring transaction. A new schema deployment can run
-`npm run db:rank:leagues` once after confirming the Neon branch; seasons without
+`npm run db:rank:leagues -- --branch-id=<confirmed-branch>` for the configured
+season after confirming the Neon branch. Seasons without
 a provisional or final Gameweek are intentionally skipped. Run
 `npm run db:verify:fantasy` afterward to verify membership, season, contiguous
 rank, and Gameweek-marker invariants. The command stores every current Overall
@@ -671,7 +693,7 @@ actions, never send mail or mutate Fantasy data merely to inspect a spinner.
 After confirming the development branch, run:
 
 ```bash
-node --conditions react-server --require ./scripts/windows-node-user-info-shim.cjs --import tsx ./scripts/verify-fantasy-persistence.ts --branch-id=<confirmed-development-branch>
+node --conditions react-server --require ./scripts/windows-node-user-info-shim.cjs --import tsx ./scripts/verify-fantasy-persistence.ts --branch-id=<qa-branch>
 ```
 
 This requires a complete squad in an open Gameweek and reviewed scored match data.
@@ -730,7 +752,7 @@ back application code after managers save under the new rules requires a
 reviewed recovery plan because previous code enforces the old three-player cap.
 Do not rewrite or rerun historical ranking publications to convert tiers.
 
-Run `npm run db:verify:tiers -- --branch-id=<confirmed-development-branch-id>`
+Run `npm run db:verify:tiers -- --branch-id=<qa-branch>`
 for the rollback-only integration check. It exercises real candidate reads,
 a five-Level-1 save, rejection of a sixth, restoring a legacy baseline, locking,
 scoring and carryover. It rejects the production branch, temporarily extends an
