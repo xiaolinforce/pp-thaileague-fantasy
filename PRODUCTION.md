@@ -2,16 +2,16 @@
 
 ## Current deployment
 
-| Concern             | Production configuration                                 |
-| ------------------- | -------------------------------------------------------- |
-| Public site         | `https://ppthaileague.com` on Vercel                     |
-| Source branch       | GitHub `main`                                            |
-| Database            | Neon `production` root in the `PP Prod` project          |
-| Member sign-in      | Google OAuth and passwordless Email OTP                  |
-| Bot protection      | Cloudflare Turnstile for Email OTP requests              |
-| Transactional email | Resend → Mailjet from `no-reply@auth.ppfootball.net`     |
-| User support        | `support@ppfootball.net`, forwarded to the product owner |
-| Monitoring          | Sentry Developer Free plus Vercel Runtime Logs           |
+| Concern             | Production configuration                                   |
+| ------------------- | ---------------------------------------------------------- |
+| Public site         | `https://ppthaileague.com` on Vercel                       |
+| Source branch       | GitHub `main`                                              |
+| Database            | Neon `production` root in the `PP Prod` project            |
+| Member sign-in      | Google OAuth and passwordless Email OTP                    |
+| Bot protection      | Cloudflare Turnstile for Email OTP requests                |
+| Transactional email | Resend → Mailjet from `no-reply@auth.ppfootball.net`       |
+| User support        | `support@ppthaileague.com`, forwarded to the product owner |
+| Monitoring          | Sentry Developer Free plus Vercel Runtime Logs             |
 
 Development uses a separate project in `PP Dev`. Never copy member, session,
 team, selection, score, league, or audit rows between environments.
@@ -755,7 +755,11 @@ do not independently deploy/promote around the Actions migration/readiness gate.
   sessions for the exact account, and document the reason before making any
   identity change.
 - Privacy, deletion, abuse, and access requests go to
-  `support@ppfootball.net`. The product owner is the current escalation owner.
+  `support@ppthaileague.com`. The product owner is the current escalation owner.
+- ImprovMX forwards the `support` alias on `ppthaileague.com` to the product
+  owner's inbox. Verify forwarding from an external account before publishing
+  a support address change, and set the Production `REMINDER_REPLY_TO` to the
+  same address when an override is configured.
 
 ## Daily automation and retention
 

@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { RenderedDeadlineReminderEmail } from "@/emails/render-deadline-reminder";
+import { SUPPORT_EMAIL } from "@/lib/support-contact";
 
 export function reminderSiteOrigin() {
   if (
@@ -82,7 +83,7 @@ export async function sendDeadlineReminderWithResend(input: {
       body: JSON.stringify({
         from: `PP Thai League Fantasy <${from}>`,
         to: [input.to],
-        reply_to: process.env.REMINDER_REPLY_TO ?? "support@ppfootball.net",
+        reply_to: process.env.REMINDER_REPLY_TO ?? SUPPORT_EMAIL,
         subject: input.email.subject,
         html: input.email.html,
         text: input.email.text,

@@ -16,8 +16,7 @@ import { AppShell } from "@/components/fantasy/app-shell";
 import { PageHero } from "@/components/fantasy/document-page";
 import { useLanguage } from "@/components/fantasy/i18n";
 import { FACEBOOK_PAGE_URL } from "@/lib/seo";
-
-const supportEmail = "support@ppfootball.net";
+import { SUPPORT_EMAIL } from "@/lib/support-contact";
 
 export default function HelpPage() {
   const { language } = useLanguage();
@@ -107,8 +106,11 @@ export default function HelpPage() {
                       : "Email us the details of a problem or an account question."}
                   </p>
                 </div>
-                <a href={`mailto:${supportEmail}`} className="secondary-button">
-                  {supportEmail}
+                <a
+                  href={`mailto:${SUPPORT_EMAIL}`}
+                  className="secondary-button"
+                >
+                  {SUPPORT_EMAIL}
                 </a>
               </article>
             </div>

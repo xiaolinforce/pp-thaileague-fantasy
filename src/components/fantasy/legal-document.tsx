@@ -7,6 +7,7 @@ import { PublicLinks } from "@/components/public/public-links";
 import { AppShell } from "@/components/fantasy/app-shell";
 import { DocumentToc, PageHero } from "@/components/fantasy/document-page";
 import { useLanguage } from "@/components/fantasy/i18n";
+import { SUPPORT_EMAIL } from "@/lib/support-contact";
 
 export type LocalizedLegalText = {
   th: string;
@@ -28,8 +29,6 @@ type LegalDocumentProps = {
   updatedAt: LocalizedLegalText;
   sections: LegalSection[];
 };
-
-const supportEmail = "support@ppfootball.net";
 
 export function LegalDocument({
   kind,
@@ -105,7 +104,7 @@ export function LegalDocument({
                 {language === "th"
                   ? "หากมีคำถามเกี่ยวกับเอกสารนี้ ติดต่อ"
                   : "For questions about this document, contact"}{" "}
-                <a href={`mailto:${supportEmail}`}>{supportEmail}</a>
+                <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>
               </p>
               <div>
                 <Link href="/privacy">

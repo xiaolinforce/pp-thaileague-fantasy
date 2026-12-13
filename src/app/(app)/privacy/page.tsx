@@ -1,4 +1,5 @@
 import { pageMetadata } from "@/lib/seo-server";
+import { SUPPORT_EMAIL } from "@/lib/support-contact";
 
 import {
   LegalDocument,
@@ -143,8 +144,8 @@ const sections: LegalSection[] = [
         en: "We retain account and fantasy data while an account is active or as needed to operate the game, preserve score and competition integrity, maintain security, and meet legal obligations. Some data may remain in backups or audit history for an appropriate retention period.",
       },
       {
-        th: "คุณสามารถขอเข้าถึง แก้ไข ส่งออก คัดค้าน จำกัด หรือขอลบข้อมูลได้ตามสิทธิที่กฎหมายให้ โดยติดต่อ support@ppfootball.net การลบข้อมูลบางส่วนอาจถูกจำกัดเมื่อจำเป็นต่อคะแนน ประวัติที่เป็นธรรม ความปลอดภัย หรือกฎหมาย",
-        en: "You may request access, correction, export, objection, restriction, or deletion where provided by law by contacting support@ppfootball.net. Some deletion requests may be limited where data is needed for fair scoring, historical integrity, security, or legal compliance.",
+        th: `คุณสามารถขอเข้าถึง แก้ไข ส่งออก คัดค้าน จำกัด หรือขอลบข้อมูลได้ตามสิทธิที่กฎหมายให้ โดยติดต่อ ${SUPPORT_EMAIL} การลบข้อมูลบางส่วนอาจถูกจำกัดเมื่อจำเป็นต่อคะแนน ประวัติที่เป็นธรรม ความปลอดภัย หรือกฎหมาย`,
+        en: `You may request access, correction, export, objection, restriction, or deletion where provided by law by contacting ${SUPPORT_EMAIL}. Some deletion requests may be limited where data is needed for fair scoring, historical integrity, security, or legal compliance.`,
       },
     ],
   },
