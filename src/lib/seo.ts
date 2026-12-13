@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 
 export const SITE_URL = "https://ppthaileague.com";
 export const SITE_NAME = "PP Thai League Fantasy";
-export const FACEBOOK_PAGE_URL = "https://www.facebook.com/PPThaiLeague";
 export const DEFAULT_SHARE_IMAGE = {
   url: "/og-pp-thai-league.jpg",
   width: 1200,
@@ -165,6 +164,6 @@ export const websiteSchema = {
     "@type": "Organization",
     name: "PP Football",
     url: "https://www.ppfootball.net/",
-    sameAs: [FACEBOOK_PAGE_URL],
+    sameAs: ["https://www.facebook.com/ppfo0tball"],
   },
 };
