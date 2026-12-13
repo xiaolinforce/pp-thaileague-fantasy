@@ -517,7 +517,13 @@ boundaries and recovery procedures.
   `/thai-football`, the browser can also read public match scores directly
   from enabled providers in the order documented in DATA_SOURCES.md. Each
   calendar reads the shared live_score_settings row during page load. The
-  browser tries providers sequentially per match and shares identical URLs
+  server loads live_score_team_aliases for the teams in that page's fixture
+  data and the enabled sources. Only matching fields reach the browser. The
+  same lookup serves the HalaScore snapshot on the server. Alias edits take
+  effect on the next page load and invalidate the cached HalaScore snapshot.
+  Name normalization and checks of league, team sides and kickoff stay in
+  the provider adapters. The browser tries providers sequentially per match
+  and shares identical URLs
   across matches. The visible calendar starts a shared poll
   when a fixture reaches kickoff and pauses when the tab is hidden. Running
   scores exist in client memory. Accepted full-time scores can also be

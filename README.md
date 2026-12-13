@@ -92,6 +92,8 @@ and import match statistics and Fantasy points.
 | `/admin/fantasy/players`       | Current player search, effective tiers and Thai status.                                     |
 | `/admin/fantasy/audit`         | Paginated administrative operation history.                                                 |
 
+Manage provider team identities at `/admin/fantasy/live-scores/teams`.
+
 ## Getting started
 
 Use the Node.js and npm versions pinned in `package.json`, then install

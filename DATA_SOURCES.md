@@ -66,6 +66,16 @@ same twelve-second deadline. The browser reads only text and JSON. These
 optional readers use retrieval time because publication time is unavailable.
 Verify the current format and coverage with licensed access before rollout.
 
+Team aliases are managed at /admin/fantasy/live-scores/teams. Each row binds
+one publisher name to a club or an external calendar team. A verified publisher
+team ID may corroborate the identity when the feed supplies it. A conflicting
+ID or an identity shared by both sides makes the observation unusable.
+SportScore's team lookup slug is stored separately from its response name.
+The same source cannot reuse a normalized alias or publisher team ID across
+rows. Admin edits use revision checks and record the previous and new values.
+Migration 0046 seeds the aliases formerly maintained in the adapters and the
+publisher team IDs already verified against those fixtures.
+
 1. [365Scores](https://www.365scores.com/pages/terms) lists T1 games under competition 475.
 2. [Flashscore Mobile](https://www.flashscore.com/terms-of-use/) supplies T1 and
    T2 live scores and can supplement reported goals and cards for T1, T2 and
