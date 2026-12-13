@@ -21,38 +21,69 @@ export function validMatchUuid(value: string) {
   return uuid.test(value);
 }
 
-export function parseThaiFootballForm(form: FormData) {
-  function field(name: string, max = 160) {
-    const value = form.get(name);
-    if (value === null) return null;
-    if (typeof value !== "string" || value.length > max)
-      throw new MatchInputError("กรุณาตรวจสอบความยาวของข้อมูล");
-    return value.trim() || null;
-  }
+export const thaiFootballTeamSides = ["home", "away"] as const;
+type TeamSide = (typeof thaiFootballTeamSides)[number];
 
-  function team(side: "home" | "away"): {
+export const externalTeamConflict = "มีทีมนี้อยู่แล้ว กรุณาเลือกทีมจากรายการ";
+export const externalTeamChanged =
+  "ข้อมูลทีมเปลี่ยนแล้ว กรุณาโหลดข้อมูลล่าสุดก่อนบันทึก";
+
+function readField(form: FormData, name: string, max = 160) {
+  const value = form.get(name);
+  if (value === null) return null;
+  if (typeof value !== "string" || value.length > max || value.includes("\0"))
+    throw new MatchInputError("กรุณาตรวจสอบความยาวของข้อมูล");
+  return value.trim() || null;
+}
+
+export function parseExternalTeamShortNames(form: FormData, side: TeamSide) {
+  const thaiField = `${side}ShortNameTh`;
+  const englishField = `${side}ShortNameEn`;
+  const submitted = form.has(thaiField) || form.has(englishField);
+  const revision = readField(form, `${side}ExternalTeamRevision`);
+  if (
+    revision &&
+    (!/^\d{1,10}$/.test(revision) || Number(revision) > 2147483647)
+  )
+    throw new MatchInputError(externalTeamChanged);
+  return {
+    submitted,
+    revision: revision ? Number(revision) : null,
+    shortNameTh: readField(form, thaiField, 80),
+    shortNameEn: readField(form, englishField, 80),
+  };
+}
+
+export function parseThaiFootballForm(form: FormData) {
+  const field = (name: string, max?: number) => readField(form, name, max);
+
+  function team(side: TeamSide): {
     name: string | null;
     nameEn: string | null;
     kind: TeamKind;
     countryCode: string;
     clubId: string | null;
+    externalTeamId: string | null;
   } {
     const name = field(`${side}Name`);
     const nameEn = field(`${side}NameEn`);
     const kind = field(`${side}Kind`);
     const countryCode = field(`${side}CountryCode`) ?? "";
     const clubId = field(`${side}ClubId`);
+    const externalTeamId =
+      field(`${side}ExternalTeamId`)?.toLowerCase() ?? null;
     if (
       (kind !== "club" && kind !== "national") ||
       !flags.has(countryCode) ||
-      (!name && !nameEn && !clubId) ||
+      (!name && !nameEn && !clubId && !externalTeamId) ||
+      (externalTeamId && (clubId || !validMatchUuid(externalTeamId))) ||
       (clubId &&
         (kind !== "club" || countryCode !== "th" || !validMatchUuid(clubId)))
     )
       throw new MatchInputError(
         "กรุณาตรวจสอบชื่อทีม ประเภททีม ประเทศ และสโมสรไทยลีก",
       );
-    return { name, nameEn, kind, countryCode, clubId };
+    return { name, nameEn, kind, countryCode, clubId, externalTeamId };
   }
 
   function score(name: string) {
@@ -84,7 +115,10 @@ export function parseThaiFootballForm(form: FormData) {
 
   const home = team("home");
   const away = team("away");
-  if (home.clubId && home.clubId === away.clubId)
+  if (
+    (home.clubId && home.clubId === away.clubId) ||
+    (home.externalTeamId && home.externalTeamId === away.externalTeamId)
+  )
     throw new MatchInputError("กรุณาเลือกคนละทีม");
 
   const homeScore = score("homeScore");
@@ -138,11 +172,13 @@ export function parseThaiFootballForm(form: FormData) {
     homeKind: home.kind,
     homeCountryCode: home.countryCode,
     homeClubId: home.clubId,
+    homeExternalTeamId: home.externalTeamId,
     awayName: away.name,
     awayNameEn: away.nameEn,
     awayKind: away.kind,
     awayCountryCode: away.countryCode,
     awayClubId: away.clubId,
+    awayExternalTeamId: away.externalTeamId,
     homeScore,
     awayScore,
     homePenalties,

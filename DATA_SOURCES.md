@@ -172,13 +172,21 @@ They use saved club links first, or match full names against `clubs` and
 the fallback marker. The lookup applies only to display and preserves the
 stored team names and results.
 
+`thai_football_external_teams` stores reusable team identities for calendar
+sides without a Thai League club link. An identity holds the country, team
+type, full names, and optional Thai and English short names. Matches keep their
+published full names and link to the identity for compact display. Use reviewed
+club or organizer names when filling missing short names and inspect spelling
+variants and ambiguous identities before linking historical matches.
+
 For bulk imports, use a JSON array of match objects. `sourceKey` combines an
 organizer namespace and match ID, such as `thai-league:123`, and identifies a
 match even if the organizer moves its date. Use the existing `matchId` to
 resolve a possible duplicate identified by the preview. Omitted fields in an
 update retain their stored values. Set an optional field to `null` to clear
-it. The team fields accept Thai or English names and an optional
-`clubSlug` to link a Thai League club.
+it. The team fields accept Thai or English names, `clubSlug` to link a Thai
+League club, or `externalTeamId` to use an existing calendar team. Get the
+external team ID from the selected team in the match editor.
 
 The 2026 development seed covers Thailand's senior men's national team,
 including friendlies, Thai clubs in AFC Champions League Elite, AFC Champions

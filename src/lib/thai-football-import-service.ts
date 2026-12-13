@@ -2,8 +2,15 @@ import "server-only";
 
 import { createHash, randomUUID } from "node:crypto";
 import { getTableColumns, inArray, or, sql, type SQL } from "drizzle-orm";
-import { getThaiLeagueClubOptions } from "@/data/thai-football";
-import { fantasyAdminAuditLog, thaiFootballMatches } from "@/db/schema";
+import {
+  getThaiFootballExternalTeamOptions,
+  getThaiLeagueClubOptions,
+} from "@/data/thai-football";
+import {
+  fantasyAdminAuditLog,
+  thaiFootballExternalTeams,
+  thaiFootballMatches,
+} from "@/db/schema";
 import type { transactionDb } from "@/db/transaction";
 import {
   parseThaiFootballImport,
@@ -76,11 +83,12 @@ async function makePlan(
     { ok: true }
   >["input"],
 ) {
-  const [existing, clubs] = await Promise.all([
+  const [existing, clubs, externalTeams] = await Promise.all([
     loadComparableMatches(tx, input.rows),
     getThaiLeagueClubOptions(tx),
+    getThaiFootballExternalTeamOptions(tx),
   ]);
-  return planThaiFootballImport(input, existing, clubs);
+  return planThaiFootballImport(input, existing, clubs, externalTeams);
 }
 
 function previewToken(json: string, plan: ThaiFootballImportPlan) {
@@ -91,6 +99,7 @@ function previewToken(json: string, plan: ThaiFootballImportPlan) {
       JSON.stringify({
         json,
         rows: plan.rows,
+        externalTeamRevisions: plan.externalTeamRevisions,
         writes: plan.writes.map(({ before, values }) => ({
           id: before?.id,
           revision: before?.revision,
@@ -167,6 +176,7 @@ export async function applyThaiFootballImportInTransaction(
   // Serialize bulk imports with ordinary editors, including SELECT FOR UPDATE.
   await tx.execute(sql`set local lock_timeout = '5s'`);
   await tx.execute(sql`lock table ${thaiFootballMatches} in exclusive mode`);
+  await tx.execute(sql`lock table ${thaiFootballExternalTeams} in share mode`);
   const plan = await makePlan(tx, parsed.input);
   if (previewToken(json, plan) !== token)
     return { ok: false, error: thaiFootballImportMessages.stale };

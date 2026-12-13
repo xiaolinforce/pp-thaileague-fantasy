@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, FileUp, Plus } from "lucide-react";
 import { db } from "@/db";
 import { thaiFootballMatches } from "@/db/schema";
 import {
+  getThaiFootballExternalTeamOptions,
   getThaiFootballMatches,
   getThaiLeagueClubOptions,
   type ThaiFootballMatch,
@@ -80,9 +81,10 @@ export default async function AdminThaiFootball({
     typeof params.match === "string" && validMatchUuid(params.match)
       ? params.match
       : null;
-  const [matches, teams, match] = await Promise.all([
+  const [matches, teams, externalTeams, match] = await Promise.all([
     getThaiFootballMatches(month),
     getThaiLeagueClubOptions(),
+    getThaiFootballExternalTeamOptions(),
     matchId
       ? db.query.thaiFootballMatches.findFirst({
           where: eq(thaiFootballMatches.id, matchId),
@@ -95,8 +97,12 @@ export default async function AdminThaiFootball({
     [
       item.home.name,
       item.home.nameEn,
+      item.home.shortNameTh,
+      item.home.shortNameEn,
       item.away.name,
       item.away.nameEn,
+      item.away.shortNameTh,
+      item.away.shortNameEn,
       item.competition,
       item.competitionEn,
     ].some((value) => value?.toLowerCase().includes(needle)),
@@ -384,6 +390,7 @@ export default async function AdminThaiFootball({
             id={match?.id ?? randomUUID()}
             match={match ?? null}
             teams={teams}
+            externalTeams={externalTeams}
             month={month}
           />
         </section>

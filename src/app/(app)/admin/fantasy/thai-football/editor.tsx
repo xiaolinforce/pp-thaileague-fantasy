@@ -2,17 +2,31 @@
 
 import {
   useEffect,
+  useId,
   useState,
   useSyncExternalStore,
   useTransition,
 } from "react";
 import { useLanguage } from "@/components/fantasy/i18n";
 import { useNavigationBlocker } from "@/components/fantasy/navigation-blocker";
-import type { getThaiLeagueClubOptions } from "@/data/thai-football";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import type {
+  getThaiFootballExternalTeamOptions,
+  getThaiLeagueClubOptions,
+} from "@/data/thai-football";
 import type { thaiFootballMatches } from "@/db/schema";
 import { footballFlagCodes } from "@/lib/football-flags";
 import { thaiFootballStatuses } from "@/lib/thai-football-form";
 import { AdminActionButton } from "../admin-action-button";
+import admin from "../admin.module.css";
 import { AdminNotice } from "../components";
 import { saveThaiFootballMatch } from "./actions";
 import styles from "./editor.module.css";
@@ -22,6 +36,10 @@ type Match = Omit<
   "sourceKey" | "createdAt" | "updatedAt"
 >;
 type Clubs = Awaited<ReturnType<typeof getThaiLeagueClubOptions>>;
+type ExternalTeams = Awaited<
+  ReturnType<typeof getThaiFootballExternalTeamOptions>
+>;
+type Side = "home" | "away";
 
 const otherCodes: Record<string, [string, string]> = {
   "gb-eng": ["อังกฤษ", "England"],
@@ -64,21 +82,39 @@ function TeamFields({
   side,
   match,
   teams,
+  externalTeams,
   countries,
+  pending,
+  onChange,
 }: {
-  side: "home" | "away";
+  side: Side;
   match: Match | null;
   teams: Clubs;
+  externalTeams: ExternalTeams;
   countries: ReturnType<typeof useCountries>;
+  pending: boolean;
+  onChange: () => void;
 }) {
+  const selectorLabel = useId();
   const { language, translate: t } = useLanguage();
   const [kind, setKind] = useState(match?.[`${side}Kind`] ?? "club");
   const [countryCode, setCountryCode] = useState(
     match?.[`${side}CountryCode`] ?? "th",
   );
   const [clubId, setClubId] = useState(match?.[`${side}ClubId`] ?? "");
+  const initialTeamId = match?.[`${side}ExternalTeamId`] ?? null;
+  const [externalTeamId, setExternalTeamId] = useState(initialTeamId);
   const thaiClub = kind === "club" && countryCode === "th";
   const club = thaiClub ? teams.find((item) => item.id === clubId) : undefined;
+  const availableTeams = club
+    ? []
+    : externalTeams.filter(
+        (team) => team.kind === kind && team.countryCode === countryCode,
+      );
+  const externalTeam = availableTeams.find(
+    (team) => team.id === externalTeamId,
+  );
+  const keepMatchNames = (externalTeam?.id ?? null) === initialTeamId;
   return (
     <fieldset className={styles.team}>
       <legend>{t(side === "home" ? "ทีมเหย้า" : "ทีมเยือน")}</legend>
@@ -88,9 +124,10 @@ function TeamFields({
           <select
             name={`${side}Kind`}
             value={kind}
-            onChange={(event) =>
-              setKind(event.target.value === "national" ? "national" : "club")
-            }
+            onChange={(event) => {
+              setKind(event.target.value === "national" ? "national" : "club");
+              setExternalTeamId(null);
+            }}
           >
             <option value="club">{t("สโมสร")}</option>
             <option value="national">{t("ทีมชาติ")}</option>
@@ -101,7 +138,10 @@ function TeamFields({
           <select
             name={`${side}CountryCode`}
             value={countryCode}
-            onChange={(event) => setCountryCode(event.target.value)}
+            onChange={(event) => {
+              setCountryCode(event.target.value);
+              setExternalTeamId(null);
+            }}
           >
             {(countries ?? [{ code: countryCode, label: "" }]).map(
               ({ code, label }) => (
@@ -121,9 +161,12 @@ function TeamFields({
           <select
             name={`${side}ClubId`}
             value={clubId}
-            onChange={(event) => setClubId(event.target.value)}
+            onChange={(event) => {
+              setClubId(event.target.value);
+              setExternalTeamId(null);
+            }}
           >
-            <option value="">{t("ไม่ลิงก์ ใช้วงกลมสีส้ม")}</option>
+            <option value="">{t("ไม่เลือกสโมสรไทยลีก")}</option>
             {teams.map((item) => (
               <option key={item.id} value={item.id}>
                 {language === "th" ? item.nameTh : item.nameEn}
@@ -132,30 +175,154 @@ function TeamFields({
           </select>
         </label>
       ) : null}
-      <label>
-        {t("ชื่อทีมภาษาไทย")}
-        <input
-          name={`${side}Name`}
-          defaultValue={match?.[`${side}Name`] ?? ""}
-          placeholder={club?.nameTh}
-          maxLength={160}
-        />
-      </label>
-      <label>
-        {t("ชื่อทีมภาษาอังกฤษ")}
-        <input
-          name={`${side}NameEn`}
-          defaultValue={match?.[`${side}NameEn`] ?? ""}
-          placeholder={club?.nameEn}
-          maxLength={160}
-        />
-      </label>
-      {club ? (
+      {availableTeams.length ? (
+        <div className={admin.urlSelect}>
+          <span id={selectorLabel}>{t("ทีมที่บันทึกไว้")}</span>
+          <Select<string>
+            value={externalTeam?.id ?? "new"}
+            onValueChange={(value) => {
+              setExternalTeamId(value === "new" ? null : value);
+              onChange();
+            }}
+            disabled={pending}
+          >
+            <SelectTrigger
+              aria-labelledby={selectorLabel}
+              className={admin.urlSelectTrigger}
+            >
+              <SelectValue data-localize="off" />
+            </SelectTrigger>
+            <SelectContent align="start" alignItemWithTrigger={false}>
+              <SelectItem className={admin.urlSelectOption} value="new">
+                {t("กรอกชื่อทีมเอง")}
+              </SelectItem>
+              {availableTeams.map((team) => (
+                <SelectItem
+                  className={admin.urlSelectOption}
+                  key={team.id}
+                  value={team.id}
+                >
+                  <span data-localize="off">
+                    {language === "th"
+                      ? team.nameTh || team.nameEn
+                      : team.nameEn || team.nameTh}
+                  </span>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {externalTeam ? (
+            <>
+              <input
+                type="hidden"
+                name={`${side}ExternalTeamId`}
+                value={externalTeam.id}
+              />
+              <p className={styles.note}>
+                {t("รหัสทีมสำหรับนำเข้า JSON")}{" "}
+                <bdi className={styles.teamId} data-localize="off">
+                  {externalTeam.id}
+                </bdi>
+              </p>
+            </>
+          ) : null}
+        </div>
+      ) : null}
+      <div key={externalTeam?.id ?? "free-text"} className={styles.names}>
+        <label>
+          {t("ชื่อทีมภาษาไทย")}
+          <Input
+            name={`${side}Name`}
+            defaultValue={keepMatchNames ? (match?.[`${side}Name`] ?? "") : ""}
+            placeholder={club?.nameTh ?? externalTeam?.nameTh ?? undefined}
+            maxLength={160}
+          />
+        </label>
+        <label>
+          {t("ชื่อทีมภาษาอังกฤษ")}
+          <Input
+            name={`${side}NameEn`}
+            defaultValue={
+              keepMatchNames ? (match?.[`${side}NameEn`] ?? "") : ""
+            }
+            placeholder={club?.nameEn ?? externalTeam?.nameEn ?? undefined}
+            maxLength={160}
+          />
+        </label>
+      </div>
+      {club || externalTeam ? (
         <p className={styles.note}>
-          {t("เว้นชื่อว่างไว้เพื่อใช้ชื่อสโมสรที่ลิงก์")}
+          {t("เว้นชื่อว่างไว้เพื่อใช้ชื่อทีมที่เลือก")}
         </p>
       ) : null}
+      {!club ? (
+        <ShortNameFields
+          key={externalTeam?.id ?? "free-text"}
+          side={side}
+          team={externalTeam}
+        />
+      ) : null}
     </fieldset>
+  );
+}
+
+function ShortNameFields({
+  side,
+  team,
+}: {
+  side: Side;
+  team?: ExternalTeams[number];
+}) {
+  const { translate: t } = useLanguage();
+  const [editing, setEditing] = useState(false);
+  const editable = !team || editing;
+  return (
+    <>
+      {team ? (
+        <Button
+          type="button"
+          variant="outline"
+          className={styles.editShortName}
+          onClick={() => setEditing(!editing)}
+        >
+          {t(editing ? "ยกเลิกการแก้ชื่อสั้น" : "แก้ไขชื่อสั้นของทีม")}
+        </Button>
+      ) : null}
+      {team && editing ? (
+        <input
+          type="hidden"
+          name={`${side}ExternalTeamRevision`}
+          value={team.revision}
+        />
+      ) : null}
+      <div key={String(editable)} className={styles.pair}>
+        <label>
+          {t("ชื่อสั้นภาษาไทย")}
+          <Input
+            name={editable ? `${side}ShortNameTh` : undefined}
+            defaultValue={team?.shortNameTh ?? ""}
+            placeholder={t("ใช้ชื่อเต็ม")}
+            readOnly={!editable}
+            maxLength={80}
+          />
+        </label>
+        <label>
+          {t("ชื่อสั้นภาษาอังกฤษ")}
+          <Input
+            name={editable ? `${side}ShortNameEn` : undefined}
+            defaultValue={team?.shortNameEn ?? ""}
+            placeholder={t("ใช้ชื่อเต็ม")}
+            readOnly={!editable}
+            maxLength={80}
+          />
+        </label>
+      </div>
+      {editing ? (
+        <p className={styles.note}>
+          {t("การแก้ชื่อสั้นมีผลกับทุกแมตช์ที่ใช้ทีมนี้")}
+        </p>
+      ) : null}
+    </>
   );
 }
 
@@ -163,11 +330,13 @@ export function MatchEditor({
   id,
   match,
   teams,
+  externalTeams,
   month,
 }: {
   id: string;
   match: Match | null;
   teams: Clubs;
+  externalTeams: ExternalTeams;
   month: string;
 }) {
   const [status, setStatus] = useState(
@@ -179,6 +348,11 @@ export function MatchEditor({
   const { translate: t } = useLanguage();
   const { setNavigationBlocked } = useNavigationBlocker();
   const countries = useCountries();
+
+  function markDirty() {
+    setDirty(true);
+    setError("");
+  }
 
   useEffect(() => {
     setNavigationBlocked(dirty || pending);
@@ -227,10 +401,7 @@ export function MatchEditor({
   return (
     <form
       className={styles.editor}
-      onChange={() => {
-        setDirty(true);
-        setError("");
-      }}
+      onChange={markDirty}
       onSubmit={(event) => {
         event.preventDefault();
         if (pending) return;
@@ -250,20 +421,26 @@ export function MatchEditor({
         <section className={styles.section} aria-labelledby={`${id}-teams`}>
           <h3 id={`${id}-teams`}>{t("ทีมที่แข่งขัน")}</h3>
           <p className={styles.note}>
-            {t("กรอกชื่อทีมอย่างน้อยหนึ่งภาษา หรือเลือกสโมสรไทยลีก")}
+            {t("เลือกทีมที่มีอยู่ หรือกรอกชื่อทีมอย่างน้อยหนึ่งภาษา")}
           </p>
           <div className={styles.teams}>
             <TeamFields
               side="home"
               match={match}
               teams={teams}
+              externalTeams={externalTeams}
               countries={countries}
+              pending={pending}
+              onChange={markDirty}
             />
             <TeamFields
               side="away"
               match={match}
               teams={teams}
+              externalTeams={externalTeams}
               countries={countries}
+              pending={pending}
+              onChange={markDirty}
             />
           </div>
         </section>

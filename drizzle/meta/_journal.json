@@ -309,6 +309,13 @@
       "when": 1797099851363,
       "tag": "0043_ranking_publication_and_private_invites",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1797137921941,
+      "tag": "0044_thai_football_external_teams",
+      "breakpoints": true
     }
   ]
 }

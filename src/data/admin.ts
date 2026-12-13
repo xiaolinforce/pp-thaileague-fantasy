@@ -558,16 +558,27 @@ const calendarAuditFields = new Set([
   "homeKind",
   "homeCountryCode",
   "homeClubId",
+  "homeExternalTeamId",
   "awayName",
   "awayNameEn",
   "awayKind",
   "awayCountryCode",
   "awayClubId",
+  "awayExternalTeamId",
   "homePenalties",
   "awayPenalties",
   "sourceUrl",
   "highlightUrl",
   "sourceKey",
+]);
+
+const externalTeamAuditFields = new Set([
+  "nameTh",
+  "nameEn",
+  "shortNameTh",
+  "shortNameEn",
+  "kind",
+  "countryCode",
 ]);
 
 function auditValue(value: unknown) {
@@ -595,6 +606,8 @@ function auditChanges(
         auditAllowedFields.has(name) ||
         (entityType === "thai_football_match" &&
           calendarAuditFields.has(name)) ||
+        (entityType === "thai_football_external_team" &&
+          externalTeamAuditFields.has(name)) ||
         (action === "correct_fixture_schedule" &&
           entityType === "fixture" &&
           name === "sourceUrl")

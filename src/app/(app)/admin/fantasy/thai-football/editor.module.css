@@ -194,6 +194,25 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 110px), 1fr));
 }
 
+.names {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.teamId {
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.editShortName {
+  justify-self: start;
+  min-height: 44px;
+  max-width: 100%;
+  white-space: normal;
+  text-align: start;
+}
+
 .note {
   margin: 0;
   color: var(--muted);
