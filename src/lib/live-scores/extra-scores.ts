@@ -5,51 +5,10 @@ import {
   readText,
   record,
   regulationClock,
-  teamSlug,
   type ProviderDiagnostic,
   type ProviderFixture,
 } from "./providers";
-
-const aliases = new Map([
-  ["ayutthaya-fc", "ayutthaya-united"],
-  ["uthai-thani", "uthai-thani-forest"],
-  ["thai-port-fc", "port-fc"],
-  ["buriram", "buriram-united"],
-  ["ratchaburi", "ratchaburi-fc"],
-  ["muang-thong-united", "muangthong-united"],
-  ["satun-fc", "pt-satun-fc"],
-  ["phrae", "phrae-united-fc"],
-  ["songkhla", "songkhla-fc"],
-  ["chanthaburi", "chanthaburi-fc"],
-  ["kasetsart", "kasetsart-fc"],
-  ["nong-bua-pitchaya", "nongbua-pitchaya-fc"],
-  ["nakhon-ratchasima-fc", "nakhon-ratchasima-mazda-fc"],
-  ["chainat", "chainat-hornbill-fc"],
-  ["bangkok-united", "true-bangkok-united"],
-]);
-
-function club(name: unknown) {
-  const key = teamSlug(
-    typeof name === "string" ? name.replace(/\bUtd\b/gi, "United") : name,
-  );
-  return aliases.get(key) ?? key;
-}
-
-function sameClubs(
-  fixture: ProviderFixture,
-  home: unknown,
-  away: unknown,
-  normalize = club,
-) {
-  const homeClub = normalize(home);
-  const awayClub = normalize(away);
-  return (
-    !!homeClub &&
-    !!awayClub &&
-    homeClub === normalize(fixture.homeName) &&
-    awayClub === normalize(fixture.awayName)
-  );
-}
+import { matchPublishedTeams } from "./team-identity";
 
 function miss(
   diagnostics: ProviderDiagnostic[] | undefined,
@@ -132,7 +91,12 @@ export async function read365Scores(
       Date.parse(game.startTime) === kickoff &&
       record(game.homeCompetitor) &&
       record(game.awayCompetitor) &&
-      sameClubs(fixture, game.homeCompetitor.name, game.awayCompetitor.name)
+      matchPublishedTeams(
+        fixture,
+        "365scores",
+        { name: game.homeCompetitor.name, id: game.homeCompetitor.id },
+        { name: game.awayCompetitor.name, id: game.awayCompetitor.id },
+      )
     )
       matches.push({
         status: game.statusText,
@@ -164,16 +128,6 @@ const flashLeagues = new Map([
   ["thai-league-2", "THAILAND: Thai League 2"],
   ["thai-league-cup", "THAILAND: League Cup"],
 ]);
-const flashCupAliases = new Map([["phichit-united", "phichit-united-2025"]]);
-const flashAliases = new Map([
-  ["chonburi", "chonburi-fc"],
-  ["mahasarakham", "mahasarakham-sbt-fc"],
-  ["nakhon-pathom", "nakhon-pathom-fc"],
-  ["pathum-united", "bg-pathum-united"],
-  ["muang-loei", "muang-loei-united"],
-  ["uttaradit", "tpf-uttaradit"],
-  ["kanchanaburi", "kanchanaburi-power-fc"],
-]);
 const flashTime = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Europe/Prague",
   day: "2-digit",
@@ -193,15 +147,12 @@ function plainText(html: string) {
 }
 
 function sameFlashClubs(fixture: ProviderFixture, home: string, away: string) {
-  const cup = competitionSlug(fixture) === "thai-league-cup";
-  return sameClubs(fixture, home, away, (name) => {
-    const key = club(name);
-    return (
-      (cup ? flashCupAliases.get(key) : undefined) ??
-      flashAliases.get(key) ??
-      key
-    );
-  });
+  return matchPublishedTeams(
+    fixture,
+    "flashscore",
+    { name: home },
+    { name: away },
+  );
 }
 
 function findFlashId(

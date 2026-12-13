@@ -35,6 +35,14 @@ import {
 } from "@/lib/competition-types";
 import { getRequestLanguage } from "@/lib/i18n/server";
 import type { ProviderFixture } from "@/lib/live-scores/providers";
+import {
+  getLiveScoreTeamAliases,
+  liveScoreTeamIds,
+} from "@/data/live-score-team-aliases";
+import {
+  liveTeamSides,
+  type LiveTeamAliasIndex,
+} from "@/lib/live-scores/team-identity";
 import type { LiveProvider } from "@/lib/live-scores/sources";
 import type { NewsFeedCard } from "@/lib/news";
 import { websiteSchema } from "@/lib/seo";
@@ -102,6 +110,23 @@ export default async function HomePage() {
     overview.liveProviders.status === "fulfilled"
       ? overview.liveProviders.value
       : [];
+  const thaiFootball =
+    overview.thaiFootball.status === "fulfilled"
+      ? overview.thaiFootball.value
+      : undefined;
+  const aliases = await getLiveScoreTeamAliases(
+    [
+      ...liveScoreTeamIds(fixtures?.fixtures ?? [], ({ home, away }) => [
+        home.id,
+        away.id,
+      ]),
+      ...liveScoreTeamIds(thaiFootball?.matches ?? [], ({ home, away }) => [
+        home.liveScoreTeamId,
+        away.liveScoreTeamId,
+      ]),
+    ],
+    liveProviders,
+  );
 
   return (
     <AppShell localizeContent={false}>
@@ -124,6 +149,7 @@ export default async function HomePage() {
             language={language}
             data={fixtures}
             liveProviders={liveProviders}
+            aliases={aliases}
           />
           <div className={styles.standingsColumn}>
             <StandingsPreview
@@ -142,11 +168,8 @@ export default async function HomePage() {
           <ThaiFootballPreview
             language={language}
             liveProviders={liveProviders}
-            data={
-              overview.thaiFootball.status === "fulfilled"
-                ? overview.thaiFootball.value
-                : undefined
-            }
+            aliases={aliases}
+            data={thaiFootball}
           />
         </div>
         <NewsPreview
@@ -437,10 +460,12 @@ function FixturesPreview({
   language,
   data,
   liveProviders,
+  aliases,
 }: {
   language: Language;
   data: HomeFixtures | null;
   liveProviders: LiveProvider[];
+  aliases: LiveTeamAliasIndex;
 }) {
   const groups = new Map<string, Fixture[]>();
   for (const fixture of data?.fixtures ?? []) {
@@ -493,6 +518,11 @@ function FixturesPreview({
             awayThai: fixture.away.name.th,
             homeName: fixture.home.name.en,
             awayName: fixture.away.name.en,
+            teamAliases: liveTeamSides(
+              aliases,
+              fixture.home.id,
+              fixture.away.id,
+            ),
             competition: "Thai League 1",
             organizerMatchId: fixture.organizerMatchId,
             organizerTournamentId: data.organizerTournamentId,
@@ -634,9 +664,11 @@ function ThaiFootballPreview({
   language,
   data,
   liveProviders,
+  aliases,
 }: {
   language: Language;
   liveProviders: LiveProvider[];
+  aliases: LiveTeamAliasIndex;
   /** `undefined` when the read failed; `null` when no match day is today or ahead. */
   data: ThaiFootballMatchDay | null | undefined;
 }) {
@@ -688,6 +720,11 @@ function ThaiFootballPreview({
             awayThai: match.away.name,
             homeName: match.home.nameEn || match.home.name || "",
             awayName: match.away.nameEn || match.away.name || "",
+            teamAliases: liveTeamSides(
+              aliases,
+              match.home.liveScoreTeamId,
+              match.away.liveScoreTeamId,
+            ),
             competition: match.competitionEn || match.competition,
             organizerMatchId: match.organizerMatchId,
             organizerTournamentId: match.organizerTournamentId,

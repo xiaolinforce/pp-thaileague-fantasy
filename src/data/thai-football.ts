@@ -16,6 +16,7 @@ import { LIVE_MATCH_WINDOW_MS } from "@/lib/live-scores/model";
 import { getFootballClubIdentities } from "./football-team-identities";
 
 type Team = {
+  liveScoreTeamId: string | null;
   name: string | null;
   nameEn: string | null;
   shortNameTh: string | null;
@@ -249,6 +250,11 @@ async function readThaiFootballMatches(
       const flagCode =
         isClub && (colors || countryCode === "th") ? null : countryCode;
       return {
+        liveScoreTeamId:
+          clubId ??
+          (side === "home"
+            ? match.homeExternalTeamId
+            : match.awayExternalTeamId),
         name: name || (!nameEn ? club?.nameTh : null) || null,
         nameEn: fullNameEn,
         shortNameTh: match[`${side}ExternalTeamId`]

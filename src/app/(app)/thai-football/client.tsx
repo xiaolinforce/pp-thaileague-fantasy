@@ -47,6 +47,10 @@ import {
 import type { ThaiFootballMatch } from "@/data/thai-football";
 import type { LiveScore } from "@/lib/live-scores/model";
 import type { ProviderFixture } from "@/lib/live-scores/providers";
+import {
+  liveTeamSides,
+  type LiveTeamAliasIndex,
+} from "@/lib/live-scores/team-identity";
 import { useLiveScores } from "@/lib/live-scores/use-live-scores";
 import {
   adjacentThaiFootballMonth,
@@ -583,10 +587,12 @@ function MonthMatches({
   matches,
   pending,
   enabled,
+  aliases,
 }: {
   matches: ThaiFootballMatch[];
   pending: boolean;
   enabled: LiveProvider[];
+  aliases: LiveTeamAliasIndex;
 }) {
   const { language } = useLanguage();
   const listId = useId();
@@ -624,8 +630,13 @@ function MonthMatches({
             competition: match.competitionEn || match.competition,
             organizerMatchId: match.organizerMatchId,
             organizerTournamentId: match.organizerTournamentId,
+            teamAliases: liveTeamSides(
+              aliases,
+              match.home.liveScoreTeamId,
+              match.away.liveScoreTeamId,
+            ),
           })),
-    [visibleMatches, pending],
+    [visibleMatches, pending, aliases],
   );
   const scores = useLiveScores(scoreFixtures, "/thai-football", enabled);
   const eventFixtures = new Map(
@@ -733,11 +744,13 @@ export default function ThaiFootballCalendar({
   matches,
   years,
   enabled,
+  aliases,
 }: {
   month: string;
   matches: ThaiFootballMatch[];
   years: number[];
   enabled: LiveProvider[];
+  aliases: LiveTeamAliasIndex;
 }) {
   const { language } = useLanguage();
   const router = useRouter();
@@ -766,6 +779,7 @@ export default function ThaiFootballCalendar({
           matches={matches}
           pending={pending}
           enabled={enabled}
+          aliases={aliases}
         />
       </main>
     </AppShell>

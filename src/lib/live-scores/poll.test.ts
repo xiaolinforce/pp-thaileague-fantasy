@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test, { type TestContext } from "node:test";
 import { fixtureKey, type LiveScore } from "./model.ts";
 import { createScorePoll } from "./poll.ts";
+import { aliasesFor, teamAlias } from "./team-identity.test-support.ts";
 import { withRequestTimeout } from "./request-signal.ts";
 import {
   defaultProviders,
@@ -18,6 +19,7 @@ const fixture = {
   awayName: "Port FC",
   homeThai: "บุรีรัมย์ ยูไนเต็ด",
   awayThai: "การท่าเรือ เอฟซี",
+  teamAliases: { home: [], away: [teamAlias("365scores", "Thai Port FC")] },
 };
 
 test("only requests enabled sources in priority order and stops after a verified score", async (t) => {
@@ -436,6 +438,7 @@ test("advances a verified Cup shootout with Flashscore kicks and preserves the m
     kickoffAt: "2026-12-09T11:00:00.000Z",
     homeName: "Songkhla FC",
     awayName: "Pattani FC",
+    teamAliases: aliasesFor("flashscore", "Songkhla", "Pattani"),
     homeThai: "สงขลา เอฟซี",
     awayThai: "ปัตตานี เอฟซี",
   };

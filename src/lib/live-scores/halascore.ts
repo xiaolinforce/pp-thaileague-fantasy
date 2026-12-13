@@ -8,28 +8,22 @@ import {
   competitionSlug,
   count,
   record,
-  teamSlug,
   type ProviderFixture,
 } from "./providers";
+import { matchPublishedTeams } from "./team-identity";
 
 const origin = "https://halascore.com";
 const maximumPageBytes = 1024 * 1024;
 const boards = new WeakMap<AbortSignal, Map<string, Promise<Page | null>>>();
-const clubAliases = new Map([
-  ["bangkok-fc", "bangkok"],
-  ["mahasarakham-united", "mahasarakham-sbt-fc"],
-  ["songkhla", "songkhla-fc"],
-  ["nakhon-pathom", "nakhon-pathom-fc"],
-  ["ayutthaya-fc", "ayutthaya-united"],
-  ["nong-bua-pitchaya", "nongbua-pitchaya-fc"],
-  ["uthai-thani", "uthai-thani-forest"],
-  ["lamphun-warrior", "lamphun-warriors"],
-]);
 type Page = { html: string; observedAt: number };
 
-function club(name: unknown) {
-  const slug = teamSlug(name);
-  return clubAliases.get(slug) ?? slug;
+function sameTeams(fixture: ProviderFixture, home: unknown, away: unknown) {
+  return matchPublishedTeams(
+    fixture,
+    "halascore",
+    { name: home },
+    { name: away },
+  );
 }
 
 function plainText(html: string) {
@@ -129,12 +123,8 @@ function cupMatchPath(html: string, fixture: ProviderFixture) {
     if (!path) continue;
     const names = [
       ...cells.matchAll(/<span class="team-name\s*">([^<]+)<\/span>/gi),
-    ].map(([, name]) => club(plainText(name)));
-    if (
-      names.length === 2 &&
-      names[0] === club(fixture.homeName) &&
-      names[1] === club(fixture.awayName)
-    )
+    ].map(([, name]) => plainText(name));
+    if (names.length === 2 && sameTeams(fixture, names[0], names[1]))
       paths.add(path);
   }
   return paths.size === 1 ? [...paths][0] : null;
@@ -215,9 +205,7 @@ export async function readHalaScore(
 ): Promise<ScoreObservation | null> {
   if (
     competitionSlug(fixture) !== "thai-league-cup" ||
-    !isLiveCandidate(fixture, Date.now()) ||
-    !club(fixture.homeName) ||
-    !club(fixture.awayName)
+    !isLiveCandidate(fixture, Date.now())
   )
     return null;
   const kickoff = Date.parse(fixture.kickoffAt ?? "");
@@ -236,8 +224,7 @@ export async function readHalaScore(
     entry.organizer.name !== "Thailand League Cup" ||
     !record(entry.homeTeam) ||
     !record(entry.awayTeam) ||
-    club(entry.homeTeam.name) !== club(fixture.homeName) ||
-    club(entry.awayTeam.name) !== club(fixture.awayName) ||
+    !sameTeams(fixture, entry.homeTeam.name, entry.awayTeam.name) ||
     typeof entry.startDate !== "string" ||
     !/(?:Z|[+-]\d{2}:\d{2})$/.test(entry.startDate) ||
     Date.parse(entry.startDate) !== kickoff ||

@@ -7,6 +7,7 @@ import {
   readSoccerVista,
 } from "./extra-pages.ts";
 import type { ProviderFixture } from "./providers.ts";
+import { aliasesFor, teamAlias } from "./team-identity.test-support.ts";
 
 const fixture: ProviderFixture = {
   id: "match-1",
@@ -15,6 +16,13 @@ const fixture: ProviderFixture = {
   awayName: "Ayutthaya United",
   kickoffAt: "2025-02-02T18:00:00+07:00",
   status: "scheduled",
+  teamAliases: {
+    home: [
+      teamAlias("fotmob", "Chiangrai United"),
+      teamAlias("soccervista", "Chiangrai Utd"),
+    ],
+    away: [teamAlias("fotmob", "Ayutthaya United FC")],
+  },
 };
 const utcTime = "2025-02-02T11:00:00.000Z";
 const game = {
@@ -134,6 +142,11 @@ test("FotMob Cup events validate listing and detail identity and exclude shootou
     ...fixture,
     organizerTournamentId: "231",
     homeName: "Mahasarakham CC FC",
+    teamAliases: aliasesFor(
+      "fotmob",
+      "Mahasarakham Sam Bai Tao",
+      "Ayutthaya United FC",
+    ),
   };
   const home = { name: "Mahasarakham Sam Bai Tao" };
   const match = {
@@ -229,6 +242,7 @@ test("FotMob's Cup clock requires the same verified fixture, score and extra-tim
     competition: "League Cup",
     homeName: "Khon Kaen FC",
     awayName: "Sukhothai FC",
+    teamAliases: aliasesFor("fotmob", "Khonkaen FC", "Sukhothai FC"),
     kickoffAt: "2026-12-08T11:00:00Z",
   };
   const score = { home: 2, away: 2 };

@@ -1,5 +1,9 @@
 "use client";
 import type { LiveProvider } from "@/lib/live-scores/sources";
+import {
+  liveTeamSides,
+  type LiveTeamAliasIndex,
+} from "@/lib/live-scores/team-identity";
 
 import { CalendarDays } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -66,9 +70,11 @@ function getFixtureState(
 export function FixturesBrowser({
   data,
   enabled,
+  aliases,
 }: {
   data: FixturesPageData;
   enabled: LiveProvider[];
+  aliases: LiveTeamAliasIndex;
 }) {
   const { language } = useLanguage();
   const [week, setWeek] = useState(() =>
@@ -95,8 +101,9 @@ export function FixturesBrowser({
         competition: "Thai League 1",
         organizerMatchId: fixture.organizerMatchId,
         organizerTournamentId: data.organizerTournamentId,
+        teamAliases: liveTeamSides(aliases, fixture.home.id, fixture.away.id),
       })),
-    [weekFixtures, data.organizerTournamentId],
+    [weekFixtures, data.organizerTournamentId, aliases],
   );
   const scores = useLiveScores(scoreFixtures, "/fixtures", enabled);
   const fixturesByDate = weekFixtures.reduce<Map<string, typeof weekFixtures>>(

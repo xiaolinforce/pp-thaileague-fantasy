@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readHalaScore } from "./halascore.ts";
 import type { ProviderFixture } from "./providers.ts";
+import { aliasesFor } from "./team-identity.test-support.ts";
 
 const observed = "2026-12-09T11:43:36Z";
 const kickoffAt = "2026-12-09T11:00:00Z";
@@ -13,6 +14,11 @@ const fixture: ProviderFixture = {
   status: "scheduled",
   homeName: "Mahasarakham CC FC",
   awayName: "Singha Chiangrai United",
+  teamAliases: aliasesFor(
+    "halascore",
+    "Mahasarakham United",
+    "Chiangrai United",
+  ),
 };
 const origin = "https://halascore.com";
 const boardPath = "/en/matches/Thailand/2026-12-09";

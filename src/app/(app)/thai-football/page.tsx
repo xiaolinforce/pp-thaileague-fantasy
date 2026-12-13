@@ -9,6 +9,10 @@ import {
 } from "@/lib/thai-football-month";
 import ThaiFootballCalendar from "./client";
 import { getLiveScoreSettings } from "@/data/live-score-settings";
+import {
+  getLiveScoreTeamAliases,
+  liveScoreTeamIds,
+} from "@/data/live-score-team-aliases";
 
 export const generateMetadata = () => pageMetadata("/thai-football");
 
@@ -27,6 +31,15 @@ export default async function ThaiFootballPage({
     getThaiFootballYears(),
     getLiveScoreSettings(),
   ]);
+  const aliases = await getLiveScoreTeamAliases(
+    liveScoreTeamIds(
+      matches.filter(
+        ({ status }) => status === "scheduled" || status === "live",
+      ),
+      ({ home, away }) => [home.liveScoreTeamId, away.liveScoreTeamId],
+    ),
+    settings.enabled,
+  );
   const currentYear = Number(currentMonth.slice(0, 4));
   const years = [
     ...new Set([
@@ -43,6 +56,7 @@ export default async function ThaiFootballPage({
       matches={matches}
       years={years}
       enabled={settings.enabled}
+      aliases={aliases}
     />
   );
 }

@@ -7,6 +7,7 @@ import {
   readFlashscoreEvents,
 } from "./extra-scores.ts";
 import type { ProviderFixture } from "./providers.ts";
+import { aliasesFor, teamAlias } from "./team-identity.test-support.ts";
 
 const fixture: ProviderFixture = {
   id: "sample",
@@ -15,6 +16,13 @@ const fixture: ProviderFixture = {
   kickoffAt: "2020-12-05T11:00:00Z",
   competition: "Thai League 1",
   status: "scheduled",
+  teamAliases: {
+    home: [
+      teamAlias("365scores", "Chiangrai United"),
+      teamAlias("flashscore", "Chiangrai Utd"),
+    ],
+    away: [teamAlias("365scores", "Ayutthaya FC")],
+  },
 };
 const game = {
   competitionId: 475,
@@ -47,7 +55,15 @@ test("365Scores shares the T1 request, checks the original kickoff and keeps hom
   );
   assert.equal(
     await read365Scores(
-      { ...fixture, homeName: fixture.awayName, awayName: fixture.homeName },
+      {
+        ...fixture,
+        homeName: fixture.awayName,
+        awayName: fixture.homeName,
+        teamAliases: {
+          home: fixture.teamAliases!.away,
+          away: fixture.teamAliases!.home,
+        },
+      },
       batch,
     ),
     null,
@@ -189,6 +205,7 @@ test("Flashscore matches league club aliases with red-card icons on either side"
       competition: "Thai League " + league,
       homeName,
       awayName,
+      teamAliases: aliasesFor("flashscore", home, away),
     };
     page = detail("2nd Half - 72'")
       .replaceAll("Chiangrai Utd", home)
@@ -243,6 +260,7 @@ test("Flashscore accepts T2 aliases and summer kickoff only in the correct local
     competition: "Thai League 2",
     homeName: "Muangthong United",
     awayName: "Khon Kaen United",
+    teamAliases: aliasesFor("flashscore", "Muang Thong Utd", "Khonkaen Utd."),
     kickoffAt: "2020-07-05T11:00:00Z",
   };
   t.mock.method(globalThis, "fetch", (url: URL) => {
@@ -267,6 +285,7 @@ test("Flashscore events match the League Cup kickoff and parse only reported goa
     ...fixture,
     homeName: "Phichit United 2025",
     awayName: "Chonburi FC",
+    teamAliases: aliasesFor("flashscore", "Phichit United", "Chonburi"),
     competition: "League Cup",
     organizerTournamentId: "231",
     kickoffAt: "2026-12-08T11:30:00Z",
@@ -360,6 +379,7 @@ test("Flashscore League Cup incidents match alternate spellings on both the list
         organizerTournamentId: "231",
         homeName: scheduledName,
         awayName: "Pattani FC",
+        teamAliases: aliasesFor("flashscore", providerName, "Pattani"),
         kickoffAt: "2026-12-09T11:00:00Z",
       },
       signal(),
@@ -375,6 +395,7 @@ test("reads a separate Flashscore Cup shootout only for a matching kickoff and m
     kickoffAt: "2026-12-09T11:00:00.000Z",
     homeName: "Songkhla FC",
     awayName: "Pattani FC",
+    teamAliases: aliasesFor("flashscore", "Songkhla", "Pattani"),
   };
   const listing =
     '<h4>THAILAND: League Cup</h4><span>Penalties</span>Songkhla - Pattani <a href="/match/EoW1onVp/">0-0</a><br />';

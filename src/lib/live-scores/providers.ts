@@ -4,6 +4,11 @@ import type {
   LivePhase,
   ScoreObservation,
 } from "./model";
+import {
+  matchPublishedTeams,
+  sportScoreLookupSlugs,
+  type LiveTeamSides,
+} from "./team-identity";
 
 export type ProviderFixture = LiveFixture & {
   homeName: string;
@@ -13,6 +18,7 @@ export type ProviderFixture = LiveFixture & {
   competition: string;
   organizerMatchId?: string | null;
   organizerTournamentId?: string | null;
+  teamAliases?: LiveTeamSides;
 };
 
 type ProviderFailure = {
@@ -54,35 +60,6 @@ const requests = new WeakMap<AbortSignal, Map<string, Promise<ProviderRead>>>();
 const matchIds = new WeakMap<ProviderFixture, string>();
 const nextDiscovery = new WeakMap<ProviderFixture, number>();
 
-const teamAliases = new Map(
-  Object.entries({
-    "singha-chiangrai-united": "chiangrai-united",
-    "uthai-thani-fc": "uthai-thani-forest",
-    "lamphun-warrior": "lamphun-warriors",
-    prachuap: "pt-prachuap-fc",
-    "prachuap-fc": "pt-prachuap-fc",
-    "sukhothai-fc": "sukhothai",
-    "pattani-fc": "pattani",
-    "nakhonpathom-united": "nakhon-pathom-fc",
-    "nakhon-pathom-united": "nakhon-pathom-fc",
-    "mahasarakham-cc-fc": "mahasarakham-sbt-fc",
-    "bangkok-fc": "bangkok",
-    "police-tero-fc": "bec-tero-sasana",
-    "uttaradit-fc": "tpf-uttaradit",
-    "phrae-united": "phrae-united-fc",
-    "pattaya-united": "pattaya-discovery-united-fc",
-    "khon-kaen-united": "khonkaen-united",
-    "khon-kaen-fc": "khonkaen-fc",
-    "thapluang-united": "thap-luang-united",
-    "nakhonratchasima-mazda-fc": "nakhon-ratchasima-mazda-fc",
-    "chiangmai-united": "chiangmai-united-fc",
-    "chainat-hornbill": "chainat-hornbill-fc",
-    "kyoto-sanga-fc": "kyoto-sanga",
-    "beijing-fc": "beijing-guoan",
-    "adelaide-united-fc": "adelaide-united",
-  }),
-);
-
 const tournamentNames: Record<string, string> = {
   "224": "thai-league-1",
   "208": "thai-league-2",
@@ -106,12 +83,6 @@ function slug(value: unknown) {
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/^-|-$/g, "")
     : "";
-}
-
-export function teamSlug(value: unknown) {
-  if (typeof value !== "string" || /[\u0e00-\u0e7f]/.test(value)) return "";
-  const name = slug(value);
-  return teamAliases.get(name) ?? name;
 }
 
 export function count(value: unknown) {
@@ -285,10 +256,12 @@ function isSportScoreFixture(
     record(row) &&
     !!competition &&
     slug(row.competition) === competition &&
-    !!teamSlug(fixture.homeName) &&
-    teamSlug(fixture.homeName) === teamSlug(row.home) &&
-    !!teamSlug(fixture.awayName) &&
-    teamSlug(fixture.awayName) === teamSlug(row.away) &&
+    matchPublishedTeams(
+      fixture,
+      "sportscore",
+      { name: row.home },
+      { name: row.away },
+    ) &&
     typeof row.time === "string" &&
     Date.parse(row.time) === Date.parse(fixture.kickoffAt ?? "")
   );
@@ -468,8 +441,8 @@ async function discoverMatch(
     diagnostics?.push({ stage: "team-lookup", reason: "discovery-backoff" });
     return null;
   }
-  const teams = [teamSlug(fixture.homeName), teamSlug(fixture.awayName)];
-  if (teams.some((name) => !name)) {
+  const teams = sportScoreLookupSlugs(fixture);
+  if (!teams.length || teams.some((name) => !name)) {
     diagnostics?.push({
       stage: "team-lookup",
       reason: "missing-team-identity",
@@ -574,32 +547,6 @@ const thscoreCupLivePhases = new Map<string, LivePhase>([
   ["5", "penalties"],
 ]);
 
-const thaiAliases = new Map([
-  ["ราชบุรีมิตรผล", "ราชบุรี"],
-  ["อุทัยธานีฟอเรสท์", "อุทัยธานี"],
-  ["พีทีสตูล", "สตูลยูไนเต็ด"],
-  ["ประจวบคีรีขันธ์", "พีทีประจวบ"],
-  ["พัทยาดิสคอฟเวอรี่ยูไนเต็ด", "พัทยายูไนเต็ด"],
-  ["หนองบัวลําภู", "หนองบัวพิชญ"],
-  ["นครราชสีมามาสด้า", "นครราชสีมา"],
-  ["บ้านบึงซิตี้", "บูรพายูไนเต็ด"],
-  ["ทับหลวงยูไนเต็ด", "ทัพหลวงยูไนเต็ด"],
-  ["พิจิตรยูไนเต็ด2021", "พิจิตรยูไนเต็ด2025"],
-  ["มหาสารคามยูไนเต็ด", "มหาสารคามซีซี"],
-  ["นครปฐม", "นครปฐมยูไนเต็ด"],
-  ["ดีพีกาญจนบุรี", "พลังกาญจน์"],
-  ["ลําพูนวอร์ริเออร์", "ลําพูนวอริเออร์"],
-]);
-
-function thaiClub(name: string | null | undefined) {
-  const key =
-    name
-      ?.normalize("NFKD")
-      .replace(/\s+/g, "")
-      .replace(/เอฟซี$/, "") ?? "";
-  return thaiAliases.get(key) ?? key;
-}
-
 function parseThscore(text: string) {
   const created = /^var lastCreateTime_bfIndex="([\d-]+) ([\d:]+)";/m.exec(
     text,
@@ -614,11 +561,13 @@ function parseThscore(text: string) {
   }
   const games = [];
   const pattern =
-    /^A\[\d+\]=\[(\d+),(\d+),\d+,\d+,'([^'\r\n]+)','([^'\r\n]+)','([\d-]+ [\d:]+)','([\d: -]*)',(-?\d+),(\d+),(\d+),([^\r\n]*)/gm;
+    /^A\[\d+\]=\[(\d+),(\d+),(\d+),(\d+),'([^'\r\n]+)','([^'\r\n]+)','([\d-]+ [\d:]+)','([\d: -]*)',(-?\d+),(\d+),(\d+),([^\r\n]*)/gm;
   for (const [
     ,
     matchId,
     index,
+    homeId,
+    awayId,
     home,
     away,
     start,
@@ -633,8 +582,10 @@ function parseThscore(text: string) {
     games.push({
       matchId,
       league,
-      home: thaiClub(home),
-      away: thaiClub(away),
+      home,
+      away,
+      homeId,
+      awayId,
       kickoff: Date.parse(start.replace(" ", "T") + "Z"),
       period: Date.parse(period.replace(" ", "T") + "Z"),
       status,
@@ -733,9 +684,7 @@ async function findThscoreGame(
   diagnostics?: ProviderDiagnostic[],
 ) {
   const league = thscoreLeagues.get(competitionSlug(fixture));
-  const home = thaiClub(fixture.homeThai);
-  const away = thaiClub(fixture.awayThai);
-  if (!league || !home || !away) return null;
+  if (!league) return null;
   const { snapshot, failure } = await readData(
     new URL(thscore),
     signal,
@@ -753,8 +702,12 @@ async function findThscoreGame(
     (game) =>
       game.league === league &&
       game.kickoff === kickoff &&
-      game.home === home &&
-      game.away === away,
+      matchPublishedTeams(
+        fixture,
+        "thscore",
+        { name: game.home, id: game.homeId },
+        { name: game.away, id: game.awayId },
+      ),
   );
   if (matching.length !== 1) {
     diagnostics?.push({

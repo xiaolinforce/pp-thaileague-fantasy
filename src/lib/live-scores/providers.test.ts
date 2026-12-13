@@ -6,6 +6,7 @@ import {
   type ProviderDiagnostic,
   type ProviderFixture,
 } from "./providers.ts";
+import { aliasesFor, teamAlias } from "./team-identity.test-support.ts";
 
 const fixture: ProviderFixture = {
   id: "schedule-123",
@@ -16,6 +17,12 @@ const fixture: ProviderFixture = {
   competition: "Thai League 2",
   organizerMatchId: "37775",
   organizerTournamentId: "226",
+  teamAliases: {
+    home: [
+      teamAlias("sportscore", "Mahasarakham SBT FC", "mahasarakham-sbt-fc"),
+    ],
+    away: [teamAlias("sportscore", "BEC Tero Sasana", "bec-tero-sasana")],
+  },
 };
 const published = "2020-12-05T12:00:00Z";
 const row = {
@@ -214,13 +221,23 @@ test("discovers League Cup fixtures under the home clubs' SportScore slugs", asy
       match: { ...matchRow, id: "123abc" },
     });
   });
-  for (const [homeName, awayName] of [
-    ["Bangkok FC", "Buriram United"],
-    ["Khon Kaen FC", "Sukhothai FC"],
-    ["Thapluang United", "True Bangkok United"],
+  for (const [homeName, awayName, lookupSlug] of [
+    ["Bangkok FC", "Buriram United", "bangkok"],
+    ["Khon Kaen FC", "Sukhothai FC", "khonkaen-fc"],
+    ["Thapluang United", "True Bangkok United", "thap-luang-united"],
   ]) {
+    const providerTeams = clubs.get(lookupSlug)!;
     const score = await readSportScore(
-      { ...fixture, homeName, awayName, organizerTournamentId: "231" },
+      {
+        ...fixture,
+        homeName,
+        awayName,
+        organizerTournamentId: "231",
+        teamAliases: {
+          home: [teamAlias("sportscore", providerTeams.home, lookupSlug)],
+          away: [teamAlias("sportscore", providerTeams.away)],
+        },
+      },
       new AbortController().signal,
     );
     assert.equal(score?.phase, "live");
@@ -375,6 +392,7 @@ test("shares one text snapshot across games and resolves league indices, aliases
         ...thaiFixture,
         homeThai: "หนองบัว พิชญ เอฟซี",
         awayThai: "นครราชสีมา มาสด้า เอฟซี",
+        teamAliases: aliasesFor("thscore", "หนองบัวลำภู", "นครราชสีมา เอฟซี"),
       },
       signal,
     ),
@@ -419,11 +437,23 @@ test("Thscore identifies both alternate Thai club names for Lamphun vs PT Prachu
     organizerTournamentId: "224",
     homeThai: "ลำพูน วอริเออร์",
     awayThai: "พีที ประจวบ เอฟซี",
+    teamAliases: aliasesFor(
+      "thscore",
+      "ลำพูน วอร์ริเออร์",
+      "ประจวบคีรีขันธ์ เอฟซี",
+    ),
   };
   const signal = new AbortController().signal;
   assert.equal((await readThscore(match, signal))?.phase, "second-half");
   assert.equal(
-    await readThscore({ ...match, awayThai: "ประจวบ" }, signal),
+    await readThscore(
+      {
+        ...match,
+        awayThai: "ประจวบ",
+        teamAliases: { ...match.teamAliases, away: [] },
+      },
+      signal,
+    ),
     null,
   );
 });
@@ -451,11 +481,22 @@ test("Thscore matches the former DP Kanchanaburi name in Thai League 2", async (
   t.mock.method(globalThis, "fetch", () =>
     snapshot(game.replace("ขอนแก่น ยูไนเต็ด", "ดีพี กาญจนบุรี")),
   );
-  const fixture = { ...thaiFixture, awayThai: "พลังกาญจน์ เอฟซี" };
+  const fixture = {
+    ...thaiFixture,
+    awayThai: "พลังกาญจน์ เอฟซี",
+    teamAliases: aliasesFor("thscore", "เมืองทอง ยูไนเต็ด", "ดีพี กาญจนบุรี"),
+  };
   const signal = new AbortController().signal;
   assert.equal((await readThscore(fixture, signal))?.phase, "second-half");
   assert.equal(
-    await readThscore({ ...fixture, awayThai: "กาญจนบุรี" }, signal),
+    await readThscore(
+      {
+        ...fixture,
+        awayThai: "กาญจนบุรี",
+        teamAliases: { ...fixture.teamAliases, away: [] },
+      },
+      signal,
+    ),
     null,
   );
 });
@@ -468,6 +509,11 @@ test("reads League Cup live scores with matching club aliases", async (t) => {
     organizerTournamentId: "231",
     homeThai: "ทัพหลวง ยูไนเต็ด",
     awayThai: "ทรู แบงค็อก ยูไนเต็ด",
+    teamAliases: aliasesFor(
+      "thscore",
+      "ทับหลวง ยูไนเต็ด",
+      "ทรู แบงค็อก ยูไนเต็ด",
+    ),
   };
   const cupLeague = "B[50]=[1119,'THA LC','Thailand League Cup'];";
   const cupGame =
@@ -494,7 +540,17 @@ test("reads League Cup live scores with matching club aliases", async (t) => {
   );
   rows = cupGame.replace("ทับหลวง ยูไนเต็ด", "บ้านบึง ซิตี้");
   assert.equal(
-    (await read({ ...cupFixture, homeThai: "บูรพา ยูไนเต็ด" }))?.phase,
+    (
+      await read({
+        ...cupFixture,
+        homeThai: "บูรพา ยูไนเต็ด",
+        teamAliases: aliasesFor(
+          "thscore",
+          "บ้านบึง ซิตี้",
+          "ทรู แบงค็อก ยูไนเต็ด",
+        ),
+      })
+    )?.phase,
     "live",
   );
   for (const [providerName, scheduledName] of [
@@ -504,7 +560,17 @@ test("reads League Cup live scores with matching club aliases", async (t) => {
   ]) {
     rows = cupGame.replace("ทับหลวง ยูไนเต็ด", providerName);
     assert.equal(
-      (await read({ ...cupFixture, homeThai: scheduledName }))?.phase,
+      (
+        await read({
+          ...cupFixture,
+          homeThai: scheduledName,
+          teamAliases: aliasesFor(
+            "thscore",
+            providerName,
+            "ทรู แบงค็อก ยูไนเต็ด",
+          ),
+        })
+      )?.phase,
       "live",
     );
   }

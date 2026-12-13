@@ -2186,10 +2186,7 @@ export const liveScoreTeamAliases = pgTable(
       "live_score_team_aliases_lookup_check",
       sql`${table.lookupSlug} is null or (${table.provider} = 'sportscore' and ${table.lookupSlug} ~ '^[a-z0-9]+(-[a-z0-9]+)*$' and length(${table.lookupSlug}) <= 120)`,
     ),
-    check(
-      "live_score_team_aliases_revision_check",
-      sql`${table.revision} > 0`,
-    ),
+    check("live_score_team_aliases_revision_check", sql`${table.revision} > 0`),
     uniqueIndex("live_score_team_aliases_provider_name_unique").on(
       table.provider,
       table.normalizedName,

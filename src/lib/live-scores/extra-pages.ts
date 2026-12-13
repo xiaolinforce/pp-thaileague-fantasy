@@ -4,10 +4,11 @@ import {
   count,
   readText,
   record,
-  teamSlug,
   type ProviderDiagnostic,
   type ProviderFixture,
 } from "./providers";
+import { matchPublishedTeams } from "./team-identity";
+import type { LiveProvider } from "./sources";
 
 // Full score reading works only for Thai League 1. The caller must
 // obtain permission for automated access before enabling either reader.
@@ -15,61 +16,28 @@ const fotMobLeague = "https://www.fotmob.com/leagues/8984/overview/thai-league";
 const fotMobCup = "https://www.fotmob.com/leagues/11024/overview/league-cup";
 const vistaOrigin = "https://www.soccervista.com";
 const vistaLeague = vistaOrigin + "/thailand/thai-league-1/hOlyBdW0/";
-const pageAliases = new Map([
-  ["chiangrai-utd", "chiangrai-united"],
-  ["ayutthaya-united-fc", "ayutthaya-united"],
-  ["buriram-united-f-c", "buriram-united"],
-  ["ratchaburi", "ratchaburi-fc"],
-  ["uthai-thani", "uthai-thani-forest"],
-  ["bangkok-united", "true-bangkok-united"],
-]);
-const fotMobCupAliases = new Map([
-  ["phichit-united", "phichit-united-2025"],
-  ["mahasarakham-sam-bai-tao", "mahasarakham-sbt-fc"],
-  ["songkhla-united-fc", "songkhla-fc"],
-  ["nakhon-pathom", "nakhon-pathom-fc"],
-  ["khonkaen-united-fc", "khonkaen-united"],
-  ["nong-bua-pitchaya-fc", "nongbua-pitchaya-fc"],
-]);
-const vistaAliases = new Map([
-  ["chonburi", "chonburi-fc"],
-  ["pathum-united", "bg-pathum-united"],
-]);
 
 const fotMobMatchPaths = new WeakMap<
   ProviderFixture,
   { id: string; path: string }
 >();
 
-function club(name: unknown) {
-  const slug = teamSlug(name);
-  return pageAliases.get(slug) ?? slug;
-}
-
-function vistaClub(name: unknown) {
-  const key = club(
-    typeof name === "string" ? name.replace(/\bUtd\b/gi, "United") : name,
-  );
-  return vistaAliases.get(key) ?? key;
-}
-
-function fotMobCupClub(name: unknown) {
-  const key = club(name);
-  return fotMobCupAliases.get(key) ?? key;
-}
-
 function matches(
   fixture: ProviderFixture,
   home: unknown,
   away: unknown,
   kickoff: unknown,
-  normalizeClub = club,
+  provider: LiveProvider = "fotmob",
+  homeId?: unknown,
+  awayId?: unknown,
 ) {
   return (
-    !!normalizeClub(home) &&
-    !!normalizeClub(away) &&
-    normalizeClub(home) === normalizeClub(fixture.homeName) &&
-    normalizeClub(away) === normalizeClub(fixture.awayName) &&
+    matchPublishedTeams(
+      fixture,
+      provider,
+      { name: home, id: homeId },
+      { name: away, id: awayId },
+    ) &&
     typeof kickoff === "string" &&
     /(?:Z|[+-]\d{2}:?\d{2})$/.test(kickoff) &&
     Date.parse(kickoff) === Date.parse(fixture.kickoffAt ?? "")
@@ -119,7 +87,6 @@ export async function readFotMobEvents(
   const cup = competition === "thai-league-cup";
   if (!cup && competition !== "thai-league-1") return null;
   const leagueUrl = new URL(cup ? fotMobCup : fotMobLeague);
-  const normalizeClub = cup ? fotMobCupClub : club;
   let match = fotMobMatchPaths.get(fixture);
   if (!match) {
     const listing = await readText(leagueUrl, signal);
@@ -135,7 +102,9 @@ export async function readFotMobEvents(
           row.home.name,
           row.away.name,
           row.status.utcTime,
-          normalizeClub,
+          "fotmob",
+          row.home.id,
+          row.away.id,
         ),
     );
     const [row] = fixtures;
@@ -168,7 +137,9 @@ export async function readFotMobEvents(
       general.homeTeam.name,
       general.awayTeam.name,
       general.matchTimeUTCDate,
-      normalizeClub,
+      "fotmob",
+      general.homeTeam.id,
+      general.awayTeam.id,
     )
   ) {
     fotMobMatchPaths.delete(fixture);
@@ -281,7 +252,15 @@ export async function readFotMob(
       record(home) &&
       record(away) &&
       record(status) &&
-      matches(fixture, home.name, away.name, status.utcTime)
+      matches(
+        fixture,
+        home.name,
+        away.name,
+        status.utcTime,
+        "fotmob",
+        home.id,
+        away.id,
+      )
     )
       found.push({ home, away, status });
   }
@@ -407,7 +386,9 @@ export async function readFotMobCupClock(
         row.home.name,
         row.away.name,
         row.status.utcTime,
-        fotMobCupClub,
+        "fotmob",
+        row.home.id,
+        row.away.id,
       ),
   );
   if (found.length !== 1 || !record(found[0]) || !record(found[0].status))
@@ -478,7 +459,7 @@ function vistaEvents(html: string, fixture: ProviderFixture) {
       /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?$/.test(row.startDate)
         ? row.startDate + "Z"
         : row.startDate;
-    if (!matches(fixture, home, away, kickoff, vistaClub)) continue;
+    if (!matches(fixture, home, away, kickoff, "soccervista")) continue;
     const path =
       /^https:\/\/www\.soccervista\.com(\/event\/[a-z0-9-]+\/[a-zA-Z0-9]+\/)$/.exec(
         row.url,
@@ -520,8 +501,12 @@ export async function readSoccerVista(
     );
   if (
     !header ||
-    vistaClub(header[1]) !== vistaClub(fixture.homeName) ||
-    vistaClub(header[2]) !== vistaClub(fixture.awayName)
+    !matchPublishedTeams(
+      fixture,
+      "soccervista",
+      { name: header[1] },
+      { name: header[2] },
+    )
   )
     return reject(diagnostics, "match-mismatch");
   return scoreFromClock(
