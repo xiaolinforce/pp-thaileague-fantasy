@@ -488,7 +488,13 @@ const auditFieldAliases: Record<string, string> = {
   away_penalty_score: "awayPenaltyScore",
   full_name_th: "fullNameTh",
   full_name_en: "fullNameEn",
+  name_th: "nameTh",
+  name_en: "nameEn",
   short_name_th: "shortNameTh",
+  short_name_en: "shortNameEn",
+  country_code: "countryCode",
+  home_external_team_id: "homeExternalTeamId",
+  away_external_team_id: "awayExternalTeamId",
   goals_conceded_while_playing: "goalsConcededWhilePlaying",
   source_assists: "sourceAssists",
   fantasy_assists: "fantasyAssists",
@@ -558,16 +564,27 @@ const calendarAuditFields = new Set([
   "homeKind",
   "homeCountryCode",
   "homeClubId",
+  "homeExternalTeamId",
   "awayName",
   "awayNameEn",
   "awayKind",
   "awayCountryCode",
   "awayClubId",
+  "awayExternalTeamId",
   "homePenalties",
   "awayPenalties",
   "sourceUrl",
   "highlightUrl",
   "sourceKey",
+]);
+
+const externalTeamAuditFields = new Set([
+  "nameTh",
+  "nameEn",
+  "shortNameTh",
+  "shortNameEn",
+  "kind",
+  "countryCode",
 ]);
 
 function auditValue(value: unknown) {
@@ -595,6 +612,8 @@ function auditChanges(
         auditAllowedFields.has(name) ||
         (entityType === "thai_football_match" &&
           calendarAuditFields.has(name)) ||
+        (entityType === "thai_football_external_team" &&
+          externalTeamAuditFields.has(name)) ||
         (action === "correct_fixture_schedule" &&
           entityType === "fixture" &&
           name === "sourceUrl")

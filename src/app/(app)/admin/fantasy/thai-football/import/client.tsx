@@ -73,6 +73,11 @@ type Preview = { token: string | null; rows: ImportPreviewRow[] };
 type ImportCounts = { created: number; updated: number; duplicates: number };
 const pageSize = 25;
 const maximumKilobytes = THAI_FOOTBALL_IMPORT_MAX_BYTES / 1024;
+const matchFieldLabels: Record<string, string> = {
+  ...adminFieldLabels,
+  homeExternalTeamId: "ทีมเหย้าจากรายชื่อทีม",
+  awayExternalTeamId: "ทีมเยือนจากรายชื่อทีม",
+};
 
 function JsonExample() {
   const { translate: t } = useLanguage();
@@ -102,6 +107,11 @@ function JsonExample() {
             <p className={admin.hint}>
               {t(
                 "ใช้ sourceKey จากแหล่งข้อมูลเดิมเพื่ออัปเดตแมตช์ หรือใช้ matchId เพื่อระบุแมตช์ที่มีอยู่",
+              )}
+            </p>
+            <p className={admin.hint}>
+              {t(
+                "ใช้ externalTeamId ใน home หรือ away เพื่อเลือกทีมที่บันทึกไว้จากหน้าแก้ไขแมตช์",
               )}
             </p>
             <p className={admin.hint}>
@@ -212,7 +222,7 @@ function PreviewRow({ row }: { row: ImportPreviewRow }) {
             <tbody>
               {row.changes.map(({ field, before, after }) => (
                 <tr key={field}>
-                  <th scope="row">{t(adminFieldLabels[field] ?? field)}</th>
+                  <th scope="row">{t(matchFieldLabels[field] ?? field)}</th>
                   <td data-localize="off">{changeValue(field, before)}</td>
                   <td data-localize="off">{changeValue(field, after)}</td>
                 </tr>

@@ -23,6 +23,10 @@ export const thaiFootballImportMessages = {
   mismatchedId: "sourceKey และ matchId อ้างถึงคนละแมตช์",
   existingKey: "แมตช์นี้ใช้ sourceKey อื่นอยู่แล้ว",
   missingClub: "ไม่พบรหัสสโมสรไทยลีกที่ระบุ",
+  invalidExternalTeam: "externalTeamId ต้องเป็นรหัสทีมที่ถูกต้อง",
+  missingExternalTeam: "ไม่พบทีมที่ระบุด้วย externalTeamId",
+  externalTeamConflict:
+    "ประเภททีม ประเทศ หรือลิงก์สโมสรไทยลีกขัดกับทีมที่เลือก",
   ambiguous: "พบแมตช์ที่อาจซ้ำ กรุณาระบุ matchId",
   conflicting: "รายการใน JSON อ้างถึงแมตช์เดียวกันแต่ข้อมูลต่างกัน",
   stale: "ข้อมูลเปลี่ยนหลังตรวจรายการ กรุณาตรวจอีกครั้ง",
@@ -62,6 +66,7 @@ const teamFields = [
   "kind",
   "countryCode",
   "clubSlug",
+  "externalTeamId",
 ] as const;
 const teamFieldNames = {
   name: "Name",
@@ -69,6 +74,7 @@ const teamFieldNames = {
   kind: "Kind",
   countryCode: "CountryCode",
   clubSlug: "ClubId",
+  externalTeamId: "ExternalTeamId",
 } as const;
 
 const sides = ["home", "away"] as const;
@@ -81,11 +87,13 @@ export const thaiFootballImportFields = [
   "homeKind",
   "homeCountryCode",
   "homeClubId",
+  "homeExternalTeamId",
   "awayName",
   "awayNameEn",
   "awayKind",
   "awayCountryCode",
   "awayClubId",
+  "awayExternalTeamId",
   "sourceKey",
 ] as const satisfies readonly (keyof ImportMatchValues)[];
 
@@ -140,6 +148,20 @@ type ImportClub = {
   nameEn: string;
 };
 
+type ImportExternalTeam = {
+  id: string;
+  nameTh: string | null;
+  nameEn: string | null;
+  kind: Match["homeKind"];
+  countryCode: string;
+  revision: number;
+};
+
+type TeamIdentities = {
+  clubs: Map<string, ImportClub>;
+  external: Map<string, ImportExternalTeam>;
+};
+
 type PlannedRow = {
   preview: ImportPreviewRow;
   before: Match | null;
@@ -149,6 +171,7 @@ type PlannedRow = {
 export type ThaiFootballImportPlan = {
   rows: ImportPreviewRow[];
   writes: PlannedRow[];
+  externalTeamRevisions: [string, number][];
 };
 
 class ImportFieldError extends Error {
@@ -239,6 +262,15 @@ function parseRow(row: unknown, line: number): ParsedImportRow {
       const value = readField(team[key], "string", `${side}.${key}`);
       if (key === "clubSlug") {
         clubSlugs[side] = typeof value === "string" ? value.trim() : null;
+      } else if (key === "externalTeamId" && typeof value === "string") {
+        const id = value.trim().toLowerCase();
+        if (!validMatchUuid(id)) {
+          throw new ImportFieldError(
+            thaiFootballImportMessages.invalidExternalTeam,
+            `${side}.externalTeamId`,
+          );
+        }
+        fields[`${side}ExternalTeamId`] = id;
       } else {
         fields[`${side}${teamFieldNames[key]}`] = value;
       }
@@ -334,7 +366,7 @@ function hasCommonText(
 function sameFixture(
   left: ImportMatchValues,
   right: ImportMatchValues,
-  clubs: Map<string, ImportClub>,
+  identities: TeamIdentities,
 ) {
   if (
     left.matchDate !== right.matchDate ||
@@ -351,12 +383,16 @@ function sameFixture(
       left[`${side}CountryCode`] !== right[`${side}CountryCode`]
     )
       return false;
-    const leftId = left[`${side}ClubId`];
-    const rightId = right[`${side}ClubId`];
-    if (leftId && rightId) return leftId === rightId;
+    const leftClub = left[`${side}ClubId`];
+    const rightClub = right[`${side}ClubId`];
+    const leftExternal = left[`${side}ExternalTeamId`];
+    const rightExternal = right[`${side}ExternalTeamId`];
+    if ((leftClub || leftExternal) && (rightClub || rightExternal)) {
+      return leftClub === rightClub && leftExternal === rightExternal;
+    }
     return hasCommonText(
-      teamAliases(left, side, clubs),
-      teamAliases(right, side, clubs),
+      teamAliases(left, side, identities),
+      teamAliases(right, side, identities),
     );
   });
 }
@@ -364,20 +400,22 @@ function sameFixture(
 function teamAliases(
   match: ImportMatchValues,
   side: Side,
-  clubs: Map<string, ImportClub>,
+  identities: TeamIdentities,
 ) {
-  const club = clubs.get(match[`${side}ClubId`] ?? "");
+  const team =
+    identities.clubs.get(match[`${side}ClubId`] ?? "") ??
+    identities.external.get(match[`${side}ExternalTeamId`] ?? "");
   return [
     match[`${side}Name`],
     match[`${side}NameEn`],
-    club?.nameTh,
-    club?.nameEn,
+    team?.nameTh,
+    team?.nameEn,
   ];
 }
 
-function describe(match: ImportMatchValues, clubs: Map<string, ImportClub>) {
-  const home = teamAliases(match, "home", clubs).find(Boolean);
-  const away = teamAliases(match, "away", clubs).find(Boolean);
+function describe(match: ImportMatchValues, identities: TeamIdentities) {
+  const home = teamAliases(match, "home", identities).find(Boolean);
+  const away = teamAliases(match, "away", identities).find(Boolean);
   return `${home ?? "—"} · ${away ?? "—"} · ${match.competition}`;
 }
 
@@ -385,18 +423,68 @@ function fullValues(
   row: ParsedImportRow,
   before: Match | null,
   clubs: Map<string, ImportClub>,
+  externalTeams: Map<string, ImportExternalTeam>,
 ): ImportMatchValues {
   const fields = { ...row.fields };
+  function value(key: keyof ImportMatchValues) {
+    return Object.hasOwn(fields, key) ? fields[key] : before?.[key];
+  }
   for (const side of sides) {
     const slug = row.clubSlugs[side];
-    if (slug === undefined) continue;
-    const club = slug === null ? null : clubs.get(slug);
-    if (club === undefined)
+    const clubIdKey = `${side}ClubId` as const;
+    if (slug !== undefined) {
+      const club = slug === null ? null : clubs.get(slug);
+      if (club === undefined)
+        throw new ImportFieldError(
+          thaiFootballImportMessages.missingClub,
+          `${side}.clubSlug`,
+        );
+      fields[clubIdKey] = club?.id ?? null;
+    }
+
+    const idKey = `${side}ExternalTeamId` as const;
+    const id = value(idKey);
+    if (typeof id !== "string") continue;
+    const external = externalTeams.get(id);
+    if (!external)
       throw new ImportFieldError(
-        thaiFootballImportMessages.missingClub,
+        thaiFootballImportMessages.missingExternalTeam,
+        `${side}.externalTeamId`,
+      );
+    if (value(clubIdKey))
+      throw new ImportFieldError(
+        thaiFootballImportMessages.externalTeamConflict,
         `${side}.clubSlug`,
       );
-    fields[`${side}ClubId`] = club?.id ?? null;
+
+    for (const [key, suffix] of [
+      ["kind", "Kind"],
+      ["countryCode", "CountryCode"],
+    ] as const) {
+      const matchField = `${side}${suffix}` as const;
+      const supplied = fields[matchField];
+      if (
+        Object.hasOwn(row.fields, matchField) &&
+        (typeof supplied !== "string" || supplied.trim() !== external[key])
+      ) {
+        throw new ImportFieldError(
+          thaiFootballImportMessages.externalTeamConflict,
+          `${side}.${key}`,
+        );
+      }
+      if (
+        Object.hasOwn(row.fields, idKey) &&
+        value(matchField) !== external[key]
+      )
+        fields[matchField] = external[key];
+    }
+
+    const name = value(`${side}Name`);
+    const nameEn = value(`${side}NameEn`);
+    if (!(String(name ?? "").trim() || String(nameEn ?? "").trim())) {
+      fields[`${side}Name`] = external.nameTh;
+      fields[`${side}NameEn`] = external.nameEn;
+    }
   }
   const form = new FormData();
   for (const key of thaiFootballImportFields) {
@@ -425,7 +513,7 @@ function fullValues(
 function matchChanges(
   before: ImportMatchValues,
   after: ImportMatchValues,
-  clubs: Map<string, ImportClub>,
+  identities: TeamIdentities,
 ) {
   return thaiFootballImportFields
     .filter((field) => before[field] !== after[field])
@@ -433,9 +521,13 @@ function matchChanges(
       function display(value: FieldValue) {
         if (value === null) return null;
         const text = String(value);
-        return field === "homeClubId" || field === "awayClubId"
-          ? (clubs.get(text)?.nameTh ?? text)
-          : text;
+        if (field === "homeClubId" || field === "awayClubId")
+          return identities.clubs.get(text)?.nameTh ?? text;
+        if (field === "homeExternalTeamId" || field === "awayExternalTeamId") {
+          const team = identities.external.get(text);
+          return team?.nameTh ?? team?.nameEn ?? text;
+        }
+        return text;
       }
       return {
         field,
@@ -445,10 +537,7 @@ function matchChanges(
     });
 }
 
-function addDuplicateChecks(
-  planned: PlannedRow[],
-  clubs: Map<string, ImportClub>,
-) {
+function addDuplicateChecks(planned: PlannedRow[], identities: TeamIdentities) {
   const repeated = new Set<number>();
   const conflicting = new Set<number>();
   for (const [index, entry] of planned.entries()) {
@@ -459,7 +548,7 @@ function addDuplicateChecks(
           entry.values.sourceKey &&
           entry.values.sourceKey === previous.values.sourceKey
         ) &&
-        !sameFixture(entry.values, previous.values, clubs)
+        !sameFixture(entry.values, previous.values, identities)
       )
         continue;
 
@@ -492,8 +581,12 @@ export function planThaiFootballImport(
   input: ImportInput,
   existing: Match[],
   clubOptions: ImportClub[],
+  externalTeamOptions: ImportExternalTeam[],
 ): ThaiFootballImportPlan {
-  const clubsById = new Map(clubOptions.map((club) => [club.id, club]));
+  const identities = {
+    clubs: new Map(clubOptions.map((club) => [club.id, club])),
+    external: new Map(externalTeamOptions.map((team) => [team.id, team])),
+  };
   const clubsBySlug = new Map(clubOptions.map((club) => [club.slug, club]));
   const byId = new Map(existing.map((match) => [match.id, match]));
   const byKey = new Map(
@@ -539,12 +632,12 @@ export function planThaiFootballImport(
         );
       }
       const before = idMatch ?? sourceMatch ?? null;
-      const values = fullValues(row, before, clubsBySlug);
-      details.description = describe(values, clubsById);
+      const values = fullValues(row, before, clubsBySlug, identities.external);
+      details.description = describe(values, identities);
       details.matchDate = values.matchDate;
       const candidates = (byDate.get(values.matchDate) ?? []).filter(
         (match) =>
-          match.id !== before?.id && sameFixture(match, values, clubsById),
+          match.id !== before?.id && sameFixture(match, values, identities),
       );
       const duplicate =
         candidates.length === 1 &&
@@ -555,7 +648,7 @@ export function planThaiFootballImport(
             field === "sourceKey" || candidates[0][field] === values[field],
         );
       // A stored identity resolves existing ambiguity when the fixture itself is kept.
-      const knownIdentity = before && sameFixture(before, values, clubsById);
+      const knownIdentity = before && sameFixture(before, values, identities);
       if (candidates.length && !duplicate && !knownIdentity)
         throw new ImportFieldError(
           thaiFootballImportMessages.ambiguous,
@@ -563,7 +656,7 @@ export function planThaiFootballImport(
           candidates.map((match) => ({
             id: match.id,
             description: [
-              describe(match, clubsById),
+              describe(match, identities),
               match.matchDate,
               match.kickoffTime,
             ]
@@ -571,7 +664,7 @@ export function planThaiFootballImport(
               .join(" · "),
           })),
         );
-      const changes = before ? matchChanges(before, values, clubsById) : [];
+      const changes = before ? matchChanges(before, values, identities) : [];
       const kind =
         duplicate || (before && !changes.length)
           ? "duplicate"
@@ -611,12 +704,25 @@ export function planThaiFootballImport(
     }
   }
 
-  addDuplicateChecks(planned, clubsById);
+  addDuplicateChecks(planned, identities);
   const rows = [...planned.map((entry) => entry.preview), ...issues].sort(
     (a, b) => a.line - b.line,
   );
   const writes = planned.filter(
     ({ preview }) => preview.kind === "new" || preview.kind === "update",
   );
-  return { rows, writes };
+  const teamIds = new Set<string>();
+  for (const { before, values } of writes) {
+    for (const side of sides) {
+      const beforeId = before?.[`${side}ExternalTeamId`];
+      const afterId = values[`${side}ExternalTeamId`];
+      if (beforeId) teamIds.add(beforeId);
+      if (afterId) teamIds.add(afterId);
+    }
+  }
+  const externalTeamRevisions = [...teamIds].sort().flatMap((id) => {
+    const team = identities.external.get(id);
+    return team ? ([[id, team.revision]] satisfies [string, number][]) : [];
+  });
+  return { rows, writes, externalTeamRevisions };
 }

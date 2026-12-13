@@ -531,6 +531,37 @@ export const thaiFootballTeamKindEnum = pgEnum("thai_football_team_kind", [
   "national",
 ]);
 
+export const thaiFootballExternalTeams = pgTable(
+  "thai_football_external_teams",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    kind: thaiFootballTeamKindEnum("kind").notNull(),
+    countryCode: varchar("country_code", { length: 6 }).notNull(),
+    nameTh: text("name_th"),
+    nameEn: text("name_en"),
+    shortNameTh: text("short_name_th"),
+    shortNameEn: text("short_name_en"),
+    revision: integer("revision").notNull().default(1),
+    ...timestamps,
+  },
+  (table) => [
+    check(
+      "thai_football_external_teams_name_check",
+      sql`num_nonnulls(nullif(btrim(${table.nameTh}), ''), nullif(btrim(${table.nameEn}), '')) > 0`,
+    ),
+    uniqueIndex("thai_football_external_teams_name_th_unique").on(
+      table.kind,
+      table.countryCode,
+      sql`lower(btrim(${table.nameTh}))`,
+    ),
+    uniqueIndex("thai_football_external_teams_name_en_unique").on(
+      table.kind,
+      table.countryCode,
+      sql`lower(btrim(${table.nameEn}))`,
+    ),
+  ],
+);
+
 export const thaiFootballMatches = pgTable(
   "thai_football_matches",
   {
@@ -549,11 +580,17 @@ export const thaiFootballMatches = pgTable(
     homeKind: thaiFootballTeamKindEnum("home_kind").notNull(),
     homeCountryCode: varchar("home_country_code", { length: 6 }).notNull(),
     homeClubId: uuid("home_club_id").references(() => clubs.id),
+    homeExternalTeamId: uuid("home_external_team_id").references(
+      () => thaiFootballExternalTeams.id,
+    ),
     awayName: text("away_name"),
     awayNameEn: text("away_name_en"),
     awayKind: thaiFootballTeamKindEnum("away_kind").notNull(),
     awayCountryCode: varchar("away_country_code", { length: 6 }).notNull(),
     awayClubId: uuid("away_club_id").references(() => clubs.id),
+    awayExternalTeamId: uuid("away_external_team_id").references(
+      () => thaiFootballExternalTeams.id,
+    ),
     homeScore: smallint("home_score"),
     awayScore: smallint("away_score"),
     homePenalties: smallint("home_penalties"),
@@ -570,6 +607,13 @@ export const thaiFootballMatches = pgTable(
       table.kickoffTime,
     ),
     uniqueIndex("thai_football_matches_source_key_unique").on(table.sourceKey),
+    check(
+      "thai_football_matches_external_teams_check",
+      sql`num_nonnulls(${table.homeClubId}, ${table.homeExternalTeamId}) <= 1
+          and num_nonnulls(${table.awayClubId}, ${table.awayExternalTeamId}) <= 1
+          and (${table.homeExternalTeamId} is null or ${table.awayExternalTeamId} is null
+            or ${table.homeExternalTeamId} <> ${table.awayExternalTeamId})`,
+    ),
     check(
       "thai_football_matches_home_team_check",
       sql`num_nonnulls(${table.homeName}, ${table.homeNameEn}, ${table.homeClubId}) > 0

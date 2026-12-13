@@ -17,6 +17,8 @@ export const importTranslations: Record<string, string> = {
     "For results, use status: finished and provide both scores.",
   "ใช้ sourceKey จากแหล่งข้อมูลเดิมเพื่ออัปเดตแมตช์ หรือใช้ matchId เพื่อระบุแมตช์ที่มีอยู่":
     "Use the original sourceKey or the existing matchId to update a match.",
+  "ใช้ externalTeamId ใน home หรือ away เพื่อเลือกทีมที่บันทึกไว้จากหน้าแก้ไขแมตช์":
+    "Use externalTeamId in home or away to select an existing team from the match editor.",
   "การแก้ไขจะคงค่าในช่องที่ไม่ส่งมา ใช้ null เพื่อล้างช่องที่เป็นตัวเลือก":
     "For updates, omitted fields keep their values. Use null to clear optional fields.",
   "ดู JSON ตัวอย่าง": "View JSON example",
@@ -79,6 +81,14 @@ export const importTranslations: Record<string, string> = {
   "แมตช์นี้ใช้ sourceKey อื่นอยู่แล้ว":
     "This match already has a different sourceKey.",
   ไม่พบรหัสสโมสรไทยลีกที่ระบุ: "The Thai League club slug was not found.",
+  "externalTeamId ต้องเป็นรหัสทีมที่ถูกต้อง":
+    "externalTeamId must be a valid team ID.",
+  "ไม่พบทีมที่ระบุด้วย externalTeamId":
+    "No team was found for this externalTeamId.",
+  "ประเภททีม ประเทศ หรือลิงก์สโมสรไทยลีกขัดกับทีมที่เลือก":
+    "The team type, country, or Thai League club conflicts with the selected team.",
+  ทีมเหย้าจากรายชื่อทีม: "Home team from catalog",
+  ทีมเยือนจากรายชื่อทีม: "Away team from catalog",
   "พบแมตช์ที่อาจซ้ำ กรุณาระบุ matchId":
     "A possible duplicate was found. Provide the matchId.",
   "รายการใน JSON อ้างถึงแมตช์เดียวกันแต่ข้อมูลต่างกัน":

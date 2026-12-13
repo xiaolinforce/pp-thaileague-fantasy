@@ -106,5 +106,9 @@
   "0043_ranking_publication_and_private_invites": {
     "sha256": "ae805f3818165dfd18f8618d7e3af385f812effb457c1d917f48dc988cb542ba",
     "compatibility": "compatible"
+  },
+  "0044_thai_football_external_teams": {
+    "sha256": "1ba473bca4b58a2e597294c2cd1e35dd8a4491169b40f29a60815638ff88381e",
+    "compatibility": "compatible"
   }
 }

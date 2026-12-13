@@ -2,11 +2,13 @@ import "server-only";
 import { COMPETITION_SEASON_EXTERNAL_ID } from "@/lib/fantasy/season";
 
 import { and, asc, eq, gte, inArray, lt, or, sql, type SQL } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/db";
 import {
   clubs,
   competitionEntries,
   competitionSeasons,
+  thaiFootballExternalTeams,
   thaiFootballMatches,
 } from "@/db/schema";
 import { BANGKOK_TIME_ZONE } from "@/lib/thai-football-month";
@@ -70,6 +72,28 @@ export async function getThaiLeagueClubOptions(
       ),
     )
     .orderBy(asc(clubs.nameTh));
+}
+
+export async function getThaiFootballExternalTeamOptions(
+  database: Pick<typeof db, "select"> = db,
+) {
+  const teams = thaiFootballExternalTeams;
+  return database
+    .select({
+      id: teams.id,
+      nameTh: teams.nameTh,
+      nameEn: teams.nameEn,
+      shortNameTh: teams.shortNameTh,
+      shortNameEn: teams.shortNameEn,
+      kind: teams.kind,
+      countryCode: teams.countryCode,
+      revision: teams.revision,
+    })
+    .from(teams)
+    .orderBy(
+      asc(sql`coalesce(${teams.nameTh}, ${teams.nameEn})`),
+      asc(teams.id),
+    );
 }
 
 export async function getThaiFootballYears(): Promise<number[]> {
@@ -171,10 +195,30 @@ export async function getNextThaiFootballMatchDay(
 async function readThaiFootballMatches(
   where: SQL,
 ): Promise<ThaiFootballMatch[]> {
+  const homeTeam = alias(thaiFootballExternalTeams, "home_external_team");
+  const awayTeam = alias(thaiFootballExternalTeams, "away_external_team");
   const [matches, identities] = await Promise.all([
     db
-      .select()
+      .select({
+        match: thaiFootballMatches,
+        home: {
+          shortNameTh: homeTeam.shortNameTh,
+          shortNameEn: homeTeam.shortNameEn,
+        },
+        away: {
+          shortNameTh: awayTeam.shortNameTh,
+          shortNameEn: awayTeam.shortNameEn,
+        },
+      })
       .from(thaiFootballMatches)
+      .leftJoin(
+        homeTeam,
+        eq(thaiFootballMatches.homeExternalTeamId, homeTeam.id),
+      )
+      .leftJoin(
+        awayTeam,
+        eq(thaiFootballMatches.awayExternalTeamId, awayTeam.id),
+      )
       .where(where)
       .orderBy(
         asc(thaiFootballMatches.matchDate),
@@ -184,7 +228,7 @@ async function readThaiFootballMatches(
     getFootballClubIdentities(),
   ]);
 
-  return matches.map((match) => {
+  return matches.map(({ match, home, away }) => {
     const organizerLink = match.sourceUrl?.match(
       /^https:\/\/(?:www\.)?thaileague\.co\.th\/(?:fixtures|results)\/(\d+)\/match\/(\d+)\/?(?:[?#]|$)/i,
     );
@@ -200,16 +244,20 @@ async function readThaiFootballMatches(
       const identity = isClub
         ? (club ?? identities.find(name, nameEn))
         : undefined;
+      const external = side === "home" ? home : away;
       const colors = identity?.colors;
       const flagCode =
         isClub && (colors || countryCode === "th") ? null : countryCode;
       return {
         name: name || (!nameEn ? club?.nameTh : null) || null,
         nameEn: fullNameEn,
-        shortNameTh: club?.shortNameTh || null,
-        shortNameEn:
-          club?.shortNameEn ||
-          (isClub ? (fullNameEn?.replace(/\s+FC$/i, "") ?? null) : null),
+        shortNameTh: match[`${side}ExternalTeamId`]
+          ? external?.shortNameTh || null
+          : identity?.shortNameTh || null,
+        shortNameEn: match[`${side}ExternalTeamId`]
+          ? external?.shortNameEn || null
+          : identity?.shortNameEn ||
+            (isClub ? (fullNameEn?.replace(/\s+FC$/i, "") ?? null) : null),
         color: colors?.[0] ?? null,
         secondaryColor: colors?.[1] ?? null,
         flagCode,
