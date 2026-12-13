@@ -513,10 +513,10 @@ stays pinned while the panel scrolls. Its row and month links respect the
 unsaved-changes guard.
 
 For a team without a Thai League club link, choose a saved team in the
-selected country and team type or enter a new team's name. Optional Thai and
-English short names belong to the saved team. Editing a saved team's short
-names requires choosing **Edit team short names** and affects every linked
-match. The editor shows the selected team's ID for JSON imports.
+selected country and team type or enter a new team's name. New teams require
+Thai and English short names. Both names are also required when editing a
+saved team through **Edit team short names**. Those changes apply to every
+linked match. The editor shows the selected team's ID for JSON imports.
 
 The Thai football bulk import uses a separate workspace with one JSON input
 for pasted text and uploaded files. The preview shows new matches, updates

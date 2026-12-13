@@ -6,7 +6,12 @@ import {
   indexFootballClubs,
   nationalTeamFlagCode,
 } from "../../src/lib/football-team-identity";
-import { parseThaiFootballForm } from "../../src/lib/thai-football-form";
+import {
+  externalTeamShortNamesRequired,
+  parseExternalTeamShortNames,
+  parseThaiFootballForm,
+  requireExternalTeamShortNames,
+} from "../../src/lib/thai-football-form";
 import {
   adjacentThaiFootballMonth,
   isThaiFootballMonth,
@@ -51,6 +56,32 @@ test("keeps an optional highlights link alongside the source link", () => {
     matchForm({ highlightUrl: " https://www.youtube.com/watch?v=abc " }),
   );
   assert.equal(match.highlightUrl, "https://www.youtube.com/watch?v=abc");
+});
+
+test("requires both external team short names and rejects whitespace", () => {
+  const valid = matchForm({
+    homeShortNameTh: " สงขลา ",
+    homeShortNameEn: " Songkhla ",
+  });
+  assert.deepEqual(
+    requireExternalTeamShortNames(parseExternalTeamShortNames(valid, "home")),
+    { shortNameTh: "สงขลา", shortNameEn: "Songkhla" },
+  );
+  const incompleteNames: Record<string, string>[] = [
+    {},
+    { homeShortNameTh: "สงขลา", homeShortNameEn: " \t " },
+    { homeShortNameTh: "\u00a0", homeShortNameEn: "Songkhla" },
+  ];
+  for (const values of incompleteNames) {
+    const form = matchForm(values);
+    assert.throws(
+      () =>
+        requireExternalTeamShortNames(
+          parseExternalTeamShortNames(form, "home"),
+        ),
+      { message: externalTeamShortNamesRequired },
+    );
+  }
 });
 
 test("rejects incomplete results, invalid dates, and mismatched club links", () => {

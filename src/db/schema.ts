@@ -539,8 +539,8 @@ export const thaiFootballExternalTeams = pgTable(
     countryCode: varchar("country_code", { length: 6 }).notNull(),
     nameTh: text("name_th"),
     nameEn: text("name_en"),
-    shortNameTh: text("short_name_th"),
-    shortNameEn: text("short_name_en"),
+    shortNameTh: text("short_name_th").notNull(),
+    shortNameEn: text("short_name_en").notNull(),
     revision: integer("revision").notNull().default(1),
     ...timestamps,
   },
@@ -548,6 +548,10 @@ export const thaiFootballExternalTeams = pgTable(
     check(
       "thai_football_external_teams_name_check",
       sql`num_nonnulls(nullif(btrim(${table.nameTh}), ''), nullif(btrim(${table.nameEn}), '')) > 0`,
+    ),
+    check(
+      "thai_football_external_teams_short_names_check",
+      sql`${table.shortNameTh} ~ '[^[:space:]]' and ${table.shortNameEn} ~ '[^[:space:]]'`,
     ),
     uniqueIndex("thai_football_external_teams_name_th_unique").on(
       table.kind,

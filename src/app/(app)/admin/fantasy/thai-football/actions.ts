@@ -17,6 +17,7 @@ import {
   externalTeamConflict,
   parseExternalTeamShortNames,
   parseThaiFootballForm,
+  requireExternalTeamShortNames,
   thaiFootballTeamSides,
   validMatchUuid,
 } from "@/lib/thai-football-form";
@@ -70,8 +71,7 @@ async function saveExternalTeamLinks(
     const id = values[`${side}ExternalTeamId`];
     const kind = values[`${side}Kind`];
     const countryCode = values[`${side}CountryCode`];
-    const { submitted, revision, shortNameTh, shortNameEn } =
-      parseExternalTeamShortNames(form, side);
+    const shortNames = parseExternalTeamShortNames(form, side);
     const nameTh = values[`${side}Name`];
     const nameEn = values[`${side}NameEn`];
     if (id) {
@@ -83,9 +83,11 @@ async function saveExternalTeamLinks(
         values[`${side}Name`] = team.nameTh;
         values[`${side}NameEn`] = team.nameEn;
       }
-      if (submitted) {
-        if (team.revision !== revision)
+      if (shortNames.submitted) {
+        if (team.revision !== shortNames.revision)
           throw new MatchInputError(externalTeamChanged);
+        const { shortNameTh, shortNameEn } =
+          requireExternalTeamShortNames(shortNames);
         if (
           team.shortNameTh === shortNameTh &&
           team.shortNameEn === shortNameEn
@@ -102,17 +104,24 @@ async function saveExternalTeamLinks(
           .where(eq(table.id, team.id))
           .returning();
         await recordTeamChange(tx, team, after, auditActor);
+      } else {
+        requireExternalTeamShortNames(team);
       }
-    } else if (submitted) {
+    } else {
       const unchangedLegacySide =
         before &&
         !before[`${side}ExternalTeamId`] &&
         !before[`${side}ClubId`] &&
-        nameTh === before[`${side}Name`] &&
-        nameEn === before[`${side}NameEn`] &&
+        nameTh === (before[`${side}Name`]?.trim() || null) &&
+        nameEn === (before[`${side}NameEn`]?.trim() || null) &&
         kind === before[`${side}Kind`] &&
         countryCode === before[`${side}CountryCode`];
-      if (unchangedLegacySide && !shortNameTh && !shortNameEn) continue;
+      if (
+        unchangedLegacySide &&
+        !shortNames.shortNameTh &&
+        !shortNames.shortNameEn
+      )
+        continue;
       const [team] = await tx
         .insert(table)
         .values({
@@ -120,8 +129,7 @@ async function saveExternalTeamLinks(
           countryCode,
           nameTh,
           nameEn,
-          shortNameTh,
-          shortNameEn,
+          ...requireExternalTeamShortNames(shortNames),
         })
         .onConflictDoNothing()
         .returning();

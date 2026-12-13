@@ -1,0 +1,3 @@
+ALTER TABLE "thai_football_external_teams" ALTER COLUMN "short_name_th" SET NOT NULL;--> statement-breakpoint
+ALTER TABLE "thai_football_external_teams" ALTER COLUMN "short_name_en" SET NOT NULL;--> statement-breakpoint
+ALTER TABLE "thai_football_external_teams" ADD CONSTRAINT "thai_football_external_teams_short_names_check" CHECK ("thai_football_external_teams"."short_name_th" ~ '[^[:space:]]' and "thai_football_external_teams"."short_name_en" ~ '[^[:space:]]');

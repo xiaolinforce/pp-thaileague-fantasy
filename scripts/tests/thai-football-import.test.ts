@@ -11,7 +11,25 @@ import {
 
 type Match = typeof thaiFootballMatches.$inferSelect;
 
-const calendarMatch = {
+const homeClub = {
+  id: "18af0b43-a90a-4969-aecf-735ad5002e80",
+  slug: "club-one",
+  nameTh: "สโมสรหนึ่ง",
+  nameEn: "Club One",
+};
+
+const externalTeam = {
+  id: "9ba7cdc2-0206-4af8-a8f7-631e571417b7",
+  nameTh: "สโมสรสอง",
+  nameEn: "Club Two",
+  shortNameTh: "ทีมสอง",
+  shortNameEn: "Two",
+  kind: "club" as const,
+  countryCode: "sg",
+  revision: 3,
+};
+
+const legacyCalendarMatch = {
   sourceKey: "sanctioned-cup:match-1",
   matchDate: "2027-03-06",
   kickoffTime: "18:00",
@@ -23,11 +41,17 @@ const calendarMatch = {
   sourceUrl: "https://example.org/match-1",
 };
 
+const calendarMatch = {
+  ...legacyCalendarMatch,
+  home: { ...legacyCalendarMatch.home, clubSlug: homeClub.slug },
+  away: { ...legacyCalendarMatch.away, externalTeamId: externalTeam.id },
+};
+
 function plan(
   records: unknown[],
   existing: Match[] = [],
-  clubs: Parameters<typeof planThaiFootballImport>[2] = [],
-  externalTeams: Parameters<typeof planThaiFootballImport>[3] = [],
+  clubs: Parameters<typeof planThaiFootballImport>[2] = [homeClub],
+  externalTeams: Parameters<typeof planThaiFootballImport>[3] = [externalTeam],
 ) {
   const parsed = parseThaiFootballImport(JSON.stringify(records));
   assert.ok(parsed.ok);
@@ -45,6 +69,10 @@ function persisted(records = [calendarMatch], index = 0): Match {
     createdAt: at,
     updatedAt: at,
   };
+}
+
+function legacyPersisted(): Match {
+  return { ...persisted(), homeClubId: null, awayExternalTeamId: null };
 }
 
 test("supports arrays and wrapped JSON, including BOM, with byte and row bounds", () => {
@@ -133,8 +161,8 @@ test("previews new matches, updates and stored duplicates together", () => {
 });
 
 test("flags an ambiguous natural match and lets an explicit stored ID reconcile it", () => {
-  const original = persisted();
-  const { sourceKey: _unused, ...record } = calendarMatch;
+  const original = legacyPersisted();
+  const { sourceKey: _unused, ...record } = legacyCalendarMatch;
   void _unused;
   assert.equal(plan([record], [original]).rows[0].kind, "duplicate");
   const imported = { ...record, competition: "TEST CUP", kickoffTime: "21:00" };
@@ -178,7 +206,7 @@ test("allows stable source keys to reschedule and rejects conflicting explicit i
 
 test("preserves omitted legacy values and accepts a full supported batch", () => {
   const original = {
-    ...persisted(),
+    ...legacyPersisted(),
     homeName: " สโมสรหนึ่ง ",
     status: "time_tbc" as const,
   };
@@ -225,26 +253,16 @@ test("deduplicates identical file rows and marks inconsistent claims for the sam
 });
 
 test("resolves known Thai League club slugs and identifies invalid fields or clubs", () => {
-  const home = {
-    id: "18af0b43-a90a-4969-aecf-735ad5002e80",
-    slug: "club-one",
-    nameTh: "สโมสรหนึ่ง",
-    nameEn: "Club One",
-  };
-  const withClub = {
-    ...calendarMatch,
-    home: { ...calendarMatch.home, clubSlug: home.slug },
-  };
-  const preview = plan([withClub], [], [home]);
-  assert.equal(preview.writes[0].values.homeClubId, home.id);
-  const stored = { ...persisted(), homeClubId: home.id, homeName: null };
+  const preview = plan([calendarMatch]);
+  assert.equal(preview.writes[0].values.homeClubId, homeClub.id);
+  const stored = { ...persisted(), homeName: null };
   assert.equal(
-    plan([{ ...withClub, sourceKey: "other-provider:42" }], [stored], [home])
+    plan([{ ...calendarMatch, sourceKey: "other-provider:42" }], [stored])
       .rows[0].candidates?.[0].id,
     stored.id,
   );
   const errors = plan([
-    withClub,
+    { ...calendarMatch, home: { ...calendarMatch.home, clubSlug: "missing" } },
     { ...calendarMatch, away: { ...calendarMatch.away, coutnry: "sg" } },
     { ...calendarMatch, homeScore: "1" },
     {
@@ -266,21 +284,12 @@ test("resolves known Thai League club slugs and identifies invalid fields or clu
   assert.ok(errors.every((row) => row.kind === "issue"));
 });
 
-const externalTeam = {
-  id: "9ba7cdc2-0206-4af8-a8f7-631e571417b7",
-  nameTh: "สโมสรสอง",
-  nameEn: "Club Two",
-  kind: "club" as const,
-  countryCode: "sg",
-  revision: 3,
-};
-
 test("resolves an external team ID and snapshots names for a new match", () => {
   const row = {
     ...calendarMatch,
     away: { externalTeamId: externalTeam.id.toUpperCase() },
   };
-  const preview = plan([row], [], [], [externalTeam]);
+  const preview = plan([row]);
   assert.equal(preview.rows[0].kind, "new");
   assert.match(preview.rows[0].description, /สโมสรสอง/);
   const { values } = preview.writes[0];
@@ -292,8 +301,8 @@ test("resolves an external team ID and snapshots names for a new match", () => {
   assert.deepEqual(preview.externalTeamRevisions, [[externalTeam.id, 3]]);
 });
 
-test("preserves a saved external link and names on sparse updates and supports unlinking", () => {
-  const original = persisted();
+test("preserves a saved external link on sparse updates and rejects unlinking without a replacement", () => {
+  const original = legacyPersisted();
   const link = plan(
     [{ matchId: original.id, away: { externalTeamId: externalTeam.id } }],
     [original],
@@ -322,14 +331,17 @@ test("preserves a saved external link and names on sparse updates and supports u
     [],
     [externalTeam],
   );
-  assert.equal(unlink.writes[0].values.awayExternalTeamId, null);
-  assert.equal(unlink.writes[0].values.awayNameEn, linked.awayNameEn);
-  assert.deepEqual(unlink.externalTeamRevisions, [[externalTeam.id, 3]]);
+  assert.deepEqual(unlink.writes, []);
+  assert.equal(unlink.rows[0].field, "away");
+  assert.equal(
+    unlink.rows[0].error,
+    thaiFootballImportMessages.teamLinkRequired,
+  );
 });
 
 test("rejects unknown external teams and incompatible team fields", () => {
   const club = {
-    id: "18af0b43-a90a-4969-aecf-735ad5002e80",
+    id: "2c422586-8fe6-4be6-ad88-7a9b3d00b9fb",
     slug: "thai-league-club",
     nameTh: "สโมสรไทยลีก",
     nameEn: "Thai League Club",
@@ -353,7 +365,7 @@ test("rejects unknown external teams and incompatible team fields", () => {
       },
     ],
     [original],
-    [club],
+    [homeClub, club],
     [externalTeam],
   );
   assert.equal(preview.writes.length, 0);
@@ -370,11 +382,11 @@ test("rejects unknown external teams and incompatible team fields", () => {
 });
 
 test("matches a selected external team to older fixtures using full-name aliases", () => {
-  const original = persisted();
+  const original = legacyPersisted();
   const preview = plan(
     [
       {
-        ...calendarMatch,
+        ...legacyCalendarMatch,
         sourceKey: "other-provider:match-1",
         away: { externalTeamId: externalTeam.id },
       },
@@ -385,4 +397,62 @@ test("matches a selected external team to older fixtures using full-name aliases
   );
   assert.equal(preview.rows[0].kind, "issue");
   assert.equal(preview.rows[0].candidates?.[0].id, original.id);
+});
+
+test("requires an existing team identity on both sides of a new fixture", () => {
+  const preview = plan([
+    legacyCalendarMatch,
+    { ...calendarMatch, away: legacyCalendarMatch.away },
+  ]);
+  assert.equal(preview.writes.length, 0);
+  assert.deepEqual(
+    preview.rows.map(({ field, error }) => [field, error]),
+    [
+      ["home", thaiFootballImportMessages.teamLinkRequired],
+      ["away", thaiFootballImportMessages.teamLinkRequired],
+    ],
+  );
+});
+
+test("rejects selection of an external team with a blank short name in either language", () => {
+  for (const shortNames of [{ shortNameTh: " " }, { shortNameEn: null }]) {
+    const preview = plan(
+      [calendarMatch],
+      [],
+      [homeClub],
+      [{ ...externalTeam, ...shortNames }],
+    );
+    assert.equal(preview.writes.length, 0);
+    assert.equal(preview.rows[0].field, "away.externalTeamId");
+    assert.equal(
+      preview.rows[0].error,
+      thaiFootballImportMessages.shortNamesRequired,
+    );
+  }
+});
+
+test("allows unchanged legacy teams but requires a link when an imported team changes", () => {
+  const before = legacyPersisted();
+  const keep = plan(
+    [
+      {
+        matchId: before.id,
+        kickoffTime: "20:00",
+        home: legacyCalendarMatch.home,
+        away: legacyCalendarMatch.away,
+      },
+    ],
+    [before],
+  );
+  assert.equal(keep.writes[0].values.awayExternalTeamId, null);
+  const changed = plan(
+    [{ matchId: before.id, away: { nameEn: "Another Club" } }],
+    [before],
+  );
+  assert.equal(changed.writes.length, 0);
+  assert.equal(changed.rows[0].field, "away");
+  assert.equal(
+    changed.rows[0].error,
+    thaiFootballImportMessages.teamLinkRequired,
+  );
 });
