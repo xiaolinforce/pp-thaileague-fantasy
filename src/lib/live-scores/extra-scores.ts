@@ -25,6 +25,7 @@ const aliases = new Map([
   ["nong-bua-pitchaya", "nongbua-pitchaya-fc"],
   ["nakhon-ratchasima-fc", "nakhon-ratchasima-mazda-fc"],
   ["chainat", "chainat-hornbill-fc"],
+  ["bangkok-united", "true-bangkok-united"],
 ]);
 
 function club(name: unknown) {
@@ -34,14 +35,19 @@ function club(name: unknown) {
   return aliases.get(key) ?? key;
 }
 
-function sameClubs(fixture: ProviderFixture, home: unknown, away: unknown) {
-  const homeClub = club(home);
-  const awayClub = club(away);
+function sameClubs(
+  fixture: ProviderFixture,
+  home: unknown,
+  away: unknown,
+  normalize = club,
+) {
+  const homeClub = normalize(home);
+  const awayClub = normalize(away);
   return (
     !!homeClub &&
     !!awayClub &&
-    homeClub === club(fixture.homeName) &&
-    awayClub === club(fixture.awayName)
+    homeClub === normalize(fixture.homeName) &&
+    awayClub === normalize(fixture.awayName)
   );
 }
 
@@ -158,12 +164,15 @@ const flashLeagues = new Map([
   ["thai-league-2", "THAILAND: Thai League 2"],
   ["thai-league-cup", "THAILAND: League Cup"],
 ]);
-const flashCupAliases = new Map([
-  ["bangkok-united", "true-bangkok-united"],
-  ["phichit-united", "phichit-united-2025"],
+const flashCupAliases = new Map([["phichit-united", "phichit-united-2025"]]);
+const flashAliases = new Map([
   ["chonburi", "chonburi-fc"],
   ["mahasarakham", "mahasarakham-sbt-fc"],
   ["nakhon-pathom", "nakhon-pathom-fc"],
+  ["pathum-united", "bg-pathum-united"],
+  ["muang-loei", "muang-loei-united"],
+  ["uttaradit", "tpf-uttaradit"],
+  ["kanchanaburi", "kanchanaburi-power-fc"],
 ]);
 const flashTime = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Europe/Prague",
@@ -184,18 +193,15 @@ function plainText(html: string) {
 }
 
 function sameFlashClubs(fixture: ProviderFixture, home: string, away: string) {
-  if (competitionSlug(fixture) !== "thai-league-cup")
-    return sameClubs(fixture, home, away);
-  const cupClub = (name: string) => {
+  const cup = competitionSlug(fixture) === "thai-league-cup";
+  return sameClubs(fixture, home, away, (name) => {
     const key = club(name);
-    return flashCupAliases.get(key) ?? key;
-  };
-  return (
-    !!cupClub(home) &&
-    !!cupClub(away) &&
-    cupClub(home) === cupClub(fixture.homeName) &&
-    cupClub(away) === cupClub(fixture.awayName)
-  );
+    return (
+      (cup ? flashCupAliases.get(key) : undefined) ??
+      flashAliases.get(key) ??
+      key
+    );
+  });
 }
 
 function findFlashId(

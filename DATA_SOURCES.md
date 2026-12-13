@@ -34,8 +34,10 @@ when no additional minute is reported.
   SportScore has eight seconds within a twelve-second poll budget. Read the
   snapshot as text only. Match the file's league index to competition 700
   (Thai League 1), 1048 (Thai League 2) or 1119 (Thai League Cup), both Thai
-  club names and exact UTC kickoff. The file timestamp uses UTC+8. Estimate
-  running minutes from the period start in UTC. For the League Cup, Thscore
+  club names and exact UTC kickoff. Thscore lists Kanchanaburi Power under its
+  former Thai name ดีพี กาญจนบุรี. Match it to พลังกาญจน์ เอฟซี with the same
+  league and kickoff checks. The file timestamp uses UTC+8. Estimate running
+  minutes from the period start in UTC. For the League Cup, Thscore
   supplies first-half, half-time, second-half and verified extra-time and
   shootout scores. Check for a verified phase transition near the end of
   regulation or extra time. During the shootout, prefer verified advancing

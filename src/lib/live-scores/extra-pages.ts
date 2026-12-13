@@ -21,15 +21,19 @@ const pageAliases = new Map([
   ["buriram-united-f-c", "buriram-united"],
   ["ratchaburi", "ratchaburi-fc"],
   ["uthai-thani", "uthai-thani-forest"],
+  ["bangkok-united", "true-bangkok-united"],
 ]);
 const fotMobCupAliases = new Map([
-  ["bangkok-united", "true-bangkok-united"],
   ["phichit-united", "phichit-united-2025"],
   ["mahasarakham-sam-bai-tao", "mahasarakham-sbt-fc"],
   ["songkhla-united-fc", "songkhla-fc"],
   ["nakhon-pathom", "nakhon-pathom-fc"],
   ["khonkaen-united-fc", "khonkaen-united"],
   ["nong-bua-pitchaya-fc", "nongbua-pitchaya-fc"],
+]);
+const vistaAliases = new Map([
+  ["chonburi", "chonburi-fc"],
+  ["pathum-united", "bg-pathum-united"],
 ]);
 
 const fotMobMatchPaths = new WeakMap<
@@ -40,6 +44,13 @@ const fotMobMatchPaths = new WeakMap<
 function club(name: unknown) {
   const slug = teamSlug(name);
   return pageAliases.get(slug) ?? slug;
+}
+
+function vistaClub(name: unknown) {
+  const key = club(
+    typeof name === "string" ? name.replace(/\bUtd\b/gi, "United") : name,
+  );
+  return vistaAliases.get(key) ?? key;
 }
 
 function fotMobCupClub(name: unknown) {
@@ -467,7 +478,7 @@ function vistaEvents(html: string, fixture: ProviderFixture) {
       /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?$/.test(row.startDate)
         ? row.startDate + "Z"
         : row.startDate;
-    if (!matches(fixture, home, away, kickoff)) continue;
+    if (!matches(fixture, home, away, kickoff, vistaClub)) continue;
     const path =
       /^https:\/\/www\.soccervista\.com(\/event\/[a-z0-9-]+\/[a-zA-Z0-9]+\/)$/.exec(
         row.url,
@@ -509,8 +520,8 @@ export async function readSoccerVista(
     );
   if (
     !header ||
-    club(header[1]) !== club(fixture.homeName) ||
-    club(header[2]) !== club(fixture.awayName)
+    vistaClub(header[1]) !== vistaClub(fixture.homeName) ||
+    vistaClub(header[2]) !== vistaClub(fixture.awayName)
   )
     return reject(diagnostics, "match-mismatch");
   return scoreFromClock(

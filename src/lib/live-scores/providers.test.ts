@@ -447,6 +447,19 @@ test("rejects ambiguous, mismatched, malformed and pre-kickoff fallback rows", a
   assert.equal((await read())?.phase, "finished");
 });
 
+test("Thscore matches the former DP Kanchanaburi name in Thai League 2", async (t) => {
+  t.mock.method(globalThis, "fetch", () =>
+    snapshot(game.replace("ขอนแก่น ยูไนเต็ด", "ดีพี กาญจนบุรี")),
+  );
+  const fixture = { ...thaiFixture, awayThai: "พลังกาญจน์ เอฟซี" };
+  const signal = new AbortController().signal;
+  assert.equal((await readThscore(fixture, signal))?.phase, "second-half");
+  assert.equal(
+    await readThscore({ ...fixture, awayThai: "กาญจนบุรี" }, signal),
+    null,
+  );
+});
+
 test("reads League Cup live scores with matching club aliases", async (t) => {
   const cupFixture = {
     ...fixture,
