@@ -27,6 +27,8 @@ type TeamSide = (typeof thaiFootballTeamSides)[number];
 export const externalTeamConflict = "มีทีมนี้อยู่แล้ว กรุณาเลือกทีมจากรายการ";
 export const externalTeamChanged =
   "ข้อมูลทีมเปลี่ยนแล้ว กรุณาโหลดข้อมูลล่าสุดก่อนบันทึก";
+export const externalTeamShortNamesRequired =
+  "กรุณากรอกชื่อสั้นของทีมทั้งภาษาไทยและอังกฤษ";
 
 function readField(form: FormData, name: string, max = 160) {
   const value = form.get(name);
@@ -52,6 +54,19 @@ export function parseExternalTeamShortNames(form: FormData, side: TeamSide) {
     shortNameTh: readField(form, thaiField, 80),
     shortNameEn: readField(form, englishField, 80),
   };
+}
+
+export function requireExternalTeamShortNames({
+  shortNameTh,
+  shortNameEn,
+}: {
+  shortNameTh: string | null;
+  shortNameEn: string | null;
+}) {
+  const th = shortNameTh?.trim();
+  const en = shortNameEn?.trim();
+  if (!th || !en) throw new MatchInputError(externalTeamShortNamesRequired);
+  return { shortNameTh: th, shortNameEn: en };
 }
 
 export function parseThaiFootballForm(form: FormData) {

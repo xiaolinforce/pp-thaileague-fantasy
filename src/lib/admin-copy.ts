@@ -141,7 +141,6 @@ export const adminTranslations: Record<string, string> = {
   ชื่อทีมภาษาอังกฤษ: "Team name in English",
   ชื่อสั้นภาษาไทย: "Short name in Thai",
   ชื่อสั้นภาษาอังกฤษ: "Short name in English",
-  ใช้ชื่อเต็ม: "Use full name",
   ทีมที่บันทึกไว้: "Saved team",
   กรอกชื่อทีมเอง: "Enter a team name",
   "รหัสทีมสำหรับนำเข้า JSON": "Team ID for JSON imports",
@@ -162,8 +161,10 @@ export const adminTranslations: Record<string, string> = {
   รหัสทีมเยือนที่เชื่อมไว้: "Linked away team ID",
   รหัสประเทศ: "Country code",
   รหัสแมตช์ต้นทาง: "Source match key",
-  "เลือกทีมที่มีอยู่ หรือกรอกชื่อทีมอย่างน้อยหนึ่งภาษา":
-    "Select an existing team or enter a name in either language.",
+  "เลือกทีมที่มีอยู่ หรือกรอกชื่อเต็มอย่างน้อยหนึ่งภาษาและชื่อสั้นทั้งสองภาษาเมื่อเพิ่มทีมใหม่":
+    "Select an existing team. For a new team, enter a full name in at least one language and a short name in both languages.",
+  กรุณากรอกชื่อสั้นของทีมทั้งภาษาไทยและอังกฤษ:
+    "Enter the team's short name in both Thai and English.",
   ประตูทีมเหย้า: "Home goals",
   ประตูทีมเยือน: "Away goals",
   จุดโทษทีมเหย้า: "Home shootout goals",

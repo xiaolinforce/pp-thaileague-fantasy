@@ -45,16 +45,12 @@ const exampleJson = JSON.stringify(
       competition: "รายการตัวอย่าง",
       competitionEn: "Example Cup",
       home: {
-        name: "สโมสรตัวอย่าง เอ",
-        nameEn: "Example Club A",
+        clubSlug: "thai-league-club-slug",
         kind: "club",
         countryCode: "th",
       },
       away: {
-        name: "สโมสรตัวอย่าง บี",
-        nameEn: "Example Club B",
-        kind: "club",
-        countryCode: "th",
+        externalTeamId: "00000000-0000-4000-8000-000000000000",
       },
     },
   ],
@@ -111,7 +107,7 @@ function JsonExample() {
             </p>
             <p className={admin.hint}>
               {t(
-                "ใช้ externalTeamId ใน home หรือ away เพื่อเลือกทีมที่บันทึกไว้จากหน้าแก้ไขแมตช์",
+                "ระบุ clubSlug ของสโมสรไทยลีก หรือคัดลอก externalTeamId ของทีมที่มีชื่อสั้นทั้งสองภาษาจากหน้าแก้ไขแมตช์",
               )}
             </p>
             <p className={admin.hint}>

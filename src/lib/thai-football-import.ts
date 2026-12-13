@@ -25,6 +25,9 @@ export const thaiFootballImportMessages = {
   missingClub: "ไม่พบรหัสสโมสรไทยลีกที่ระบุ",
   invalidExternalTeam: "externalTeamId ต้องเป็นรหัสทีมที่ถูกต้อง",
   missingExternalTeam: "ไม่พบทีมที่ระบุด้วย externalTeamId",
+  teamLinkRequired: "กรุณาระบุ clubSlug หรือ externalTeamId สำหรับทีมนี้",
+  shortNamesRequired:
+    "กรุณากรอกชื่อสั้นภาษาไทยและอังกฤษของทีมในหน้าแก้ไขแมตช์ก่อนนำเข้า",
   externalTeamConflict:
     "ประเภททีม ประเทศ หรือลิงก์สโมสรไทยลีกขัดกับทีมที่เลือก",
   ambiguous: "พบแมตช์ที่อาจซ้ำ กรุณาระบุ matchId",
@@ -152,6 +155,8 @@ type ImportExternalTeam = {
   id: string;
   nameTh: string | null;
   nameEn: string | null;
+  shortNameTh: string | null;
+  shortNameEn: string | null;
   kind: Match["homeKind"];
   countryCode: string;
   revision: number;
@@ -537,6 +542,41 @@ function matchChanges(
     });
 }
 
+function requireMatchTeamLinks(
+  before: Match | null,
+  values: ImportMatchValues,
+  identities: TeamIdentities,
+) {
+  for (const side of sides) {
+    const clubId = values[`${side}ClubId`];
+    if (clubId && identities.clubs.has(clubId)) continue;
+
+    const externalId = values[`${side}ExternalTeamId`];
+    if (externalId) {
+      const team = identities.external.get(externalId);
+      if (!team?.shortNameTh?.trim() || !team.shortNameEn?.trim())
+        throw new ImportFieldError(
+          thaiFootballImportMessages.shortNamesRequired,
+          `${side}.externalTeamId`,
+        );
+      continue;
+    }
+
+    const unchanged =
+      before &&
+      teamFields.every((field) => {
+        const key = `${side}${teamFieldNames[field]}` as const;
+        return before[key] === values[key];
+      });
+    if (!unchanged) {
+      throw new ImportFieldError(
+        thaiFootballImportMessages.teamLinkRequired,
+        side,
+      );
+    }
+  }
+}
+
 function addDuplicateChecks(planned: PlannedRow[], identities: TeamIdentities) {
   const repeated = new Set<number>();
   const conflicting = new Set<number>();
@@ -671,6 +711,8 @@ export function planThaiFootballImport(
           : before
             ? "update"
             : "new";
+      if (kind !== "duplicate")
+        requireMatchTeamLinks(before, values, identities);
       planned.push({
         before,
         values,

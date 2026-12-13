@@ -115,6 +115,12 @@ function TeamFields({
     (team) => team.id === externalTeamId,
   );
   const keepMatchNames = (externalTeam?.id ?? null) === initialTeamId;
+  const isLegacyUnlinkedSide =
+    match &&
+    !match[`${side}ClubId`] &&
+    !initialTeamId &&
+    match[`${side}CountryCode`] === countryCode &&
+    match[`${side}Kind`] === kind;
   return (
     <fieldset className={styles.team}>
       <legend>{t(side === "home" ? "ทีมเหย้า" : "ทีมเยือน")}</legend>
@@ -228,7 +234,10 @@ function TeamFields({
           ) : null}
         </div>
       ) : null}
-      <div key={externalTeam?.id ?? "free-text"} className={styles.names}>
+      <div
+        key={`full-names-${externalTeam?.id ?? "free-text"}`}
+        className={styles.names}
+      >
         <label>
           {t("ชื่อทีมภาษาไทย")}
           <Input
@@ -257,9 +266,10 @@ function TeamFields({
       ) : null}
       {!club ? (
         <ShortNameFields
-          key={externalTeam?.id ?? "free-text"}
+          key={`short-names-${externalTeam?.id ?? "free-text"}`}
           side={side}
           team={externalTeam}
+          requiredOnCreate={!isLegacyUnlinkedSide}
         />
       ) : null}
     </fieldset>
@@ -269,13 +279,16 @@ function TeamFields({
 function ShortNameFields({
   side,
   team,
+  requiredOnCreate,
 }: {
   side: Side;
   team?: ExternalTeams[number];
+  requiredOnCreate: boolean;
 }) {
   const { translate: t } = useLanguage();
   const [editing, setEditing] = useState(false);
   const editable = !team || editing;
+  const required = editable && (Boolean(team) || requiredOnCreate);
   return (
     <>
       {team ? (
@@ -301,8 +314,8 @@ function ShortNameFields({
           <Input
             name={editable ? `${side}ShortNameTh` : undefined}
             defaultValue={team?.shortNameTh ?? ""}
-            placeholder={t("ใช้ชื่อเต็ม")}
             readOnly={!editable}
+            required={required}
             maxLength={80}
           />
         </label>
@@ -311,8 +324,8 @@ function ShortNameFields({
           <Input
             name={editable ? `${side}ShortNameEn` : undefined}
             defaultValue={team?.shortNameEn ?? ""}
-            placeholder={t("ใช้ชื่อเต็ม")}
             readOnly={!editable}
+            required={required}
             maxLength={80}
           />
         </label>
@@ -421,7 +434,9 @@ export function MatchEditor({
         <section className={styles.section} aria-labelledby={`${id}-teams`}>
           <h3 id={`${id}-teams`}>{t("ทีมที่แข่งขัน")}</h3>
           <p className={styles.note}>
-            {t("เลือกทีมที่มีอยู่ หรือกรอกชื่อทีมอย่างน้อยหนึ่งภาษา")}
+            {t(
+              "เลือกทีมที่มีอยู่ หรือกรอกชื่อเต็มอย่างน้อยหนึ่งภาษาและชื่อสั้นทั้งสองภาษาเมื่อเพิ่มทีมใหม่",
+            )}
           </p>
           <div className={styles.teams}>
             <TeamFields
