@@ -45,12 +45,12 @@ Use separate stores for nonproduction news uploads. The build reads the same
 it loads uploads at their original size. Public news pages load other saved
 image URLs directly.
 
-The Home player portraits are curated release assets in this public store
-under `images/home-players-2026-27-v1/`. Development, Preview, and Production
-read the same public WebP URLs from the Home portrait manifest. Publish
-replacements under a new versioned prefix and verify the files before pointing
-the manifest to it. The app's news upload and cleanup paths stay under
-`images/news/`.
+The Home portrait manifest uses the original 50 WebPs under
+`images/home-players-2026-27-v1/` and 35 additional WebPs under
+`images/home-players-2026-27-v2/` in this public store. Development, Preview,
+and Production read the same Blob URLs. Publish replacements under a new
+versioned prefix and verify the files before updating the manifest. The app's
+news upload and cleanup paths stay under `images/news/`.
 
 News edits remove replaced files from the linked store after saving and
 checking current image and source links on all news articles, including

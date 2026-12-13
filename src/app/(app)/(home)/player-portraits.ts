@@ -4,16 +4,17 @@ import { randomInt } from "node:crypto";
 import type { InterfaceLanguage } from "@/lib/auth/preferences";
 import type { PlayerPortrait } from "./player-gallery";
 
-// Public, versioned WebP assets shared by every deployment. News uses a
-// separate prefix and its own environment-specific upload credentials.
-const portraitDirectory =
-  "https://dvbt2nct80iuzbcu.public.blob.vercel-storage.com/images/home-players-2026-27-v1";
+// The versioned public Blob collections are shared by every deployment.
+const portraitStore =
+  "https://dvbt2nct80iuzbcu.public.blob.vercel-storage.com/images";
 
-const players: readonly (readonly [
+type PortraitPlayer = readonly [
   slug: string,
   name: string,
   englishName?: string,
-])[] = [
+];
+
+const players: readonly PortraitPlayer[] = [
   ["airton-tirabassi", "Airton Tirabassi"],
   ["alberto-gouvea", "Alberto Gouvea"],
   ["anderson-chaves", "Anderson Chaves"],
@@ -74,13 +75,77 @@ const players: readonly (readonly [
   ["worachit-kanitsribampen", "วรชิต กนิตศรีบำเพ็ญ", "Worachit Kanitsribampen"],
 ];
 
+// Top remaining season scorers for clubs that had fewer than five portraits.
+const addedPlayers: readonly PortraitPlayer[] = [
+  // Ayutthaya United
+  ["willen-mota", "Willen Mota"],
+  ["lucas-serafim", "Lucas Serafim"],
+  ["hyun-soo-hwang", "Hyun Soo Hwang"],
+  // Chonburi
+  ["dennis-murillo", "Dennis Murillo"],
+  ["stenio-junior", "Stenio Junior"],
+  ["yotsakon-burapha", "ยศกร บูรพา", "Yotsakon Burapha"],
+  ["kevin-ray-mendoza", "Kevin Ray Mendoza"],
+  ["negueba", "Negueba"],
+  // Lamphun Warriors
+  ["charlie-clough", "Charlie Clough"],
+  // Pattani
+  ["thirapak-prueangna", "ธีรภักดิ์ เปรื่องนา", "Thirapak Prueangna"],
+  ["damyan-damyanov", "Damyan Damyanov"],
+  ["felipe-nunes", "Felipe Nunes"],
+  ["ekkachai-samre", "เอกชัย สำเร", "Ekkachai Samre"],
+  // PT Prachuap
+  ["jesper-nyholm", "Jesper Nyholm"],
+  // Rasisalai United
+  ["ricardo-cardoso", "Ricardo Cardoso"],
+  ["gabriel-davis", "Gabriel Davis"],
+  ["somyot-pongsuwan", "สมยศ พงษ์สุวรรณ", "Somyot Pongsuwan"],
+  ["jakkit-palapon", "จักรกริช พาละพล", "Jakkit Palapon"],
+  // Ratchaburi
+  ["phongsakon-sangkasopha", "พงศกร สังขโสภา", "Phongsakon Sangkasopha"],
+  // Rayong
+  ["wichaya-ganthong", "วิชญะ แก่นทอง", "Wichaya Ganthong"],
+  ["natcha-promsomboon", "ณัชชา พรมสมบูรณ์", "Natcha Promsomboon"],
+  ["bruno-leite", "Bruno Leite"],
+  ["renan-gorne", "Renan Gorne"],
+  // Singha Chiangrai United
+  ["dudu", "Dudu"],
+  ["douglas-souza", "Douglas Souza"],
+  ["helio", "Hélio"],
+  ["sanukran-thinjom", "ศนุกรานต์ ถิ่นจอม", "Sanukran Thinjom"],
+  // Sisaket United
+  ["denis-darbellay", "เดอนี่ โปล คูณ ดาร์เบอเล่ย์", "Denis Darbellay"],
+  ["narongrit-kamnet", "ณรงค์ฤทธิ์ คำเนตร", "Narongrit Kamnet"],
+  ["alex-mermoz", "Alex Mermoz"],
+  ["kittipong-wongma", "กิตติพงษ์ วงมา", "Kittipong Wongma"],
+  // Sukhothai
+  ["kittipun-saensuk", "กิตติพันธ์ แสนสุข", "Kittipun Saensuk"],
+  ["rhuan", "Rhuan"],
+  // Uthai Thani
+  ["robertinho", "Robertinho"],
+  ["trent-buhagiar", "Trent Buhagiar"],
+];
+
+const collections = [
+  {
+    directory: `${portraitStore}/home-players-2026-27-v1`,
+    players,
+  },
+  {
+    directory: `${portraitStore}/home-players-2026-27-v2`,
+    players: addedPlayers,
+  },
+];
+
 export function getShuffledPlayerPortraits(
   language: InterfaceLanguage,
 ): PlayerPortrait[] {
-  const portraits = players.map(([slug, name, englishName]) => ({
-    src: `${portraitDirectory}/${slug}.webp`,
-    alt: language === "en" ? (englishName ?? name) : name,
-  }));
+  const portraits = collections.flatMap(({ directory, players }) =>
+    players.map(([slug, name, englishName]) => ({
+      src: `${directory}/${slug}.webp`,
+      alt: language === "en" ? (englishName ?? name) : name,
+    })),
+  );
 
   for (let index = portraits.length - 1; index > 0; index--) {
     const other = randomInt(index + 1);

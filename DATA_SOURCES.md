@@ -712,6 +712,15 @@ either display-oriented field during roster maintenance. Historical source
 payloads and audit context may retain source facts, including shirt numbers,
 when they are needed to explain a reviewed match or maintenance decision.
 
+The Home gallery is curated separately from the player master. The 2026-12-13
+review matched all 50 existing portraits to current Thai League 1 2026/27
+registrations and filled the 12 clubs below five portraits. The 35 additions
+are generated stadium portraits based on the existing gallery style and
+[official Thai League roster photos](https://competition.tl.prod.c0d1um.io/thaileague/api/player-public/all_players_search/?tournament=224)
+matched by registration and club. Selection used Production's cumulative
+player Fantasy points as of GW12. Scored minutes, then player name and source
+ID, broke ties. The resulting 85-portrait collection covers all 16 clubs.
+
 Do not silently combine or infer source facts in UI code. Resolve them during
 the maintenance task, preserve provenance and audit context in PostgreSQL, and
 run the relevant database verification before handoff.

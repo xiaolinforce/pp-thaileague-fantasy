@@ -833,6 +833,15 @@ Do not promote a route to Reviewed or Reference without stating the exclusions.
   slide-up and header were checked by measurement, not by eye. English mode,
   the on-screen keyboard and Tablet widths were not rendered.
 
+### 2026-12-13 — Home portrait coverage
+
+- **Route and task:** `/`; the shared rotation contains 85 portraits across
+  all 16 Thai League 1 clubs. Each club has at least five players.
+- **Browser evidence:** Chromium loaded and rotated the shared Blob collection
+  at 360px in Thai and 1440px in English. The stadium portraits used the existing
+  top-anchored crop, reduced motion held the current image, and the page had no
+  horizontal overflow at either width.
+
 ### 2026-12-07 — Home player portraits
 
 - **Route and task:** `/home`; the shared 50-image collection appears directly
