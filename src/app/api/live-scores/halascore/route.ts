@@ -15,13 +15,14 @@ import {
 
 const headers = { "Cache-Control": "private, no-store" };
 
-const getSnapshot = unstable_cache(
+const getCandidates = unstable_cache(
   async () => {
     const now = Date.now();
     const matches = await getLiveThaiFootballMatches(now);
-    const candidates = matches
+    return matches
       .map((match) => ({
-        match,
+        homeTeamId: match.home.liveScoreTeamId,
+        awayTeamId: match.away.liveScoreTeamId,
         fixture: {
           id: match.id,
           kickoffAt: match.kickoffAt,
@@ -37,33 +38,29 @@ const getSnapshot = unstable_cache(
           competitionSlug(fixture) === "thai-league-cup" &&
           isLiveCandidate(fixture, now),
       );
-    const aliases = await getLiveScoreTeamAliases(
-      liveScoreTeamIds(candidates, ({ match }) => [
-        match.home.liveScoreTeamId,
-        match.away.liveScoreTeamId,
-      ]),
-      ["halascore"],
-    );
+  },
+  ["halascore-live-score-candidates"],
+  { revalidate: 20 },
+);
+
+const getAliases = unstable_cache(
+  (ids: string[]) => getLiveScoreTeamAliases(ids, ["halascore"]),
+  ["halascore-live-score-aliases"],
+  { revalidate: 300, tags: ["live-score-team-aliases"] },
+);
+
+const getSnapshot = unstable_cache(
+  async (fixtures: ProviderFixture[]) => {
     const signal = AbortSignal.timeout(5000);
     const reports = await Promise.all(
-      candidates.map(async ({ match, fixture }) => {
-        const score = await readHalaScore(
-          {
-            ...fixture,
-            teamAliases: liveTeamSides(
-              aliases,
-              match.home.liveScoreTeamId,
-              match.away.liveScoreTeamId,
-            ),
-          },
-          signal,
-        );
+      fixtures.map(async (fixture) => {
+        const score = await readHalaScore(fixture, signal);
         return score ? ([fixtureKey(fixture), score] as const) : null;
       }),
     );
     return Object.fromEntries(reports.filter((report) => report !== null));
   },
-  ["halascore-live-score-snapshot"],
+  ["halascore-live-score-snapshot-with-aliases"],
   { revalidate: 20, tags: ["live-score-team-aliases"] },
 );
 
@@ -72,5 +69,21 @@ export async function GET() {
   if (!enabled.includes("halascore")) {
     return new Response(null, { status: 204, headers });
   }
-  return Response.json(await getSnapshot(), { headers });
+  const candidates = await getCandidates();
+  if (!candidates.length) return Response.json({}, { headers });
+  const ids = [
+    ...new Set(
+      liveScoreTeamIds(candidates, ({ homeTeamId, awayTeamId }) => [
+        homeTeamId,
+        awayTeamId,
+      ]),
+    ),
+  ].sort();
+  // Keep these lookups outside the snapshot cache so each can reuse its own entry.
+  const aliases = await getAliases(ids);
+  const fixtures = candidates.map(({ homeTeamId, awayTeamId, fixture }) => ({
+    ...fixture,
+    teamAliases: liveTeamSides(aliases, homeTeamId, awayTeamId),
+  }));
+  return Response.json(await getSnapshot(fixtures), { headers });
 }

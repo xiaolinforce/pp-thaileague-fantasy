@@ -519,7 +519,8 @@ boundaries and recovery procedures.
   calendar reads the shared live_score_settings row during page load. The
   server loads live_score_team_aliases for the teams in that page's fixture
   data and the enabled sources. Only matching fields reach the browser. The
-  same lookup serves the HalaScore snapshot on the server. Alias edits take
+  same lookup serves HalaScore on the server with a five-minute cache for
+  aliases, independent of the 20-second score snapshot. Alias edits take
   effect on the next page load and invalidate the cached HalaScore snapshot.
   Name normalization and checks of league, team sides and kickoff stay in
   the provider adapters. The browser tries providers sequentially per match
