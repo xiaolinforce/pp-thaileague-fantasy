@@ -9015,19 +9015,6 @@ button.vacant-squad-slot {
   text-align: center;
 }
 
-.help-card--recovery {
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  grid-template-rows: none;
-  align-items: center;
-  border-color: color-mix(in srgb, var(--orange) 30%, var(--line));
-  background: #fffaf6;
-}
-
-.help-card--recovery .secondary-button {
-  width: auto;
-  padding-inline: 20px;
-}
-
 .help-guide-list {
   margin: 0;
   padding: 6px;
@@ -9226,15 +9213,6 @@ button.vacant-squad-slot {
 
   .help-card {
     padding: 20px 16px;
-  }
-
-  .help-card--recovery {
-    grid-template-columns: auto minmax(0, 1fr);
-  }
-
-  .help-card--recovery .secondary-button {
-    width: 100%;
-    grid-column: 1 / -1;
   }
 }
 

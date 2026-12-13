@@ -169,7 +169,7 @@ grid:
 | Ranking/community     | `/leagues`                    | League context, rank, identity, sortable/comparable standings.        |
 | Account identity      | `/profile`                    | Clear ownership, editable/read-only fields, save or upgrade feedback. |
 | Settings              | `/settings`                   | One preference task, persistence scope, pending and result feedback.  |
-| Long-form reading     | `/rules`, `/help`             | Contents, readable sections, recovery and real support destinations.  |
+| Long-form reading     | `/rules`, `/help`             | Contents, readable sections, and real support destinations.           |
 | Public summary        | `/`                           | Lead status and one action, then one linked preview per source.       |
 | Operational tool      | `/admin/fantasy`              | Safe task grouping, affected records, consequences, audit context.    |
 

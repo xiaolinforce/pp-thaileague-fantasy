@@ -4,7 +4,6 @@ import {
   BookOpen,
   ChevronRight,
   ExternalLink,
-  History,
   LifeBuoy,
   Mail,
   MessageCircle,
@@ -20,11 +19,7 @@ import { FACEBOOK_PAGE_URL } from "@/lib/seo";
 
 const supportEmail = "support@ppfootball.net";
 
-export default function HelpPage({
-  guestRecoveryHref,
-}: {
-  guestRecoveryHref?: string;
-}) {
+export default function HelpPage() {
   const { language } = useLanguage();
   const th = language === "th";
 
@@ -69,36 +64,6 @@ export default function HelpPage({
         />
 
         <div className="help-page-body">
-          {guestRecoveryHref && (
-            <section
-              className="product-card help-card help-card--recovery"
-              aria-labelledby="help-recovery-heading"
-            >
-              <span className="help-card-icon" aria-hidden="true">
-                <History />
-              </span>
-              <div className="help-card-copy">
-                <h2 id="help-recovery-heading">
-                  {th
-                    ? "กลับเข้าทีม Guest จากเว็บเดิม"
-                    : "Recover a Guest team from the old site"}
-                </h2>
-                <p>
-                  {th
-                    ? "เปิดลิงก์นี้ในเบราว์เซอร์ที่เคยเล่นบนเว็บเดิม ก่อนเข้าสู่ระบบหรือเริ่มเล่นแบบ Guest บนเว็บใหม่ หากเซสชันเดิมยังใช้งานได้ ระบบจะพาคุณเข้าทีมเดิมโดยอัตโนมัติ"
-                    : "Use the browser you played in on the old site, before signing in or starting as a Guest on the new site. If your old session is still active, this link will sign you in to your existing team."}
-                </p>
-              </div>
-              <a
-                href={guestRecoveryHref}
-                className="secondary-button"
-                rel="nofollow noreferrer"
-              >
-                {th ? "กลับเข้าทีมเดิม" : "Open my old team"}
-              </a>
-            </section>
-          )}
-
           <section aria-labelledby="help-contact-heading">
             <h2 className="help-section-title" id="help-contact-heading">
               {th ? "ติดต่อทีมงาน" : "Contact us"}

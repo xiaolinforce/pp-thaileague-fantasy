@@ -65,9 +65,8 @@ framework assets and mutations stay on the requested host, including old
 one-click unsubscribe POSTs. All three hosts must reach the same deployment.
 
 On legacy HTML navigation a session cookie triggers a private, uncached
-handoff via `/api/guest-migration/start`. Help also offers this link to
-visitors who arrive directly. Only a live anonymous member session can be
-transferred to an empty destination session. Two short-lived host-only
+handoff via `/api/guest-migration/start`. Only a live anonymous member session
+can be transferred to an empty destination session. Two short-lived host-only
 cookies bind the challenge to the browser. The old host checks the signed
 state against its session before recording a two-minute, single-use grant
 in `auth_verifications`. The new host consumes it by atomic deletion,
