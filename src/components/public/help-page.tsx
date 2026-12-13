@@ -12,7 +12,6 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import Link from "next/link";
-import { PublicLinks } from "./public-links";
 
 import { AppShell } from "@/components/fantasy/app-shell";
 import { PageHero } from "@/components/fantasy/document-page";
@@ -175,7 +174,6 @@ export default function HelpPage({
             </ul>
           </section>
         </div>
-        <PublicLinks />
       </main>
     </AppShell>
   );
