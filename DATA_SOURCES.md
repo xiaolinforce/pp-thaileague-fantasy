@@ -715,7 +715,8 @@ when they are needed to explain a reviewed match or maintenance decision.
 The Home gallery is curated separately from the player master. The 2026-12-13
 review matched all 50 existing portraits to current Thai League 1 2026/27
 registrations and filled the 12 clubs below five portraits. The 35 additions
-are generated stadium portraits based on the existing gallery style and
+are semi-realistic, digitally painted stadium portraits matched to the original
+gallery illustrations. Their likenesses are based on
 [official Thai League roster photos](https://competition.tl.prod.c0d1um.io/thaileague/api/player-public/all_players_search/?tournament=224)
 matched by registration and club. Selection used Production's cumulative
 player Fantasy points as of GW12. Scored minutes, then player name and source

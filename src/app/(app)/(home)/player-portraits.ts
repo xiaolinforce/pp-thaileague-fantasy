@@ -132,7 +132,7 @@ const collections = [
     players,
   },
   {
-    directory: `${portraitStore}/home-players-2026-27-v2`,
+    directory: `${portraitStore}/home-players-2026-27-v3`,
     players: addedPlayers,
   },
 ];

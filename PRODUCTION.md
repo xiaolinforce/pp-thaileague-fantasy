@@ -47,7 +47,7 @@ image URLs directly.
 
 The Home portrait manifest uses the original 50 WebPs under
 `images/home-players-2026-27-v1/` and 35 additional WebPs under
-`images/home-players-2026-27-v2/` in this public store. Development, Preview,
+`images/home-players-2026-27-v3/` in this public store. Development, Preview,
 and Production read the same Blob URLs. Publish replacements under a new
 versioned prefix and verify the files before updating the manifest. The app's
 news upload and cleanup paths stay under `images/news/`.
