@@ -114,5 +114,9 @@
   "0045_thai_football_required_short_names": {
     "sha256": "5e57bdf6985ec32e0f830c050671d33b476e7c39ece1f04c3baf5e6d330a989d",
     "compatibility": "app-first"
+  },
+  "0046_live_score_team_aliases": {
+    "sha256": "16eb019dd979a3305327bdbad0248844b8132f1a1f165ee1810e0aa70c4c7314",
+    "compatibility": "compatible"
   }
 }

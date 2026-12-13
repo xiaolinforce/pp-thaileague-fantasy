@@ -2150,6 +2150,59 @@ export const liveScoreSettings = pgTable(
   (table) => [check("live_score_settings_singleton", sql`${table.id} = 1`)],
 );
 
+export const liveScoreTeamAliases = pgTable(
+  "live_score_team_aliases",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    provider: text("provider").notNull(),
+    clubId: uuid("club_id").references(() => clubs.id, {
+      onDelete: "cascade",
+    }),
+    externalTeamId: uuid("external_team_id").references(
+      () => thaiFootballExternalTeams.id,
+      { onDelete: "cascade" },
+    ),
+    name: text("name").notNull(),
+    normalizedName: text("normalized_name").notNull(),
+    providerTeamId: text("provider_team_id"),
+    lookupSlug: text("lookup_slug"),
+    revision: integer("revision").default(1).notNull(),
+    ...timestamps,
+  },
+  (table) => [
+    check(
+      "live_score_team_aliases_one_team",
+      sql`num_nonnulls(${table.clubId}, ${table.externalTeamId}) = 1`,
+    ),
+    check(
+      "live_score_team_aliases_name_check",
+      sql`length(btrim(${table.name})) between 1 and 160 and length(btrim(${table.normalizedName})) between 1 and 160`,
+    ),
+    check(
+      "live_score_team_aliases_id_check",
+      sql`${table.providerTeamId} is null or ${table.providerTeamId} ~ '^[A-Za-z0-9_-]{1,80}$'`,
+    ),
+    check(
+      "live_score_team_aliases_lookup_check",
+      sql`${table.lookupSlug} is null or (${table.provider} = 'sportscore' and ${table.lookupSlug} ~ '^[a-z0-9]+(-[a-z0-9]+)*$' and length(${table.lookupSlug}) <= 120)`,
+    ),
+    check(
+      "live_score_team_aliases_revision_check",
+      sql`${table.revision} > 0`,
+    ),
+    uniqueIndex("live_score_team_aliases_provider_name_unique").on(
+      table.provider,
+      table.normalizedName,
+    ),
+    uniqueIndex("live_score_team_aliases_provider_team_unique").on(
+      table.provider,
+      table.providerTeamId,
+    ),
+    index("live_score_team_aliases_club_idx").on(table.clubId),
+    index("live_score_team_aliases_external_team_idx").on(table.externalTeamId),
+  ],
+);
+
 export const fantasyAdminAuditLog = pgTable(
   "fantasy_admin_audit_log",
   {
