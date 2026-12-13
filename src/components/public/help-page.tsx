@@ -16,8 +16,8 @@ import Link from "next/link";
 import { AppShell } from "@/components/fantasy/app-shell";
 import { PageHero } from "@/components/fantasy/document-page";
 import { useLanguage } from "@/components/fantasy/i18n";
+import { FACEBOOK_PAGE_URL } from "@/lib/seo";
 
-const facebookUrl = "https://www.facebook.com/ppfo0tball";
 const supportEmail = "support@ppfootball.net";
 
 export default function HelpPage({
@@ -112,17 +112,17 @@ export default function HelpPage({
                   <h3>Facebook</h3>
                   <p>
                     {th
-                      ? "ส่งข้อความถึงทีมงานทางเพจ PP Football"
-                      : "Send the team a message on the PP Football page."}
+                      ? "ส่งข้อความถึงทีมงานทางเพจ PP Thai League"
+                      : "Send the team a message on the PP Thai League page."}
                   </p>
                 </div>
                 <a
-                  href={facebookUrl}
+                  href={FACEBOOK_PAGE_URL}
                   className="primary-button"
                   target="_blank"
                   rel="noreferrer"
                 >
-                  {th ? "เปิดเพจ PP Football" : "Open PP Football"}
+                  {th ? "เปิดเพจ PP Thai League" : "Open PP Thai League page"}
                   <ExternalLink size={16} aria-hidden="true" />
                   <span className="sr-only">
                     {th ? "(เปิดในแท็บใหม่)" : "(opens in a new tab)"}
