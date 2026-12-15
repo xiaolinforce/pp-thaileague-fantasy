@@ -17,8 +17,8 @@ export default function RulesPage() {
   const gettingStarted = th
     ? [
         [
-          "เปิดหน้า “ทีมของฉัน”",
-          "เลือกเล่นแบบ Guest บนอุปกรณ์นี้ หรือเข้าสู่ระบบด้วยอีเมลหรือ Google หากต้องการตั้งชื่อทีมและเล่นข้ามอุปกรณ์ ให้สมัครสมาชิก",
+          "เลือก “เริ่มเล่น” ในเมนูแฟนตาซี",
+          "เล่นแบบ Guest บนอุปกรณ์นี้ หรือสมัครด้วยอีเมลหรือ Google เพื่อตั้งชื่อทีมและเล่นข้ามอุปกรณ์ หากเข้าสู่ระบบแล้ว ให้เปิด “ทีมของฉัน”",
         ],
         [
           `เลือกนักเตะ ${rules.squadSize} คน`,
@@ -31,8 +31,8 @@ export default function RulesPage() {
       ]
     : [
         [
-          "Open My Team",
-          "Play as a Guest on this device or sign in with email or Google. Become a member to name your team and play across devices.",
+          "Choose Start playing in the Fantasy menu",
+          "Play as a Guest on this device or sign up with email or Google to name your team and play across devices. Already signed in? Open My Team.",
         ],
         [
           `Pick ${rules.squadSize} players`,
@@ -64,6 +64,7 @@ export default function RulesPage() {
         <div className="rules-page-layout">
           <DocumentToc
             className="rules-toc"
+            collapseOnCompact
             label={th ? "ส่วนต่างๆ ของกติกา" : "Rules sections"}
             heading={th ? "ในหน้านี้" : "On this page"}
             items={[
@@ -80,7 +81,7 @@ export default function RulesPage() {
 
           <article className="product-card rules-document">
             <section
-              className={`rules-document-section ${styles.ruleSection}`}
+              className="rules-document-section"
               id="getting-started"
               aria-labelledby="getting-started-heading"
             >
@@ -119,7 +120,7 @@ export default function RulesPage() {
             </section>
             {sections.map((section) => (
               <section
-                className={`rules-document-section ${styles.ruleSection}`}
+                className="rules-document-section"
                 id={section.id}
                 aria-labelledby={`${section.id}-heading`}
                 key={section.id}

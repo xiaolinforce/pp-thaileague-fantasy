@@ -239,8 +239,11 @@ textarea:focus-visible {
 }
 .primary-auth-button {
   color: white;
-  background: var(--orange);
+  background: var(--orange-action);
   margin-top: 14px;
+}
+.primary-auth-button:hover:not(:disabled) {
+  background: var(--orange-action-hover);
 }
 .primary-auth-button svg,
 .guest-button svg {
@@ -2623,7 +2626,7 @@ textarea:focus-visible {
   padding: 7px 10px;
   border: 1px solid transparent;
   border-radius: 11px;
-  color: #7f8588;
+  color: var(--ink);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -9094,12 +9097,19 @@ button.vacant-squad-slot {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .rules-toc {
-    display: none;
+  .rules-document-section,
+  .legal-document-section {
+    scroll-margin-top: calc(var(--compact-topbar-height) + 18px);
   }
 
+  .rules-toc,
   .legal-toc {
     position: static;
+  }
+
+  .document-toc[data-collapsible] .document-toc-heading,
+  .document-toc[data-collapsible] button[aria-expanded="false"] + div {
+    display: none;
   }
 
   .legal-toc > div {
@@ -10627,7 +10637,7 @@ body {
 
 .league-total-score {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(148px, 30%);
+  grid-template-columns: minmax(0, 1fr) minmax(max-content, 30%);
   min-height: 120px;
   margin: 0 0 32px;
   overflow: hidden;
@@ -10671,7 +10681,7 @@ body {
   font-weight: 700;
   letter-spacing: -0.04em;
   line-height: 0.95;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
 }
 
 .league-total-score-value span {
@@ -11359,6 +11369,11 @@ body {
   min-width: 0;
 }
 
+.league-private-standings .league-team-name > span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .league-team-name i {
   flex: 0 0 auto;
   padding: 2px 5px;
@@ -11613,7 +11628,7 @@ body {
   }
 
   .league-total-score {
-    grid-template-columns: minmax(0, 1fr) minmax(116px, 34%);
+    grid-template-columns: minmax(0, 1fr) minmax(max-content, 34%);
     min-height: 112px;
   }
 
@@ -11740,6 +11755,7 @@ body {
   .league-owner-standings th:nth-child(5),
   .league-owner-standings td:nth-child(5) {
     width: 44px;
+    padding-inline: 4px;
   }
 
   .league-owner-standings .league-row-action {

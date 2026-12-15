@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { ChevronDown } from "lucide-react";
+import { useEffect, useId, useState, type ReactNode } from "react";
+import { Button } from "@/components/ui/button";
 
 /**
  * Shared header for reading and account pages: an icon tile, the page title,
@@ -87,23 +89,43 @@ export function DocumentToc({
   label,
   heading,
   items,
+  collapseOnCompact = false,
 }: {
   className: string;
   label: string;
   heading: string;
+  collapseOnCompact?: boolean;
   items: readonly { id: string; label: ReactNode }[];
 }) {
   const activeId = useActiveSection(items.map((item) => item.id));
+  const listId = useId();
+  const [expanded, setExpanded] = useState(false);
 
   return (
     <nav
       className={`product-card document-toc ${className}`}
+      data-collapsible={collapseOnCompact || undefined}
       aria-label={label}
     >
       <p className="document-toc-heading" aria-hidden="true">
         {heading}
       </p>
-      <div>
+      {collapseOnCompact && (
+        <Button
+          variant="ghost"
+          className="h-auto min-h-11 w-full justify-between desktop:hidden"
+          aria-expanded={expanded}
+          aria-controls={listId}
+          onClick={() => setExpanded((open) => !open)}
+        >
+          {heading}
+          <ChevronDown
+            aria-hidden="true"
+            className={expanded ? "rotate-180" : ""}
+          />
+        </Button>
+      )}
+      <div id={listId}>
         {items.map((item) => (
           <a
             href={`#${item.id}`}

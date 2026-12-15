@@ -2,7 +2,8 @@
    content. White on --orange-action/--orange-deep stays above 4.5:1. */
 .consent {
   position: sticky;
-  z-index: 80;
+  /* Above the fixed sidebar (30), below dialogs and drawers (50). */
+  z-index: 40;
   bottom: 0;
   width: 100%;
   padding: 16px max(24px, env(safe-area-inset-right))
@@ -146,6 +147,11 @@
   max-width: 1240px;
   margin: 24px auto 100px;
   padding: 0 24px;
+}
+
+.consentManage button {
+  max-width: 100%;
+  white-space: normal;
 }
 .links {
   display: flex;
@@ -327,12 +333,6 @@
 .ruleDetails[open] > ul {
   margin: 0;
   padding: 0 16px 18px;
-}
-
-@media (width < 80rem) {
-  .ruleSection {
-    scroll-margin-top: 84px;
-  }
 }
 
 @media (width < 48rem) {

@@ -28,6 +28,8 @@ const contentSecurityPolicy = [
 
 const nextConfig: NextConfig = {
   experimental: {
+    // The root layout lives in (app), so unmatched URLs have no layout.
+    globalNotFound: true,
     // Leave room for a 3 MiB news image plus the bilingual article form.
     serverActions: { bodySizeLimit: "4mb" },
   },

@@ -63,8 +63,8 @@ const translations: Record<string, string> = {
   โหลดโปรไฟล์ไม่สำเร็จ: "Unable to load profile",
   โหลดการตั้งค่าไม่สำเร็จ: "Unable to load settings",
   โหลดเครื่องมือผู้ดูแลไม่สำเร็จ: "Unable to load admin tools",
-  กรุณาตรวจสอบการเชื่อมต่อฐานข้อมูลแล้วลองอีกครั้ง:
-    "Please check the database connection and try again",
+  "ลองโหลดข้อมูลอีกครั้ง หากยังไม่ได้ กรุณาติดต่อทีมงาน":
+    "Try loading the page again. If the problem continues, contact support.",
   "ลองโหลดคะแนน Gameweek นี้อีกครั้ง หากปัญหายังอยู่ให้กลับมาตรวจสอบภายหลัง":
     "Try loading this Gameweek again. If the problem continues, check back later",
   "ลองโหลดลีกและอันดับล่าสุดอีกครั้ง โดยคะแนนที่บันทึกไว้จะไม่สูญหาย":

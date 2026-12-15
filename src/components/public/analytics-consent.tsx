@@ -154,10 +154,16 @@ export function AnalyticsConsent() {
     return null;
   if (choice !== "unset" && !editing)
     return pathname === "/privacy" || pathname === "/settings" ? (
-      <div className={styles.consentManage}>
-        <button className="secondary-button" onClick={() => setEditing(true)}>
-          {th ? "ตั้งค่าคุกกี้วิเคราะห์" : "Analytics cookie settings"}
-        </button>
+      <div className="main-shell">
+        <div className={styles.consentManage}>
+          <Button
+            variant="outline"
+            className="min-h-11 h-auto"
+            onClick={() => setEditing(true)}
+          >
+            {th ? "ตั้งค่าคุกกี้วิเคราะห์" : "Analytics cookie settings"}
+          </Button>
+        </div>
       </div>
     ) : null;
   return (

@@ -1,6 +1,8 @@
 "use client";
 
 import { AlertTriangle, RefreshCw } from "lucide-react";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AppShell } from "@/components/fantasy/app-shell";
 
@@ -34,7 +36,7 @@ export function CompetitionLoading({
 export function CompetitionError({
   reset,
   title = "โหลดข้อมูลการแข่งขันไม่สำเร็จ",
-  description = "กรุณาตรวจสอบการเชื่อมต่อฐานข้อมูลแล้วลองอีกครั้ง",
+  description = "ลองโหลดข้อมูลอีกครั้ง หากยังไม่ได้ กรุณาติดต่อทีมงาน",
 }: {
   reset: () => void;
   title?: string;
@@ -52,9 +54,14 @@ export function CompetitionError({
         </span>
         <h1>{title}</h1>
         <p>{description}</p>
-        <button className="primary-button" onClick={reset}>
-          <RefreshCw size={16} aria-hidden="true" /> ลองอีกครั้ง
-        </button>
+        <div className="flex flex-wrap justify-center gap-3">
+          <Button className="primary-button" onClick={reset}>
+            <RefreshCw size={16} aria-hidden="true" /> ลองอีกครั้ง
+          </Button>
+          <Link href="/help" className="secondary-button">
+            ช่วยเหลือ
+          </Link>
+        </div>
       </main>
     </AppShell>
   );
