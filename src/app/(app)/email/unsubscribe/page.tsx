@@ -1,79 +1,56 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 
 import { AppShell } from "@/components/fantasy/app-shell";
 import {
   recordDeadlineUnsubscribe,
   unsubscribeUserFromToken,
 } from "@/lib/email/deadline-unsubscribe";
+import { UnsubscribeForm } from "./unsubscribe-form";
 
-type SearchParams = Promise<{ token?: string; done?: string }>;
+type SearchParams = Promise<{ token?: string | string[] }>;
 
 export default async function DeadlineUnsubscribePage({
   searchParams,
 }: {
   searchParams: SearchParams;
 }) {
-  const { token = "", done } = await searchParams;
+  const { token } = await searchParams;
   const valid =
-    token.length <= 2048 && Boolean(unsubscribeUserFromToken(token));
+    typeof token === "string" &&
+    token.length <= 2048 &&
+    Boolean(unsubscribeUserFromToken(token));
 
-  async function unsubscribe(formData: FormData) {
+  async function unsubscribe(): Promise<"invalid" | "done"> {
     "use server";
-    const submittedToken = formData.get("token");
-    if (typeof submittedToken !== "string" || submittedToken.length > 2048) {
-      redirect("/email/unsubscribe");
-    }
-    const userId = unsubscribeUserFromToken(submittedToken);
-    if (!userId) redirect("/email/unsubscribe");
-    await recordDeadlineUnsubscribe(userId);
-    redirect("/email/unsubscribe?done=1");
+    if (typeof token !== "string" || token.length > 2048) return "invalid";
+    const userId = unsubscribeUserFromToken(token);
+    if (!userId) return "invalid";
+    return (await recordDeadlineUnsubscribe(userId)) ? "done" : "invalid";
   }
 
   return (
     <AppShell localizeContent={false}>
       <main id="main-content" className="content product-content account-page">
-        <section
-          className="product-card account-task-card"
-          style={{ maxWidth: 560, margin: "64px auto" }}
-        >
-          <h1 lang="th">ยกเลิกอีเมลเตือนจัดทีม</h1>
-          <p lang="en">Unsubscribe from lineup reminders</p>
-          {done === "1" ? (
-            <>
-              <p lang="th">ยกเลิกแล้ว คุณจะไม่ได้รับอีเมลเตือน Deadline อีก</p>
-              <p lang="en">You will no longer receive deadline reminders.</p>
-            </>
-          ) : valid ? (
-            <>
-              <p lang="th">
-                ต้องการหยุดรับอีเมลเตือนการจัดทีมรายสัปดาห์ใช่ไหม?
-              </p>
-              <p lang="en">Stop weekly lineup reminder emails?</p>
-              <form action={unsubscribe}>
-                <input type="hidden" name="token" value={token} />
-                <button className="primary-button" type="submit">
-                  <span lang="th">ยกเลิกการแจ้งเตือน</span> /{" "}
-                  <span lang="en">Unsubscribe</span>
-                </button>
-              </form>
-            </>
-          ) : (
-            <>
-              <p lang="th">
-                ลิงก์นี้ไม่ถูกต้อง กรุณาใช้ลิงก์จากอีเมลเตือนฉบับล่าสุด
-              </p>
-              <p lang="en">
-                This link is invalid. Use the link in your latest reminder.
-              </p>
-            </>
-          )}
-          <p>
-            <Link href="/team">
-              <span lang="th">กลับไปหน้าจัดทีม</span> /{" "}
-              <span lang="en">Back to team</span>
-            </Link>
-          </p>
+        <section className="product-card account-task-card mx-auto my-8 grid max-w-[560px] gap-5 tablet:my-16">
+          <header>
+            <h1 lang="th" className="text-xl font-bold">
+              ยกเลิกอีเมลเตือนจัดทีม
+            </h1>
+            <p lang="en" className="text-muted-foreground">
+              Unsubscribe from lineup reminders
+            </p>
+          </header>
+          <UnsubscribeForm
+            key={valid ? token : "invalid"}
+            unsubscribe={valid ? unsubscribe : null}
+          />
+          <Link
+            href="/team"
+            className="inline-flex min-h-11 flex-wrap items-center gap-x-2 text-(--orange-deep) underline"
+          >
+            <span lang="th">กลับไปหน้าจัดทีม</span> /{" "}
+            <span lang="en">Back to team</span>
+          </Link>
         </section>
       </main>
     </AppShell>

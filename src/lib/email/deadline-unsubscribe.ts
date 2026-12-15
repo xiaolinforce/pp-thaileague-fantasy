@@ -17,9 +17,10 @@ export async function recordDeadlineUnsubscribe(userId: string) {
     .from(authUsers)
     .where(eq(authUsers.id, userId))
     .limit(1);
-  if (!user) return;
+  if (!user) return false;
   await db
     .insert(deadlineReminderPreferences)
     .values({ authUserId: userId })
     .onConflictDoNothing();
+  return true;
 }
