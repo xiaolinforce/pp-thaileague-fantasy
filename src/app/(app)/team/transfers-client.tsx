@@ -6,7 +6,7 @@ import {
   CircleHelp,
   Plus,
   Search,
-  UserRound,
+  UserMinus,
   X,
 } from "lucide-react";
 import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
@@ -73,6 +73,7 @@ import {
   type FantasyPosition,
 } from "@/lib/fantasy/rules";
 
+const marketBatchSize = 50;
 const competitionPositions: Record<FantasyPosition, CompetitionPosition> = {
   goalkeeper: "GK",
   defender: "DEF",
@@ -215,6 +216,10 @@ export default function TransfersClient({
   const [tier, setTier] = useState("all");
   const [nationality, setNationality] = useState("all");
   const [sort, setSort] = useState("points");
+  const [expandedResults, setExpandedResults] = useState({
+    filters: "",
+    limit: marketBatchSize,
+  });
   const [filterAccordionValue, setFilterAccordionValue] = useState<string[]>(
     [],
   );
@@ -309,8 +314,24 @@ export default function TransfersClient({
       if (sort === "popularity")
         return b.selected - a.selected || b.points - a.points;
       return sort === "form" ? b.form - a.form : b.points - a.points;
-    })
-    .slice(0, 50);
+    });
+  const filters = JSON.stringify([
+    query,
+    clubId,
+    position,
+    tier,
+    nationality,
+    sort,
+  ]);
+  const limit =
+    expandedResults.filters === filters
+      ? expandedResults.limit
+      : marketBatchSize;
+  const visiblePlayers = players.slice(0, limit);
+  const nextBatch = Math.min(
+    players.length - visiblePlayers.length,
+    marketBatchSize,
+  );
 
   const squadPlayers = members.flatMap((member) => {
     const player = member.fantasyPlayerId
@@ -340,7 +361,7 @@ export default function TransfersClient({
   function choosePlayer(player: CompetitionPlayerView) {
     if (isAutoFilling) return;
     if (!isEditable) {
-      toast.error("ปิดรับการจัดทีมสำหรับ Gameweek นี้แล้ว");
+      toast.error(translate("ปิดรับการจัดทีมสำหรับ Gameweek นี้แล้ว"));
       return;
     }
     if (!player.fantasyPlayerId || player.isAvailable === false) return;
@@ -835,8 +856,22 @@ export default function TransfersClient({
             </AccordionItem>
           </Accordion>
         </div>
-        <div className="compact-market-list">
-          {players.map((player) => {
+        <div
+          className="compact-market-list"
+          tabIndex={-1}
+          role="region"
+          aria-label={`${translate("ตลาดนักเตะ")} · ${position === "ALL" ? translate("ทุกตำแหน่ง") : getLocalizedPositionLabel(position, language)}`}
+        >
+          <p
+            role="status"
+            className="px-3 py-2 text-sm text-muted-foreground"
+            data-localize="off"
+          >
+            {language === "th"
+              ? `แสดง ${visiblePlayers.length} จาก ${players.length} คน`
+              : `Showing ${visiblePlayers.length} of ${players.length} players`}
+          </p>
+          {visiblePlayers.map((player) => {
             const compatible = vacantPositions.has(player.position);
             const tierBlocked = isTierPurchaseBlocked(player);
             const isOwned =
@@ -896,7 +931,7 @@ export default function TransfersClient({
                   type="button"
                   className={
                     isOwned
-                      ? "transfer-player-action transfer-player-action--owned"
+                      ? "transfer-player-action transfer-player-action--owned size-11! text-accent-foreground!"
                       : "transfer-player-action"
                   }
                   disabled={
@@ -926,7 +961,15 @@ export default function TransfersClient({
                   }
                 >
                   {isOwned ? (
-                    <UserRound size={18} aria-hidden="true" />
+                    <>
+                      <UserMinus size={18} aria-hidden="true" />
+                      <span
+                        className="text-[11px] font-semibold"
+                        data-localize="off"
+                      >
+                        {language === "th" ? "นำออก" : "Remove"}
+                      </span>
+                    </>
                   ) : (
                     <Plus size={13} aria-hidden="true" />
                   )}
@@ -934,6 +977,37 @@ export default function TransfersClient({
               </article>
             );
           })}
+          {nextBatch > 0 && (
+            <div className="p-3">
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full"
+                onClick={(event) => {
+                  const list = event.currentTarget.closest(
+                    ".compact-market-list",
+                  );
+                  setExpandedResults({
+                    filters,
+                    limit: limit + marketBatchSize,
+                  });
+                  window.requestAnimationFrame(() => {
+                    list
+                      ?.querySelectorAll<HTMLButtonElement>(
+                        ".compact-market-player-button",
+                      )
+                      [visiblePlayers.length]?.focus();
+                  });
+                }}
+              >
+                <span data-localize="off">
+                  {language === "th"
+                    ? `ดูเพิ่มอีก ${nextBatch} คน`
+                    : `Show ${nextBatch} more`}
+                </span>
+              </Button>
+            </div>
+          )}
           {players.length === 0 && (
             <div className="empty-state compact-market-empty">
               <Search size={24} />

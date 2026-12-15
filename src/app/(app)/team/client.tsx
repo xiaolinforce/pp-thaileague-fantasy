@@ -924,7 +924,7 @@ export default function TeamClient({
       ) <= 1;
 
     setWorkspaceView(nextView);
-    if (window.matchMedia("(width < 48rem)").matches && tabsArePinned) {
+    if (window.matchMedia("(width < 80rem)").matches && tabsArePinned) {
       window.requestAnimationFrame(() => {
         document
           .querySelector(".unified-team-workspace")
@@ -934,6 +934,7 @@ export default function TeamClient({
   };
 
   const replaceDraftMembers = (nextMembers: DraftLineupMember[]) => {
+    if (!canEditNow()) return;
     setMembers(nextMembers);
     setPreferredVacancySlotId((current) =>
       current &&
@@ -1184,6 +1185,11 @@ export default function TeamClient({
   const showPurchaseGuidance =
     (showSquadGuidance || isGuest) && isEditable && vacancies.length > 0;
   const interactionsDisabled = !isEditable || isAutoFilling;
+  const deadline = Date.parse(fantasy.gameweek.deadlineAt);
+  // Background tabs can delay the countdown callback until after the deadline.
+  function canEditNow() {
+    return !interactionsDisabled && Date.now() < deadline;
+  }
   const remaining = Math.max(0, remainingMs ?? 0);
   const remainingDays = Math.floor(remaining / 86_400_000);
   const remainingHours = Math.floor((remaining % 86_400_000) / 3_600_000);
@@ -1379,13 +1385,24 @@ export default function TeamClient({
   }, []);
 
   useEffect(() => {
-    const deadline = new Date(fantasy.gameweek.deadlineAt).getTime();
-    const updateRemaining = () =>
-      setRemainingMs(Math.max(0, deadline - Date.now()));
+    let timer: number | undefined;
+    const updateRemaining = () => {
+      window.clearTimeout(timer);
+      const remaining = Math.max(0, deadline - Date.now());
+      setRemainingMs(remaining);
+      if (!remaining || fantasy.gameweek.status !== "open") {
+        setSwapFrom(null);
+        return;
+      }
+      timer = window.setTimeout(updateRemaining, Math.min(30_000, remaining));
+    };
     updateRemaining();
-    const interval = window.setInterval(updateRemaining, 30_000);
-    return () => window.clearInterval(interval);
-  }, [fantasy.gameweek.deadlineAt]);
+    document.addEventListener("visibilitychange", updateRemaining);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", updateRemaining);
+    };
+  }, [deadline, fantasy.gameweek.status]);
 
   useEffect(() => {
     setNavigationBlocked(hasUnsavedChanges);
@@ -1426,7 +1443,7 @@ export default function TeamClient({
   }, [swapFrom]);
 
   const saveTeam = () => {
-    if (!isEditable) {
+    if (!canEditNow()) {
       toast.error(translate("ปิดรับการจัดทีมสำหรับ Gameweek นี้แล้ว"));
       return;
     }
@@ -1497,14 +1514,14 @@ export default function TeamClient({
 
   const revertTeam = () => {
     const baselineMembers = fantasy.selection.baselineMembers;
-    if (!canRevertTeam || !baselineMembers || isPending || isAutoFilling) {
+    if (!canRevertTeam || !baselineMembers || isPending || !canEditNow()) {
       return;
     }
     applyRevertedTeam(baselineMembers, fantasy.selection.baselineActiveChip);
   };
 
   const autoFillVacancies = () => {
-    if (!isEditable || isAutoFilling || vacancies.length === 0) return;
+    if (!canEditNow() || vacancies.length === 0) return;
     setIsAutoFilling(true);
     startAutoFillTransition(async () => {
       try {
@@ -1563,8 +1580,13 @@ export default function TeamClient({
     </button>
   );
 
+  const selectChip = (chip: FantasyChip) => {
+    if (!canEditNow()) return;
+    setActiveChip((current) => (current === chip ? null : chip));
+  };
+
   const startSwap = (player: CompetitionPlayerView) => {
-    if (interactionsDisabled || !player.fantasyPlayerId) return;
+    if (!canEditNow() || !player.fantasyPlayerId) return;
     const member = members.find(
       (item) => item.fantasyPlayerId === player.fantasyPlayerId,
     );
@@ -1575,7 +1597,7 @@ export default function TeamClient({
   };
 
   const startVacancySwap = (slotId: string) => {
-    if (interactionsDisabled) return;
+    if (!canEditNow()) return;
     if (swapFrom === slotId) {
       setSwapFrom(null);
       return;
@@ -1587,7 +1609,7 @@ export default function TeamClient({
   };
 
   const removePlayer = (player: CompetitionPlayerView) => {
-    if (interactionsDisabled || !player.fantasyPlayerId) return;
+    if (!canEditNow() || !player.fantasyPlayerId) return;
     const member = members.find(
       (item) => item.fantasyPlayerId === player.fantasyPlayerId,
     );
@@ -1604,7 +1626,7 @@ export default function TeamClient({
   };
 
   const restoreSavedPlayer = (slotId: string) => {
-    if (interactionsDisabled) return;
+    if (!canEditNow()) return;
     const restoredMembers = restoreSavedPlayerToDraft(
       members,
       slotId,
@@ -1632,7 +1654,7 @@ export default function TeamClient({
     player: CompetitionPlayerView,
     role: "captain" | "vice_captain",
   ) => {
-    if (interactionsDisabled || !player.fantasyPlayerId) return;
+    if (!canEditNow() || !player.fantasyPlayerId) return;
     const oppositeRole = role === "captain" ? "vice_captain" : "captain";
     setMembers((current) => {
       const target = current.find(
@@ -1676,6 +1698,10 @@ export default function TeamClient({
       }
       return;
     }
+    if (!canEditNow()) {
+      setSwapFrom(null);
+      return;
+    }
     const target = members.find(
       (member) => member.fantasyPlayerId === player.fantasyPlayerId,
     );
@@ -1693,11 +1719,20 @@ export default function TeamClient({
   };
 
   const selectVacancy = (slotId: string, position: CompetitionPosition) => {
+    if (!canEditNow()) {
+      setSwapFrom(null);
+      return;
+    }
     if (!swapFrom) {
       setPreferredVacancySlotId(slotId);
       setMarketPosition(position);
-      if (window.matchMedia("(width < 48rem)").matches) {
+      if (window.matchMedia("(width < 80rem)").matches) {
         changeWorkspaceView("market");
+        window.requestAnimationFrame(() => {
+          document
+            .querySelector<HTMLElement>(".compact-market-list")
+            ?.focus({ preventScroll: true });
+        });
       }
       return;
     }
@@ -1930,9 +1965,7 @@ export default function TeamClient({
                   chipsRemaining={fantasy.chipsRemaining}
                   gameweekNumber={fantasy.gameweek.number}
                   interactionsDisabled={interactionsDisabled}
-                  onChipSelect={(chip) =>
-                    setActiveChip((current) => (current === chip ? null : chip))
-                  }
+                  onChipSelect={selectChip}
                   translate={translate}
                 />
               </div>
@@ -1950,11 +1983,7 @@ export default function TeamClient({
                       chipsRemaining={fantasy.chipsRemaining}
                       gameweekNumber={fantasy.gameweek.number}
                       interactionsDisabled={interactionsDisabled}
-                      onChipSelect={(chip) =>
-                        setActiveChip((current) =>
-                          current === chip ? null : chip,
-                        )
-                      }
+                      onChipSelect={selectChip}
                       translate={translate}
                     />
                   </AccordionContent>
