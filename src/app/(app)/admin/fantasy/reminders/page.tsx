@@ -19,6 +19,7 @@ import {
   AdminUrlSelect,
 } from "../components";
 import { AdminDate, Empty } from "../server-components";
+import { reminderNotice } from "./notice";
 import {
   createDeadlineCampaignAction,
   markStaleDeadlineBatchAction,
@@ -182,8 +183,16 @@ export default async function DeadlineRemindersPage({
     campaign &&
     campaign.deadlineAtSnapshot.getTime() !==
       data.targetWeek?.deadlineAt.getTime();
+  const noticeKey = await reminderNotice(
+    params.notice,
+    data.targetWeek?.number,
+    data.audience,
+    campaign?.id,
+  );
   const notice =
-    typeof params.notice === "string" ? noticeText[params.notice] : undefined;
+    noticeKey && Object.hasOwn(noticeText, noticeKey)
+      ? noticeText[noticeKey]
+      : undefined;
   const breakdown = [
     ["สมาชิกที่มีทีมใช้งาน", data.summary.member_teams],
     ["อีเมลสมาชิกที่ยืนยันแล้ว", data.summary.contactable],
@@ -517,7 +526,7 @@ export default async function DeadlineRemindersPage({
                 <span data-localize="off">{readiness.missing.join(", ")}</span>
               </AdminNotice>
             ) : null}
-            {deadlineChanged && params.notice !== "send-stale" ? (
+            {deadlineChanged && noticeKey !== "send-stale" ? (
               <AdminNotice
                 tone="warning"
                 title={noticeText["send-stale"].text}

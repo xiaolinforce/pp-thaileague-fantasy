@@ -15,15 +15,7 @@ import {
 } from "@/lib/email/deadline-campaign-service";
 import { sendAdminDeadlineTest } from "@/lib/email/deadline-admin-test";
 import { deadlineBatchNotice } from "@/lib/email/deadline-batch";
-
-function destination(gameweekNumber: number, audience: string, notice: string) {
-  const query = new URLSearchParams({
-    gw: String(gameweekNumber),
-    audience,
-    notice,
-  });
-  return `/admin/fantasy/reminders?${query}`;
-}
+import { destination } from "./notice";
 
 export async function createDeadlineCampaignAction(formData: FormData) {
   const admin = await requireAdmin();
@@ -36,7 +28,7 @@ export async function createDeadlineCampaignAction(formData: FormData) {
   );
   if (!week)
     redirect(
-      destination(
+      await destination(
         context.current?.number ?? 1,
         defaultDeadlineAudience,
         "invalid",
@@ -46,6 +38,7 @@ export async function createDeadlineCampaignAction(formData: FormData) {
     .filter((item) => item.number < week.number)
     .at(-1);
   let notice = "snapshot-error";
+  let campaignId: string | undefined;
   try {
     const result = await createDeadlineCampaign({
       gameweekId: week.id,
@@ -57,10 +50,11 @@ export async function createDeadlineCampaignAction(formData: FormData) {
       adminUserId: admin.user.id,
     });
     notice = result.created ? "snapshot-created" : "snapshot-exists";
+    campaignId = result.campaignId;
   } catch {
     // The admin page shows only a bounded error; no recipient data enters logs.
   }
-  redirect(destination(week.number, audience, notice));
+  redirect(await destination(week.number, audience, notice, campaignId));
 }
 
 export async function sendAdminDeadlineTestAction(formData: FormData) {
@@ -90,7 +84,7 @@ export async function sendAdminDeadlineTestAction(formData: FormData) {
       // Never reveal the administrator's address or provider details to the page.
     }
   }
-  redirect(destination(week?.number ?? 1, audience, notice));
+  redirect(await destination(week?.number ?? 1, audience, notice));
 }
 
 export async function sendDeadlineBatchAction(formData: FormData) {
@@ -101,6 +95,7 @@ export async function sendDeadlineBatchAction(formData: FormData) {
   );
   const campaignId = formData.get("campaignId");
   let notice = "send-error";
+  let confirmedCampaign: string | undefined;
   if (typeof campaignId === "string" && /^[0-9a-f-]{36}$/i.test(campaignId)) {
     try {
       const result = await sendNextDeadlineBatch({
@@ -108,15 +103,17 @@ export async function sendDeadlineBatchAction(formData: FormData) {
         confirmation: String(formData.get("confirmation") ?? ""),
       });
       notice = deadlineBatchNotice(result);
+      confirmedCampaign = campaignId;
     } catch {
       // A sending/uncertain row stays visible for manual review; never auto-retry.
     }
   }
   redirect(
-    destination(
+    await destination(
       Number.isSafeInteger(gameweekNumber) ? gameweekNumber : 1,
       audience,
       notice,
+      confirmedCampaign,
     ),
   );
 }
@@ -134,10 +131,11 @@ export async function markStaleDeadlineBatchAction(formData: FormData) {
     notice = "stale-reviewed";
   }
   redirect(
-    destination(
+    await destination(
       Number.isSafeInteger(gameweekNumber) ? gameweekNumber : 1,
       audience,
       notice,
+      notice === "stale-reviewed" ? String(campaignId) : undefined,
     ),
   );
 }
