@@ -221,27 +221,27 @@ function CreateLeagueDialog({
 function JoinLeagueDialog({
   open,
   onOpenChange,
-  initialCode,
+  invite,
   onLeagueOpened,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  initialCode: string;
+  invite?: LeagueInvitePreviewResult;
   onLeagueOpened: (leagueId: string) => void;
 }) {
   const { translate } = useLanguage();
-  const [code, setCode] = useState(
-    normalizeLeagueInviteCode(initialCode).slice(0, 8),
-  );
+  const [code, setCode] = useState(invite?.ok ? invite.inviteCode : "");
   const [preview, setPreview] = useState<
     Extract<LeagueInvitePreviewResult, { ok: true }> | undefined
-  >();
+  >(invite?.ok ? invite : undefined);
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(
+    invite && !invite.ok ? invite.message : "",
+  );
   const errorRef = useRef<HTMLParagraphElement>(null);
 
   const reset = () => {
-    setCode(normalizeLeagueInviteCode(initialCode).slice(0, 8));
+    setCode("");
     setPreview(undefined);
     setError("");
   };
@@ -570,12 +570,16 @@ function LeagueStandingsDialog({
 
 export function LeagueOverview({
   overview,
+  invite,
+  upgradeReturnTo,
 }: {
   overview: LeagueOverviewState;
+  invite?: LeagueInvitePreviewResult;
+  upgradeReturnTo?: string;
 }) {
   const router = useRouter();
   const [createOpen, setCreateOpen] = useState(false);
-  const [joinOpen, setJoinOpen] = useState(false);
+  const [joinOpen, setJoinOpen] = useState(Boolean(invite));
   const [selectedLeague, setSelectedLeague] = useState<SelectedLeague | null>(
     null,
   );
@@ -724,7 +728,20 @@ export function LeagueOverview({
             ) : null}
           </div>
 
-          {overview.privateLeagues.length > 0 ? (
+          {upgradeReturnTo && overview.isGuest && !overview.readOnly ? (
+            <div className="league-private-empty">
+              <p>
+                รหัสเชิญพร้อมแล้ว
+                สมัครสมาชิกเพื่อดูรายละเอียดและยืนยันเข้าร่วมลีกนี้
+              </p>
+              <Link
+                className="secondary-button"
+                href={`/upgrade?returnTo=${encodeURIComponent(upgradeReturnTo)}`}
+              >
+                สมัครสมาชิก
+              </Link>
+            </div>
+          ) : overview.privateLeagues.length > 0 ? (
             <ul className="league-private-list">
               {overview.privateLeagues.map((league) => (
                 <li key={league.id}>
@@ -765,7 +782,7 @@ export function LeagueOverview({
             <JoinLeagueDialog
               open={joinOpen}
               onOpenChange={setJoinOpen}
-              initialCode=""
+              invite={invite}
               onLeagueOpened={openPrivateLeague}
             />
           </>
@@ -803,12 +820,17 @@ type ConfirmAction = {
 function ConfirmationDialog({
   action,
   pending,
+  error,
+  errorRef,
   onClose,
 }: {
   action: ConfirmAction | null;
   pending: boolean;
+  error: string;
+  errorRef: React.RefObject<HTMLParagraphElement | null>;
   onClose: () => void;
 }) {
+  const { translate } = useLanguage();
   return (
     <Localized>
       <AlertDialog
@@ -817,11 +839,14 @@ function ConfirmationDialog({
       >
         <AlertDialogContent className="product-dialog">
           <AlertDialogHeader>
-            <AlertDialogTitle>{action?.title}</AlertDialogTitle>
-            <AlertDialogDescription>
+            <AlertDialogTitle data-localize="off" className="wrap-anywhere">
+              {action?.title}
+            </AlertDialogTitle>
+            <AlertDialogDescription data-localize="off">
               {action?.description}
             </AlertDialogDescription>
           </AlertDialogHeader>
+          <FormMessage message={translate(error)} error messageRef={errorRef} />
           <AlertDialogFooter>
             <AlertDialogCancel disabled={pending}>ยกเลิก</AlertDialogCancel>
             <AlertDialogAction
@@ -911,7 +936,8 @@ function RegenerateInviteDialog({
 
 export function LeagueDetail({ league }: { league: LeagueDetailState }) {
   const router = useRouter();
-  const { translate } = useLanguage();
+  const { language, translate } = useLanguage();
+  const th = language === "th";
   const isPrivateLeague = league.type === "private";
   const showMemberManagement =
     isPrivateLeague &&
@@ -928,6 +954,8 @@ export function LeagueDetail({ league }: { league: LeagueDetailState }) {
     null,
   );
   const errorRef = useRef<HTMLParagraphElement>(null);
+  const confirmErrorRef = useRef<HTMLParagraphElement>(null);
+  const [confirmError, setConfirmError] = useState("");
   const regenerateErrorRef = useRef<HTMLParagraphElement>(null);
 
   const reportFailure = (message: string) => {
@@ -1005,18 +1033,20 @@ export function LeagueDetail({ league }: { league: LeagueDetailState }) {
   ) => {
     if (pendingTask) return;
     setPendingTask(task);
-    setFormError("");
+    setConfirmError("");
+    const fail = (message: string) => {
+      setConfirmError(message);
+      window.requestAnimationFrame(() => confirmErrorRef.current?.focus());
+    };
     try {
       const result = await action();
-      if (!result.ok) return reportFailure(result.message);
+      if (!result.ok) return fail(result.message);
       setConfirmAction(null);
       toast.success(translate(result.message));
       if (destination) router.push(destination);
       router.refresh();
     } catch {
-      reportFailure(
-        "ทำรายการลีกไม่สำเร็จ กรุณาตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
-      );
+      fail("ทำรายการลีกไม่สำเร็จ กรุณาตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง");
     } finally {
       setPendingTask("");
     }
@@ -1089,7 +1119,13 @@ export function LeagueDetail({ league }: { league: LeagueDetailState }) {
                     {!isPrivateLeague ? <th scope="col">Transfer</th> : null}
                     {showMemberManagement ? (
                       <th scope="col">
-                        <span>จัดการสมาชิก</span>
+                        <span className="max-[769px]:sr-only">
+                          จัดการสมาชิก
+                        </span>
+                        <UsersRound
+                          className="ml-auto size-4 min-[769px]:hidden"
+                          aria-hidden="true"
+                        />
                       </th>
                     ) : null}
                   </tr>
@@ -1105,7 +1141,9 @@ export function LeagueDetail({ league }: { league: LeagueDetailState }) {
                       <td className="league-rank-cell">{standing.rank}</td>
                       <th scope="row">
                         <span className="league-team-name">
-                          <span data-localize="off">{standing.teamName}</span>
+                          <span data-localize="off" title={standing.teamName}>
+                            {standing.teamName}
+                          </span>
                         </span>
                       </th>
                       <td>{standing.gameweekPoints.toLocaleString()}</td>
@@ -1130,17 +1168,12 @@ export function LeagueDetail({ league }: { league: LeagueDetailState }) {
                               className="league-row-action"
                               onClick={() =>
                                 setConfirmAction({
-                                  title: (
-                                    <>
-                                      นำ{" "}
-                                      <span data-localize="off">
-                                        {standing.teamName}
-                                      </span>{" "}
-                                      ออกจากลีก?
-                                    </>
-                                  ),
-                                  description:
-                                    "ทีมนี้จะออกจากตารางอันดับ แต่สามารถใช้รหัสเชิญปัจจุบันเข้าร่วมใหม่ได้",
+                                  title: th
+                                    ? `นำ ${standing.teamName} ออกจากลีก?`
+                                    : `Remove ${standing.teamName} from this league?`,
+                                  description: th
+                                    ? "ทีมนี้จะออกจากตารางอันดับ แต่สามารถใช้รหัสเชิญปัจจุบันเข้าร่วมใหม่ได้"
+                                    : "This team will leave the standings and can rejoin using the current invite code.",
                                   label: "นำสมาชิกออก",
                                   run: () =>
                                     runConfirmed("remove", () =>
@@ -1151,9 +1184,15 @@ export function LeagueDetail({ league }: { league: LeagueDetailState }) {
                                     ),
                                 })
                               }
-                              aria-label={`นำ ${standing.teamName} ออกจากลีก`}
+                              data-localize="off"
+                              aria-label={
+                                th
+                                  ? `นำ ${standing.teamName} ออกจากลีก`
+                                  : `Remove ${standing.teamName} from this league`
+                              }
                             >
-                              <UserMinus aria-hidden="true" /> นำออก
+                              <UserMinus aria-hidden="true" />{" "}
+                              {translate("นำออก")}
                             </button>
                           )}
                         </td>
@@ -1294,14 +1333,12 @@ export function LeagueDetail({ league }: { league: LeagueDetailState }) {
                         className="league-danger-action"
                         onClick={() =>
                           setConfirmAction({
-                            title: (
-                              <>
-                                ลบ{" "}
-                                <span data-localize="off">{league.name}</span>?
-                              </>
-                            ),
-                            description:
-                              "ลีกและสมาชิกภาพจะถูกลบถาวร แต่ทีม คะแนน และประวัติ Fantasy ของทุกคนจะไม่เปลี่ยนแปลง",
+                            title: th
+                              ? `ลบ ${league.name}?`
+                              : `Delete ${league.name}?`,
+                            description: th
+                              ? "ลีกและสมาชิกภาพจะถูกลบถาวร แต่ทีม คะแนน และประวัติ Fantasy ของทุกคนจะไม่เปลี่ยนแปลง"
+                              : "This will permanently delete the league and its memberships. Everyone will keep their team, points and Fantasy history.",
                             label: "ลบลีกถาวร",
                             run: () =>
                               runConfirmed(
@@ -1333,13 +1370,12 @@ export function LeagueDetail({ league }: { league: LeagueDetailState }) {
                   className="secondary-button danger-button"
                   onClick={() =>
                     setConfirmAction({
-                      title: (
-                        <>
-                          ออกจาก <span data-localize="off">{league.name}</span>?
-                        </>
-                      ),
-                      description:
-                        "ทีมของคุณจะหายจากตารางอันดับลีกนี้ หากต้องการกลับมาต้องใช้รหัสเชิญที่ยังใช้งานได้",
+                      title: th
+                        ? `ออกจาก ${league.name}?`
+                        : `Leave ${league.name}?`,
+                      description: th
+                        ? "ทีมของคุณจะหายจากตารางอันดับลีกนี้ หากต้องการกลับมาต้องใช้รหัสเชิญที่ยังใช้งานได้"
+                        : "Your team will leave this league’s standings. You will need a valid invite code to rejoin.",
                       label: "ออกจากลีก",
                       run: () =>
                         runConfirmed(
@@ -1366,7 +1402,13 @@ export function LeagueDetail({ league }: { league: LeagueDetailState }) {
         <ConfirmationDialog
           action={league.readOnly ? null : confirmAction}
           pending={Boolean(pendingTask)}
-          onClose={() => !pendingTask && setConfirmAction(null)}
+          error={confirmError}
+          errorRef={confirmErrorRef}
+          onClose={() => {
+            if (pendingTask) return;
+            setConfirmAction(null);
+            setConfirmError("");
+          }}
         />
         <RegenerateInviteDialog
           open={!league.readOnly && regenerateOpen}
