@@ -18,7 +18,9 @@ import { checkEmailAvailabilityAction } from "@/app/auth-email-actions";
 import { useSetAppIdentity } from "@/components/fantasy/identity";
 import { Localized, useLanguage } from "@/components/fantasy/i18n";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { authClient } from "@/lib/auth/client";
+import { guestUpgradeWarning } from "@/lib/auth/guest-copy";
 import { authCompleteHref } from "@/lib/auth/return-to";
 
 const onboardingCopy = {
@@ -29,6 +31,11 @@ const onboardingCopy = {
     emailHeading: "เข้าสู่ระบบด้วยอีเมล",
     upgradeGoogle: "สมัครด้วย Google",
     upgradeEmail: "สมัครด้วยอีเมล",
+    keepTeam: "สมัครด้วยบัญชีใหม่เพื่อเก็บทีม Guest นี้",
+    upgradeUnavailable: "ขณะนี้ยังสมัครสมาชิกไม่ได้ คุณยังเล่นทีม Guest ต่อได้",
+    backToTeam: "กลับไปเล่นแบบ Guest",
+    invalidEmail: "กรุณากรอกอีเมลให้ถูกต้อง เช่น you@example.com",
+    otpSent: "ส่งรหัส OTP ไปยังอีเมลของคุณแล้ว",
     changeEmail: "เปลี่ยนอีเมลหรือขอรหัสใหม่",
     verificationFailed: "ยืนยันตัวตนไม่สำเร็จ กรุณาลองอีกครั้งก่อนขอรหัส OTP",
     retryVerification: "ลองยืนยันอีกครั้ง",
@@ -40,6 +47,12 @@ const onboardingCopy = {
     emailHeading: "Sign in with email",
     upgradeGoogle: "Sign up with Google",
     upgradeEmail: "Sign up with email",
+    keepTeam: "Sign up with a new account to keep your Guest team",
+    upgradeUnavailable:
+      "Sign-up is currently unavailable. You can keep playing as a Guest.",
+    backToTeam: "Keep playing as Guest",
+    invalidEmail: "Enter a valid email address, such as you@example.com.",
+    otpSent: "We sent a verification code to your email.",
     changeEmail: "Change email or get a new code",
     verificationFailed:
       "Verification failed. Please try again before requesting a code.",
@@ -189,6 +202,10 @@ export default function OnboardingClient({
   const { language, translate } = useLanguage();
   const copy = onboardingCopy[language];
   const [email, setEmail] = useState("");
+  const [emailValid, setEmailValid] = useState(false);
+  const [emailTouched, setEmailTouched] = useState(false);
+  const emailInput = useRef<HTMLInputElement>(null);
+  const otpInput = useRef<HTMLInputElement>(null);
   const [otp, setOtp] = useState("");
   const [otpSent, setOtpSent] = useState(false);
   const [emailUnavailable, setEmailUnavailable] = useState(!emailAvailable);
@@ -200,6 +217,18 @@ export default function OnboardingClient({
   const [error, setError] = useState("");
   const [authView, setAuthView] = useState<"choices" | "email">("choices");
   const busy = busyAction !== null;
+  const showEmailError = emailTouched && !emailValid && !otpSent;
+  const canRequestOtp =
+    emailEnabled &&
+    !emailUnavailable &&
+    emailValid &&
+    (!turnstileSiteKey || Boolean(captchaToken));
+
+  useEffect(() => {
+    if (authView === "email") {
+      (otpSent ? otpInput : emailInput).current?.focus();
+    }
+  }, [authView, otpSent]);
 
   const finishSignIn = async (guest = false) => {
     const completion = await completeAuthenticationAction({ returnTo });
@@ -334,6 +363,7 @@ export default function OnboardingClient({
 
   const showEmailForm = () => {
     setError("");
+    setEmailTouched(false);
     setAuthView("email");
   };
 
@@ -347,7 +377,18 @@ export default function OnboardingClient({
   };
 
   const emailAuthForm = (
-    <div className="email-auth-form">
+    <form
+      className="email-auth-form"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (busy) return;
+        if (otpSent) {
+          if (otp.length === 6) void verifyOtp();
+        } else if (canRequestOtp) {
+          void sendOtp();
+        }
+      }}
+    >
       <button
         type="button"
         className="auth-back-button"
@@ -363,37 +404,65 @@ export default function OnboardingClient({
       <label htmlFor="auth-email">อีเมล</label>
       <div className="auth-input-wrap">
         <Mail aria-hidden="true" />
-        <input
+        <Input
+          ref={emailInput}
           id="auth-email"
           name="email"
           type="email"
+          required
           value={email}
-          onChange={(event) => setEmail(event.target.value)}
+          onChange={(event) => {
+            setEmail(event.currentTarget.value);
+            setEmailValid(event.currentTarget.validity.valid);
+            setError("");
+          }}
+          onBlur={() => setEmailTouched(true)}
+          onInvalid={() => setEmailTouched(true)}
+          aria-invalid={showEmailError || undefined}
+          aria-describedby={showEmailError ? "auth-email-error" : undefined}
           placeholder="you@example.com"
           autoComplete="email"
           spellCheck={false}
           disabled={otpSent || busy}
         />
       </div>
+      {showEmailError && (
+        <p
+          role="alert"
+          id="auth-email-error"
+          className="auth-error"
+          data-localize="off"
+        >
+          {copy.invalidEmail}
+        </p>
+      )}
       {otpSent ? (
         <>
+          <p role="status" className="text-sm" data-localize="off">
+            {copy.otpSent}
+          </p>
           <label htmlFor="auth-otp">รหัส OTP 6 หลัก</label>
-          <input
+          <Input
+            ref={otpInput}
             id="auth-otp"
             name="otp"
             className="otp-input"
             inputMode="numeric"
             autoComplete="one-time-code"
+            required
+            readOnly={busy}
             maxLength={6}
             value={otp}
-            onChange={(event) => setOtp(event.target.value.replace(/\D/g, ""))}
+            onChange={(event) => {
+              setOtp(event.target.value.replace(/\D/g, ""));
+              setError("");
+            }}
             placeholder="000000"
             spellCheck={false}
           />
-          <button
-            type="button"
-            className="auth-button primary-auth-button"
-            onClick={verifyOtp}
+          <Button
+            type="submit"
+            className="auth-button primary-auth-button h-auto whitespace-normal"
             disabled={busy || otp.length !== 6}
             aria-busy={busyAction === "verify-otp"}
           >
@@ -407,11 +476,12 @@ export default function OnboardingClient({
                 ยืนยันและเริ่มเล่น <ArrowRight aria-hidden="true" />
               </>
             )}
-          </button>
+          </Button>
           <button
             type="button"
             className="auth-text-button"
             onClick={() => {
+              setError("");
               setOtpSent(false);
               setOtp("");
               setCaptchaToken("");
@@ -433,16 +503,10 @@ export default function OnboardingClient({
               onRetry={() => setCaptchaEpoch((value) => value + 1)}
             />
           )}
-          <button
-            type="button"
-            className="auth-button primary-auth-button"
-            onClick={sendOtp}
-            disabled={
-              busy ||
-              emailUnavailable ||
-              !email.includes("@") ||
-              Boolean(turnstileSiteKey && !captchaToken)
-            }
+          <Button
+            type="submit"
+            className="auth-button primary-auth-button h-auto whitespace-normal"
+            disabled={busy || !canRequestOtp}
             aria-busy={busyAction === "send-otp"}
           >
             {busyAction === "send-otp" ? (
@@ -455,10 +519,10 @@ export default function OnboardingClient({
                 ส่งรหัส OTP ทางอีเมล <ArrowRight aria-hidden="true" />
               </>
             )}
-          </button>
+          </Button>
         </>
       )}
-    </div>
+    </form>
   );
 
   const legalNotice = (
@@ -491,9 +555,27 @@ export default function OnboardingClient({
             className="upgrade-auth-panel"
             aria-labelledby="upgrade-title"
           >
-            <h1 id="upgrade-title" className="sr-only">
-              สมัครสมาชิก
+            <h1 id="upgrade-title" className="mb-2 text-xl font-bold">
+              {translate("สมัครสมาชิก")}
             </h1>
+            <div className="mb-4 grid gap-2 text-sm" data-localize="off">
+              {googleEnabled || (emailEnabled && !emailUnavailable) ? (
+                <>
+                  <p>{copy.keepTeam}</p>
+                  <p className="auth-email-status">
+                    {guestUpgradeWarning[language]}
+                  </p>
+                </>
+              ) : (
+                <p role="status">{copy.upgradeUnavailable}</p>
+              )}
+              <Link
+                href="/team"
+                className="inline-flex min-h-11 items-center justify-self-start underline"
+              >
+                {copy.backToTeam}
+              </Link>
+            </div>
             {authView === "choices" ? (
               <div className="auth-choice-stack">
                 <button
@@ -530,7 +612,10 @@ export default function OnboardingClient({
                   )}
                 </button>
                 {!googleEnabled ? (
-                  <p id="google-upgrade-unavailable" className="sr-only">
+                  <p
+                    id="google-upgrade-unavailable"
+                    className="auth-unavailable"
+                  >
                     การสมัครสมาชิกด้วย Google ยังไม่เปิดใช้งาน
                   </p>
                 ) : null}
@@ -541,11 +626,11 @@ export default function OnboardingClient({
                   onClick={showEmailForm}
                   disabled={busy || !emailEnabled || emailUnavailable}
                   aria-describedby={
-                    emailUnavailable
-                      ? "email-delivery-status"
-                      : emailEnabled
-                        ? undefined
-                        : "email-upgrade-unavailable"
+                    !emailEnabled
+                      ? "email-upgrade-unavailable"
+                      : emailUnavailable
+                        ? "email-delivery-status"
+                        : undefined
                   }
                   title={
                     emailEnabled
@@ -557,7 +642,10 @@ export default function OnboardingClient({
                   <span data-localize="off">{copy.upgradeEmail}</span>
                 </button>
                 {!emailEnabled ? (
-                  <p id="email-upgrade-unavailable" className="sr-only">
+                  <p
+                    id="email-upgrade-unavailable"
+                    className="auth-unavailable"
+                  >
                     การสมัครสมาชิกด้วยอีเมลยังไม่เปิดใช้งาน
                   </p>
                 ) : null}

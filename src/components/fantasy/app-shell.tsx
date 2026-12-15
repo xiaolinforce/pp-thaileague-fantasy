@@ -32,7 +32,7 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Fragment, useState, type ReactNode } from "react";
+import { Fragment, useRef, useState, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { DevelopmentLanguageTester } from "@/components/fantasy/development-language-tester";
 import { Localized, useLanguage } from "@/components/fantasy/i18n";
@@ -47,6 +47,16 @@ import {
 } from "@/components/ui/sheet";
 import { useAppIdentity } from "@/components/fantasy/identity";
 import { useNavigationBlocker } from "@/components/fantasy/navigation-blocker";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { buttonVariants } from "@/components/ui/button";
 import {
   Popover,
   PopoverContent,
@@ -225,9 +235,11 @@ function ManagerMenu({
   onNavigate?: () => void;
 }) {
   const router = useRouter();
-  const { requestNavigation } = useNavigationBlocker();
+  const { requestNavigation, isBlocked } = useNavigationBlocker();
   const { language, translate } = useLanguage();
   const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const [confirmSignOut, setConfirmSignOut] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const accountRouteActive = accountNavigation.some(
     ({ href }) => pathname === href,
@@ -266,12 +278,14 @@ function ManagerMenu({
           : "Could not sign out. Check your connection and try again.",
       );
     } finally {
+      setConfirmSignOut(false);
       setSigningOut(false);
     }
   };
 
   const trigger = (
     <button
+      ref={triggerRef}
       type="button"
       className={`manager-card manager-menu-trigger${accountRouteActive ? " active" : ""}`}
       aria-label={translate("เปิดเมนูทีม")}
@@ -334,7 +348,14 @@ function ManagerMenu({
         )}
         <button
           type="button"
-          onClick={signOut}
+          onClick={() => {
+            if (identity.isGuest || isBlocked) {
+              setOpen(false);
+              setConfirmSignOut(true);
+            } else {
+              void signOut();
+            }
+          }}
           disabled={signingOut}
           aria-busy={signingOut}
         >
@@ -348,17 +369,81 @@ function ManagerMenu({
   );
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger render={trigger} />
-      <PopoverContent
-        className="manager-menu-popover"
-        side="top"
-        align="start"
-        sideOffset={10}
+    <>
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger render={trigger} />
+        <PopoverContent
+          className="manager-menu-popover"
+          side="top"
+          align="start"
+          sideOffset={10}
+        >
+          {menu}
+        </PopoverContent>
+      </Popover>
+      <AlertDialog
+        open={confirmSignOut}
+        onOpenChange={(next) => {
+          if (!signingOut) setConfirmSignOut(next);
+        }}
       >
-        {menu}
-      </PopoverContent>
-    </Popover>
+        <AlertDialogContent
+          className="product-dialog max-h-[90dvh] overflow-y-auto"
+          finalFocus={triggerRef}
+        >
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {language === "th" ? "ออกจากระบบหรือไม่?" : "Sign out?"}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {identity.isGuest && (
+                <span className="block">
+                  {language === "th"
+                    ? "เมื่อออกจากระบบแล้ว คุณจะกลับมาใช้ทีม Guest นี้ไม่ได้ หากต้องการเก็บทีม ให้สมัครด้วยบัญชีใหม่ก่อน"
+                    : "You won’t be able to access this Guest team after signing out. To keep it, sign up with a new account first."}
+                </span>
+              )}
+              {isBlocked && (
+                <span className="block">
+                  {language === "th"
+                    ? "การเปลี่ยนแปลงที่ยังไม่ได้บันทึกจะหายไป"
+                    : "Your unsaved changes will be lost."}
+                </span>
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <div className="grid gap-2">
+            <AlertDialogCancel className="min-h-11" disabled={signingOut}>
+              {language === "th" ? "ยกเลิก" : "Cancel"}
+            </AlertDialogCancel>
+            {identity.isGuest && !signingOut && (
+              <Link
+                href="/upgrade"
+                className={buttonVariants({
+                  className:
+                    "min-h-11 bg-(--orange-action) hover:bg-(--orange-action-hover)",
+                })}
+                onNavigate={(event) => {
+                  setConfirmSignOut(false);
+                  closeAndNavigate(event, "/upgrade");
+                }}
+              >
+                {translate("สมัครสมาชิก")}
+              </Link>
+            )}
+            <AlertDialogAction
+              className="min-h-11"
+              variant="destructive"
+              onClick={signOut}
+              disabled={signingOut}
+              aria-busy={signingOut}
+            >
+              {translate(signingOut ? "กำลังออกจากระบบ…" : "ออกจากระบบ")}
+            </AlertDialogAction>
+          </div>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }
 

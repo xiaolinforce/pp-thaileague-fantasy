@@ -21,14 +21,19 @@ import {
   useSetAppIdentity,
 } from "@/components/fantasy/identity";
 import { useLanguage } from "@/components/fantasy/i18n";
+import { useNavigationBlocker } from "@/components/fantasy/navigation-blocker";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { toast } from "@/components/ui/sonner";
 import { normalizeFantasyName, validateFantasyName } from "@/lib/auth/names";
+import { guestUpgradeWarning } from "@/lib/auth/guest-copy";
 
 export function ProfileClient({ readOnly }: { readOnly: boolean }) {
   const router = useRouter();
   const { language, translate } = useLanguage();
   const identity = useAppIdentity();
   const setIdentity = useSetAppIdentity();
+  const { setNavigationBlocked } = useNavigationBlocker();
   const [teamName, setTeamName] = useState(identity?.teamName ?? "");
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
@@ -44,12 +49,16 @@ export function ProfileClient({ readOnly }: { readOnly: boolean }) {
 
   useEffect(() => {
     if (!hasNameChanges) return;
+    setNavigationBlocked(true);
     const warnBeforeUnload = (event: BeforeUnloadEvent) => {
       event.preventDefault();
     };
     window.addEventListener("beforeunload", warnBeforeUnload);
-    return () => window.removeEventListener("beforeunload", warnBeforeUnload);
-  }, [hasNameChanges]);
+    return () => {
+      window.removeEventListener("beforeunload", warnBeforeUnload);
+      setNavigationBlocked(false);
+    };
+  }, [hasNameChanges, setNavigationBlocked]);
 
   const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -181,7 +190,7 @@ export function ProfileClient({ readOnly }: { readOnly: boolean }) {
             </div>
 
             <div className="account-team-name-field">
-              <input
+              <Input
                 id="team-name"
                 name="teamName"
                 value={teamName}
@@ -190,19 +199,25 @@ export function ProfileClient({ readOnly }: { readOnly: boolean }) {
                   setFormError("");
                   setFormStatus("");
                 }}
-                readOnly={!canEditTeamName}
+                readOnly={!canEditTeamName || saving}
                 autoComplete="off"
                 spellCheck={false}
                 aria-labelledby="team-heading"
                 aria-describedby={`team-name-help${formError ? " team-name-error" : ""}`}
                 aria-invalid={Boolean(formError)}
               />
-              <small id="team-name-help">
+              <small id="team-name-help" data-localize="off">
                 {readOnly
                   ? translate("ฤดูกาลสิ้นสุดแล้ว")
-                  : language === "th"
-                    ? `เปลี่ยนชื่อทีมได้อีก ${identity?.teamNameChangesRemaining ?? 0} ครั้งในฤดูกาลนี้`
-                    : `${identity?.teamNameChangesRemaining ?? 0} team-name changes remaining this season`}
+                  : identity?.isGuest
+                    ? translate("Guest ใช้ชื่อทีมแบบสุ่มและเปลี่ยนไม่ได้")
+                    : teamNameLocked
+                      ? translate(
+                          "ใช้สิทธิ์เปลี่ยนชื่อทีมครบแล้วสำหรับฤดูกาลนี้",
+                        )
+                      : language === "th"
+                        ? `เปลี่ยนชื่อทีมได้อีก ${identity?.teamNameChangesRemaining ?? 0} ครั้งในฤดูกาลนี้`
+                        : `${identity?.teamNameChangesRemaining ?? 0} team-name changes remaining this season`}
               </small>
               {formError ? (
                 <p
@@ -217,24 +232,32 @@ export function ProfileClient({ readOnly }: { readOnly: boolean }) {
               ) : null}
             </div>
 
-            <div className="account-card-action-row">
-              <div className="profile-form-feedback" aria-live="polite">
-                {!formError && formStatus ? <p>{formStatus}</p> : null}
-              </div>
-              <button
-                type="submit"
-                className="primary-button"
-                disabled={saving || !canEditTeamName || !hasNameChanges}
-                aria-busy={saving}
-              >
-                {saving ? (
-                  <LoaderCircle className="spin" size={17} aria-hidden="true" />
-                ) : (
-                  <Save size={17} aria-hidden="true" />
+            {(canEditTeamName || formStatus) && (
+              <div className="account-card-action-row">
+                <div className="profile-form-feedback" aria-live="polite">
+                  {!formError && formStatus ? <p>{formStatus}</p> : null}
+                </div>
+                {canEditTeamName && (
+                  <Button
+                    type="submit"
+                    className="primary-button"
+                    disabled={saving || !hasNameChanges}
+                    aria-busy={saving}
+                  >
+                    {saving ? (
+                      <LoaderCircle
+                        className="spin"
+                        size={17}
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <Save size={17} aria-hidden="true" />
+                    )}
+                    {saving ? "กำลังบันทึก…" : "บันทึกชื่อทีม"}
+                  </Button>
                 )}
-                {saving ? "กำลังบันทึก…" : "บันทึกชื่อทีม"}
-              </button>
-            </div>
+              </div>
+            )}
           </form>
 
           {identity?.isGuest ? (
@@ -254,22 +277,25 @@ export function ProfileClient({ readOnly }: { readOnly: boolean }) {
               <ul className="account-benefit-list">
                 {(language === "th"
                   ? [
-                      "เก็บทีมนี้ไว้ในบัญชีของคุณ",
+                      "เก็บทีมนี้ไว้เมื่อสมัครด้วยบัญชีใหม่",
                       "เล่นต่อได้ทุกอุปกรณ์",
                       "เข้าร่วมลีกส่วนตัวกับเพื่อน",
                     ]
                   : [
-                      "Keep this team in your account",
+                      "Keep this team when signing up with a new account",
                       "Play on any device",
                       "Join private leagues with friends",
                     ]
                 ).map((benefit) => (
                   <li key={benefit}>
                     <Check aria-hidden="true" />
-                    <span>{benefit}</span>
+                    <span data-localize="off">{benefit}</span>
                   </li>
                 ))}
               </ul>
+              <p className="account-guest-description" data-localize="off">
+                {guestUpgradeWarning[language]}
+              </p>
               <div className="account-card-action-row">
                 <Link href="/upgrade" className="primary-button">
                   <UserPlus size={17} aria-hidden="true" />
