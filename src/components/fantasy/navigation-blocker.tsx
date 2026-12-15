@@ -4,6 +4,8 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
+  useId,
   useMemo,
   useState,
   type ReactNode,
@@ -26,7 +28,8 @@ type NavigationEvent = {
 };
 
 type NavigationBlockerContextValue = {
-  setNavigationBlocked: (blocked: boolean) => void;
+  isBlocked: boolean;
+  updateBlocker: (id: string, blocked: boolean) => void;
   requestNavigation: (event: NavigationEvent, href: string) => boolean;
 };
 
@@ -41,11 +44,21 @@ export function NavigationBlockerProvider({
   const router = useRouter();
   const pathname = usePathname();
   const { translate } = useLanguage();
-  const [isBlocked, setIsBlocked] = useState(false);
+  const [blockers, setBlockers] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
+  const isBlocked = blockers.size > 0;
   const [pendingHref, setPendingHref] = useState<string | null>(null);
 
-  const setNavigationBlocked = useCallback((blocked: boolean) => {
-    setIsBlocked(blocked);
+  // One editor finishing a save must not release another editor's draft.
+  const updateBlocker = useCallback((id: string, blocked: boolean) => {
+    setBlockers((current) => {
+      if (current.has(id) === blocked) return current;
+      const next = new Set(current);
+      if (blocked) next.add(id);
+      else next.delete(id);
+      return next;
+    });
   }, []);
 
   const requestNavigation = useCallback(
@@ -59,13 +72,12 @@ export function NavigationBlockerProvider({
   );
 
   const value = useMemo(
-    () => ({ setNavigationBlocked, requestNavigation }),
-    [requestNavigation, setNavigationBlocked],
+    () => ({ isBlocked, updateBlocker, requestNavigation }),
+    [isBlocked, requestNavigation, updateBlocker],
   );
 
   const leavePage = () => {
     if (!pendingHref) return;
-    setIsBlocked(false);
     router.push(pendingHref);
     setPendingHref(null);
   };
@@ -110,10 +122,21 @@ export function NavigationBlockerProvider({
 
 export function useNavigationBlocker() {
   const context = useContext(NavigationBlockerContext);
+  const id = useId();
+  const update = context?.updateBlocker;
+  const setNavigationBlocked = useCallback(
+    (blocked: boolean) => update?.(id, blocked),
+    [id, update],
+  );
+  useEffect(() => () => setNavigationBlocked(false), [setNavigationBlocked]);
   if (!context) {
     throw new Error(
       "useNavigationBlocker must be used within NavigationBlockerProvider",
     );
   }
-  return context;
+  return {
+    isBlocked: context.isBlocked,
+    requestNavigation: context.requestNavigation,
+    setNavigationBlocked,
+  };
 }
