@@ -239,6 +239,7 @@ export default async function DeadlineRemindersPage({
         <div className={adminStyles.toolbar}>
           <AdminUrlSelect
             name="gw"
+            reset={["notice"]}
             label="Gameweek ที่จะเตือน"
             value={data.targetWeek ? String(data.targetWeek.number) : undefined}
             options={data.weeks.map((week) => ({
@@ -249,6 +250,7 @@ export default async function DeadlineRemindersPage({
           <div className={styles.audienceSelect}>
             <AdminUrlSelect
               name="audience"
+              reset={["notice"]}
               label="กลุ่มผู้รับ"
               value={data.audience}
               options={data.audienceOptions.map((option) => ({

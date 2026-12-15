@@ -25,11 +25,11 @@ import {
   AdminLocalized,
   AdminName,
   AdminNotice,
+  GuardedLink,
   Status,
 } from "../components";
 import { MatchEditor } from "./editor";
 import local from "./editor.module.css";
-import { GuardedLink } from "./guarded-link";
 
 const path = "/admin/fantasy/thai-football";
 

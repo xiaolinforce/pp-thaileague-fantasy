@@ -447,7 +447,7 @@ export function NewsEditor({
               <Input
                 ref={fileInput}
                 id="news-image-file"
-                className={`sr-only ${styles.imageFileInput}`}
+                className={styles.imageFileInput}
                 type="file"
                 accept={mediaImageInputTypes.join(",")}
                 aria-describedby="news-image-file-status news-image-file-note"

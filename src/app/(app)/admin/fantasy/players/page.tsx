@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { getRequestLanguage } from "@/lib/i18n/server";
 import { getFantasyRules } from "@/lib/fantasy/rules";
 import { updateFantasyPlayerClassificationAction } from "@/app/fantasy-actions";
 import { getAdminPlayerOptions, type AdminParams } from "@/data/admin";
@@ -10,7 +10,8 @@ import {
   AdminLocalized,
   AdminName,
   AdminUrlSelect,
-  LinkPendingHint,
+  GuardedLink,
+  PlayerEditorPanel,
   NameOption,
   Pagination,
 } from "../components";
@@ -23,7 +24,10 @@ export default async function Players({
 }: {
   searchParams: Promise<AdminParams>;
 }) {
-  const data = await getAdminPlayerOptions(await searchParams);
+  const [data, language] = await Promise.all([
+    getAdminPlayerOptions(await searchParams),
+    getRequestLanguage(),
+  ]);
   const tierSlots = getFantasyRules(
     data.week?.tierRulesVersion ?? "two-tier-v1",
   ).tierSlots;
@@ -70,7 +74,9 @@ export default async function Players({
               name="q"
               defaultValue={data.query}
               maxLength={100}
-              placeholder="ชื่อไทยหรืออังกฤษ"
+              placeholder={
+                language === "th" ? "ชื่อไทยหรืออังกฤษ" : "Thai or English name"
+              }
             />
           </label>
           <label>
@@ -148,15 +154,13 @@ export default async function Players({
                       }
                     >
                       <td>
-                        <Link
-                          prefetch={false}
+                        <GuardedLink
                           scroll={false}
                           className={styles.link}
                           href={rowHref(p.id)}
                         >
                           <AdminName th={p.th} en={p.en} />
-                          <LinkPendingHint />
-                        </Link>
+                        </GuardedLink>
                         <span className={styles.cellMeta}>
                           <AdminName th={p.club_th} en={p.club_en} />
                         </span>
@@ -181,9 +185,9 @@ export default async function Players({
           />
         </section>
 
-        <section
-          className={`${styles.panel} ${styles.stickyPanel} ${data.player ? styles.editorFirst : ""}`}
-          aria-labelledby="player-editor"
+        <PlayerEditorPanel
+          playerId={data.player?.id}
+          labelledBy="player-editor"
         >
           {data.player && data.week && data.state ? (
             <>
@@ -295,7 +299,7 @@ export default async function Players({
               </p>
             </>
           )}
-        </section>
+        </PlayerEditorPanel>
       </div>
     </AdminLocalized>
   );

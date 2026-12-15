@@ -1001,9 +1001,8 @@
 /* A sticky editor taller than the viewport would hide its save action. */
 .stickyPanel {
   position: sticky;
-  top: 24px;
-  max-height: calc(100vh - 48px);
-  max-height: calc(100dvh - 48px);
+  top: calc(var(--compact-topbar-height, 0px) + 24px);
+  max-height: calc(100dvh - var(--compact-topbar-height, 0px) - 48px);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -1070,8 +1069,11 @@
   }
   .stickyPanel {
     position: static;
+    max-height: none;
+    overflow: visible;
   }
   .workbench > .editorFirst {
     order: -1;
+    scroll-margin-top: calc(var(--compact-topbar-height, 0px) + 16px);
   }
 }

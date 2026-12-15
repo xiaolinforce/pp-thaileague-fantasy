@@ -36,10 +36,12 @@ const messages: Record<string, [string, string]> = {
 export function MatchLifecycle({
   gameweekId,
   number,
+  lastWeek,
   status,
 }: {
   gameweekId: string;
   number: number;
+  lastWeek: boolean;
   status: string;
 }) {
   const { language } = useLanguage();
@@ -51,17 +53,24 @@ export function MatchLifecycle({
   if (!(status === "open" || status === "provisional")) return null;
   const lock = status === "open";
   const english = language === "en";
+  const consequence = english
+    ? lastWeek
+      ? "close the season"
+      : "open the next Gameweek"
+    : lastWeek
+      ? "ปิดฤดูกาล"
+      : "เปิด Gameweek ถัดไป";
   const label = lock
     ? english
-      ? `Lock GW ${number} and open the next Gameweek`
-      : `ล็อก GW ${number} และเปิด Gameweek ถัดไป`
+      ? `Lock GW ${number} and ${consequence}`
+      : `ล็อก GW ${number} และ${consequence}`
     : english
       ? `Finalize GW ${number} scores`
       : `ยืนยันคะแนน Final ของ GW ${number}`;
   const description = lock
     ? english
-      ? `Lock every squad for GW ${number} once its first match has kicked off, then open the next Gameweek. Managers can no longer edit this Gameweek.`
-      : `ล็อกทีมทั้งหมดของ GW ${number} เมื่อแมตช์แรกเริ่มแข่งแล้ว และเปิด Gameweek ถัดไป ผู้เล่นจะแก้ทีมใน GW นี้ไม่ได้อีก`
+      ? `Lock every squad for GW ${number} once its first match has kicked off, then ${consequence}. Managers can no longer edit this Gameweek.`
+      : `ล็อกทีมทั้งหมดของ GW ${number} เมื่อแมตช์แรกเริ่มแข่งแล้ว และ${consequence} ผู้เล่นจะแก้ทีมใน GW นี้ไม่ได้อีก`
     : english
       ? `Recalculate GW ${number} and finalize scores for every team. Import every match before continuing.`
       : `คำนวณคะแนน GW ${number} ใหม่และยืนยันเป็น Final สำหรับทุกทีม นำเข้าสถิติให้ครบทุกแมตช์ก่อนดำเนินการ`;

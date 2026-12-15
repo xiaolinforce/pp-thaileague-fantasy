@@ -299,7 +299,7 @@
 
 .previewPanel {
   position: sticky;
-  top: 24px;
+  top: calc(var(--compact-topbar-height, 0px) + 24px);
 }
 
 .previewTitle {

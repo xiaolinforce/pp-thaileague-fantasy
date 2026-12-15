@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
   useTransition,
+  type ComponentProps,
   type ReactNode,
 } from "react";
 import { useRouter } from "next/navigation";
@@ -42,6 +43,60 @@ import {
 export function LinkPendingHint() {
   const { pending } = useLinkStatus();
   return pending ? <AdminPendingIndicator /> : null;
+}
+
+/** Keep drafts on cancel; modified clicks opening a new tab leave this page intact. */
+export function GuardedLink({
+  href,
+  children,
+  ...props
+}: Omit<ComponentProps<typeof Link>, "href" | "onNavigate"> & {
+  href: string;
+}) {
+  const { requestNavigation } = useNavigationBlocker();
+  return (
+    <Link
+      {...props}
+      href={href}
+      prefetch={false}
+      onNavigate={(event) => {
+        requestNavigation(event, href);
+      }}
+    >
+      {children}
+      <LinkPendingHint />
+    </Link>
+  );
+}
+
+/** Compact workbenches place the editor above the list, outside the current view. */
+export function PlayerEditorPanel({
+  playerId,
+  labelledBy,
+  children,
+}: {
+  playerId?: string;
+  labelledBy: string;
+  children: ReactNode;
+}) {
+  const panel = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!playerId || !panel.current) return;
+    panel.current.scrollTop = 0;
+    if (!window.matchMedia("(max-width: 1100px)").matches) return;
+    panel.current.focus({ preventScroll: true });
+    panel.current.scrollIntoView({ block: "start" });
+  }, [playerId]);
+  return (
+    <section
+      ref={panel}
+      tabIndex={-1}
+      className={`${styles.panel} ${styles.stickyPanel} ${playerId ? styles.editorFirst : ""}`}
+      aria-labelledby={labelledBy}
+    >
+      {children}
+    </section>
+  );
 }
 
 export function AdminLocalized({ children }: { children: ReactNode }) {
@@ -382,38 +437,29 @@ export function Pagination({
       {pages > 1 ? (
         <div className={styles.pageLinks}>
           {page > 1 ? (
-            <Link
-              prefetch={false}
-              className={styles.pageLink}
-              href={url(page - 1)}
-            >
+            <GuardedLink className={styles.pageLink} href={url(page - 1)}>
               {t("ก่อนหน้า")}
-            </Link>
+            </GuardedLink>
           ) : null}
           {numbers.map((n, index) => (
             <Fragment key={n}>
               {index > 0 && n - numbers[index - 1] > 1 ? (
                 <span aria-hidden="true">…</span>
               ) : null}
-              <Link
-                prefetch={false}
+              <GuardedLink
                 className={styles.pageLink}
                 href={url(n)}
                 aria-current={n === page ? "page" : undefined}
                 aria-label={`${t("หน้า")} ${n}`}
               >
                 {n}
-              </Link>
+              </GuardedLink>
             </Fragment>
           ))}
           {page < pages ? (
-            <Link
-              prefetch={false}
-              className={styles.pageLink}
-              href={url(page + 1)}
-            >
+            <GuardedLink className={styles.pageLink} href={url(page + 1)}>
               {t("ถัดไป")}
-            </Link>
+            </GuardedLink>
           ) : null}
         </div>
       ) : null}

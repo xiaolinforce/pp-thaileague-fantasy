@@ -270,11 +270,14 @@ export function TeamAliasesEditor({
         }}
       >
         <DialogContent
-          showCloseButton={false}
+          mobileLayout="sheet"
+          sheetOnTablet
+          className="desktop:max-h-[calc(100dvh-2rem)] desktop:max-w-lg desktop:overflow-y-auto"
+          closeLabel={language === "th" ? "ปิด" : "Close"}
           finalFocus={opener}
           data-localize="off"
         >
-          <DialogHeader>
+          <DialogHeader className="desktop:pr-8">
             <DialogTitle>{editing ? copy.edit : copy.add}</DialogTitle>
             <DialogDescription>{copy.description}</DialogDescription>
           </DialogHeader>
@@ -469,7 +472,7 @@ function AliasForm({
           {copy[error]}
         </p>
       )}
-      <div className={admin.actions}>
+      <div className={`${admin.actions} sticky bottom-0 bg-popover py-2`}>
         <AdminActionButton
           pending={pending}
           pendingLabel={copy.saving}

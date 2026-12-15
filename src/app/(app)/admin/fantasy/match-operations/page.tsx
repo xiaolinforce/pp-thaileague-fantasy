@@ -1,4 +1,3 @@
-import Link from "next/link";
 import {
   getMatchOperation,
   type MatchOperationParams,
@@ -8,6 +7,7 @@ import {
   AdminFilters,
   AdminName,
   AdminNotice,
+  GuardedLink,
   NameOption,
   Status,
 } from "../components";
@@ -54,18 +54,26 @@ export default async function MatchOperations({
     editor,
     editorError,
   } = await getMatchOperation(await searchParams);
+  const lastWeek = week.number === weeks.at(-1)?.number;
+  const guide =
+    lastWeek && week.status === "open"
+      ? {
+          th: "เปิดรับจัดทีมอยู่ เมื่อแมตช์แรกเริ่มแข่งแล้ว ให้ล็อกทีมและปิดฤดูกาล",
+          en: "Open for team selection. Once the first match kicks off, lock squads and close the season.",
+        }
+      : statusGuide[week.status];
   return (
     <>
       <AdminHeading
         title="นำเข้าผลและคะแนน"
         description="บันทึกผลการแข่งขัน เหตุการณ์ และคะแนนทั้งแมตช์"
       >
-        <Link
+        <GuardedLink
           className={styles.link}
           href={`/admin/fantasy/match-operations/report?gw=${week.number}`}
         >
           <AdminName th="รายงานประจำ Gameweek" en="Gameweek report" />
-        </Link>
+        </GuardedLink>
       </AdminHeading>
       <section className={styles.panel}>
         <AdminFilters
@@ -123,6 +131,7 @@ export default async function MatchOperations({
           key={`score-${fixture.id}`}
           fixtureId={fixture.id}
           revision={fixture.revision}
+          fixtureName={{ th: fixture.th, en: fixture.en }}
           homeScore={fixture.home}
           awayScore={fixture.away}
           awaitingMatchImport={fixture.awaitingMatchImport}
@@ -140,12 +149,9 @@ export default async function MatchOperations({
               </h2>
               <Status value={week.status} />
             </div>
-            {statusGuide[week.status] ? (
+            {guide ? (
               <p className={styles.hint}>
-                <AdminName
-                  th={statusGuide[week.status].th}
-                  en={statusGuide[week.status].en}
-                />
+                <AdminName {...guide} />
               </p>
             ) : null}
           </div>
@@ -164,6 +170,7 @@ export default async function MatchOperations({
           key={week.id}
           gameweekId={week.id}
           number={week.number}
+          lastWeek={lastWeek}
           status={week.status}
         />
       </section>

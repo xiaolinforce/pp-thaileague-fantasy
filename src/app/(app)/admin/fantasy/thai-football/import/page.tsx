@@ -3,8 +3,7 @@ import { TranslationNamespace } from "@/components/fantasy/i18n";
 import { requireAdmin } from "@/lib/auth/context";
 import { isThaiFootballMonth } from "@/lib/thai-football-month";
 import styles from "../../admin.module.css";
-import { AdminHeading, AdminName } from "../../components";
-import { GuardedLink } from "../guarded-link";
+import { AdminHeading, AdminName, GuardedLink } from "../../components";
 import { ThaiFootballImport } from "./client";
 import { importTranslations } from "./copy";
 

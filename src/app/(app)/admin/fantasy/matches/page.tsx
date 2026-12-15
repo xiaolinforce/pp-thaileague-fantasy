@@ -1,4 +1,3 @@
-import Link from "next/link";
 import {
   saveFixtureHighlightAction,
   savePlayerMatchStatsAction,
@@ -16,7 +15,8 @@ import {
   AdminLocalized,
   AdminName,
   AdminNotice,
-  LinkPendingHint,
+  GuardedLink,
+  PlayerEditorPanel,
   NameOption,
   Status,
 } from "../components";
@@ -138,13 +138,12 @@ export default async function Matches({
         title="ผลการแข่งขันและสถิติ"
         description="เลือกคู่แข่งขัน แล้วเลือกนักเตะจากรายชื่อเพื่อตรวจและแก้ไขสถิติ"
       >
-        <Link
+        <GuardedLink
           className={styles.link}
           href={`/admin/fantasy/match-operations?gw=${data.gw}${fixture ? "&fixture=" + fixture.id : ""}`}
         >
           <AdminName th="นำเข้าทั้งแมตช์" en="Import whole match" />
-          <LinkPendingHint />
-        </Link>
+        </GuardedLink>
       </AdminHeading>
       <section className={styles.panel} aria-label="เลือกการแข่งขัน">
         <AdminFilters
@@ -263,15 +262,13 @@ export default async function Matches({
                           }
                         >
                           <td>
-                            <Link
-                              prefetch={false}
+                            <GuardedLink
                               scroll={false}
                               className={styles.link}
                               href={playerHref(p.id)}
                             >
                               <AdminName th={p.th} en={p.en} />
-                              <LinkPendingHint />
-                            </Link>
+                            </GuardedLink>
                           </td>
                           <td>{positionShort[p.position] ?? p.position}</td>
                           <td className={styles.num}>{p.minutes ?? "—"}</td>
@@ -291,10 +288,7 @@ export default async function Matches({
             )}
           </section>
 
-          <section
-            className={`${styles.panel} ${styles.stickyPanel} ${player ? styles.editorFirst : ""}`}
-            aria-labelledby="stats-editor"
-          >
+          <PlayerEditorPanel playerId={player?.id} labelledBy="stats-editor">
             {fixture.awaiting_match_import ? (
               <>
                 <h2 id="stats-editor">
@@ -309,7 +303,7 @@ export default async function Matches({
                     en="Import the whole match before editing individual stats."
                   />
                 </p>
-                <Link
+                <GuardedLink
                   className={styles.link}
                   href={`/admin/fantasy/match-operations?gw=${data.gw}&fixture=${fixture.id}`}
                 >
@@ -317,7 +311,7 @@ export default async function Matches({
                     th="ไปหน้านำเข้าผลและคะแนน"
                     en="Go to Import results and points"
                   />
-                </Link>
+                </GuardedLink>
               </>
             ) : !statsRevision ? (
               <>
@@ -430,7 +424,7 @@ export default async function Matches({
                 </p>
               </>
             )}
-          </section>
+          </PlayerEditorPanel>
         </div>
       ) : (
         <section className={styles.panel}>
