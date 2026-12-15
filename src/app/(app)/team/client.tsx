@@ -771,6 +771,7 @@ function VacantSquadSlot({
           type="button"
           className="vacant-squad-slot"
           id={`squad-vacancy-${slotId}`}
+          disabled={actionsDisabled}
           onClick={onSelect}
           aria-label={
             language === "th"
