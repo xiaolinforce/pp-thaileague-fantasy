@@ -2,7 +2,10 @@ import { FantasySignIn } from "@/app/fantasy-sign-in";
 import { AppShell } from "@/components/fantasy/app-shell";
 import { getLeagueOverview } from "@/data/leagues";
 import { getAuthSession } from "@/lib/auth/context";
-import { normalizeLeagueInviteCode } from "@/lib/fantasy/leagues";
+import {
+  LEAGUE_INVITE_CODE_LENGTH,
+  normalizeLeagueInviteCode,
+} from "@/lib/fantasy/leagues";
 import { previewPrivateLeagueInviteAction } from "./actions";
 import { LeagueOverview } from "./client";
 
@@ -33,7 +36,13 @@ export default async function LeaguesPage({
         <LeagueOverview
           key={returnTo}
           overview={overview}
-          invite={invite}
+          invite={
+            invite &&
+            !invite.ok &&
+            inviteCode.length <= LEAGUE_INVITE_CODE_LENGTH
+              ? { ...invite, inviteCode }
+              : invite
+          }
           upgradeReturnTo={
             overview.isGuest && inviteCode ? returnTo : undefined
           }

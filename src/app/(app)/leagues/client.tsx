@@ -218,6 +218,8 @@ function CreateLeagueDialog({
   );
 }
 
+type InitialInvite = LeagueInvitePreviewResult & { inviteCode?: string };
+
 function JoinLeagueDialog({
   open,
   onOpenChange,
@@ -226,11 +228,11 @@ function JoinLeagueDialog({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  invite?: LeagueInvitePreviewResult;
+  invite?: InitialInvite;
   onLeagueOpened: (leagueId: string) => void;
 }) {
   const { translate } = useLanguage();
-  const [code, setCode] = useState(invite?.ok ? invite.inviteCode : "");
+  const [code, setCode] = useState(invite?.inviteCode ?? "");
   const [preview, setPreview] = useState<
     Extract<LeagueInvitePreviewResult, { ok: true }> | undefined
   >(invite?.ok ? invite : undefined);
@@ -574,7 +576,7 @@ export function LeagueOverview({
   upgradeReturnTo,
 }: {
   overview: LeagueOverviewState;
-  invite?: LeagueInvitePreviewResult;
+  invite?: InitialInvite;
   upgradeReturnTo?: string;
 }) {
   const router = useRouter();
