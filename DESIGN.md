@@ -86,16 +86,17 @@ or controls.
 
 The primary semantic tokens live in `src/app/globals.css`:
 
-| Token                                          | Current role                                |
-| ---------------------------------------------- | ------------------------------------------- |
-| `--orange` / `--orange-deep` / `--orange-soft` | Brand, actions, focus, and selected states. |
-| `--navy`                                       | Shell and dark sports surfaces.             |
-| `--ink`                                        | Primary text.                               |
-| `--muted`                                      | Supporting text.                            |
-| `--warm`                                       | Application canvas and secondary surfaces.  |
-| `--paper`                                      | Cards, popovers, and inputs.                |
-| `--line`                                       | Borders and separators.                     |
-| `--green` / `--green-dark`                     | Positive and confirmed states.              |
+| Token                                          | Current role                                       |
+| ---------------------------------------------- | -------------------------------------------------- |
+| `--orange` / `--orange-deep` / `--orange-soft` | Brand, focus, and selected states.                 |
+| `--orange-action` / `--orange-action-hover`    | Primary surfaces with white text, including hover. |
+| `--navy`                                       | Shell and dark sports surfaces.                    |
+| `--ink`                                        | Primary text.                                      |
+| `--muted`                                      | Supporting text.                                   |
+| `--warm`                                       | Application canvas and secondary surfaces.         |
+| `--paper`                                      | Cards, popovers, and inputs.                       |
+| `--line`                                       | Borders and separators.                            |
+| `--green` / `--green-dark`                     | Positive and confirmed states.                     |
 
 Use semantic variables and shared variants instead of feature-specific
 hard-coded colors. The current product has a light working canvas with a dark
@@ -261,6 +262,9 @@ Rules, Help, Privacy, Terms, Profile and Settings open with the shared
 `src/components/fantasy/document-page.tsx`. Long documents use its
 `DocumentToc`, which highlights the section in view with orange text, a soft
 orange fill and a leading bar; compact legal contents become wrapping chips.
+Compact Rules keeps a collapsible contents list. Anchor destinations clear
+the fixed top bar. Analytics consent sits below modal surfaces and its
+settings control follows the main canvas beside the desktop sidebar.
 Rules shows the getting-started steps as numbered cards and the independence
 note as a neutral callout; legal sections carry two-digit numbers, a dated
 "Last updated" pill and a contact footer. Help groups the two contact channels

@@ -121,6 +121,11 @@ lock. Each send rechecks eligibility after rendering and compares the deadline
 with the snapshot. If it changes, unsent claims return to pending. The provider
 call runs outside the database lock. Batch notices distinguish provider
 acceptance from delivery, partial, deferred, skipped and uncertain results.
+The reminders page matches an opaque redirect token against the latest action's
+90-second HttpOnly cookie, scoped to the reminders path. Feedback also requires
+the same Gameweek, audience and, when supplied, campaign. The cookie carries
+no recipient data. Unsubscribe confirmation comes from the form action after
+the preference update succeeds. A GET query cannot confirm the change.
 Server-only delivery rechecks member/email/opt-out/deadline state,
 uses Resend idempotency keys, and stores status without plaintext recipient
 addresses. Signed unsubscribe links and verified Resend webhooks update
@@ -163,6 +168,10 @@ session before querying Points availability for signed-in navigation.
 | `/admin/fantasy/reminders`   | Role-protected masked preview, recipient snapshot, and manual guarded batches.                      |
 | `/admin/fantasy/standings`   | Role-protected competition catalog, season publication, and manual table updates.                   |
 | `/email/unsubscribe`         | Public signed-link confirmation for opting out of reminder emails.                                  |
+
+Unmatched paths bypass the route group via Next.js `globalNotFound`.
+`src/app/global-not-found.tsx` uses the shared root document and the language
+cookie for a localized HTTP 404 with a home link.
 
 The `(app)` root layout resolves identity, language and navigation for game and
 document routes, and provides Mitr, shared tooltips and toast feedback. The

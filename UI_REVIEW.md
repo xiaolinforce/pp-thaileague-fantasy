@@ -25,6 +25,37 @@ when new behavior invalidates prior coverage.
 
 ## Current route inventory
 
+2026-12-15 responsive fixes and follow-up checks in Chromium
+
+- Local development covered Home, Start playing, News, Standings, Rules,
+  Privacy, Terms, an invalid unsubscribe link and an unmatched path in both
+  languages at 320, 360, 390, 430, 667, 767, 768, 844, 1024, 1100, 1101,
+  1279, 1280, 1440, 1920 and 2560px. All 288 document widths fit. At 360px
+  the News and Standings actions received pointer input above pending consent.
+  Escape restored focus. Document headings cleared the compact bar by 18px.
+  The Privacy settings button cleared the sidebar at 1280px. Invalid email
+  triggered inline feedback. An invalid opt-out URL showed no success message.
+  Both 404 languages included a home link and returned HTTP 404.
+- A local optimized build used the same widths. Analytics consent is hidden
+  off the canonical origin. Replaying the build through a simulated origin
+  with requests served from loopback confirmed the cookie fixes in both
+  languages. Only Guest was enabled on that build. Email validation was
+  exercised in development.
+- Local admin checks covered News creation in both languages, player selection
+  and cancellation of dirty navigation, reminder filter changes, Audit,
+  Gameweeks and Match operations. The alias form's Cancel button was reachable
+  at 844×390, 360×568 and 1280×800. No admin change was submitted.
+- Isolated browser fixtures exercised both languages for captain ×3,
+  league totals and owner controls, invite preview and retry, Guest sign-out
+  cancellation, upgrade with and without providers, pending rename, error
+  recovery, market expansion from 50 to 60 players, locked vacancies and
+  cancelling a score review after Enter. A separate two-editor fixture
+  verified that clearing one draft keeps the other guarded.
+- Anonymous GETs against the published `c9413ac` deployment reproduced
+  pre-fix behavior. These checks provide a baseline only. Real OTP, Google,
+  membership changes, reminders, unsubscribe writes, scoring and season
+  transitions were outside this pass. Route maturity is unchanged.
+
 2026-12-13 local regression checks on a disposable PP Dev branch covered
 Thai and English with Chromium, Firefox and WebKit across 50 page loads and
 304 viewport checks. No document overflow occurred. An intentionally missing

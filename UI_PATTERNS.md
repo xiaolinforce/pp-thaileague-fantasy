@@ -250,8 +250,12 @@ proven behaviors unless a deliberate product decision replaces them:
 - A new team presents 15 visible position-locked vacancies. An untouched empty
   draft does not trigger an unsaved-change warning; a partial squad stays local
   and cannot be saved.
-- Selecting a vacancy filters the player market to its position. On Mobile, it
-  also switches to the market tab.
+- Selecting a vacancy filters the player market to its position. On Mobile and
+  Tablet it switches to the market tab and focuses the results. A locked
+  vacancy cannot be selected.
+- Show the number of visible and matching players. Offer up to 50 more at a
+  time, move focus to the first newly shown player and reset the limit when
+  filters change. Pair the owned player's removal icon with a text label.
 - Keep selected players visible in the market, identify them as owned, and
   expose removal rather than another transfer-in action.
 - Retain unavailable saved players on the pitch with a text status and a
@@ -361,8 +365,11 @@ proven behaviors unless a deliberate product decision replaces them:
   notice above the pitch with only the negative amount. Read the scored
   deduction when available, otherwise the selection's settled deduction; hide
   it for zero.
-- Show the captain's displayed contribution with the applied ×2 or ×3
-  multiplier; do not add a duplicate page-level calculation.
+- Label provisional and final scores using the selected Gameweek's completion
+  state. Explain why an empty historical squad cannot be filled retroactively.
+- Show the captain's contribution with the applied ×2 or ×3 multiplier.
+  The bonus row is the displayed contribution minus the unmultiplied score.
+  Include counted status alongside automatic substitution details.
 - Open the player's positive and negative category breakdown in the shared
   dialog rather than duplicating a large details table below the pitch.
 - Display recorded player scores, including zero, on the pitch and bench and
@@ -399,8 +406,13 @@ The following are product constraints, not yet reference visual patterns:
   in the application shell. The panel shows Guest, Google, and Email OTP when
   the corresponding provider is available. Provider absence, pending actions,
   Turnstile, OTP send/verify, failure, and recovery must remain explicit.
-- Guest profiles expose upgrade rather than editable identity fields. Member
-  profiles expose permitted naming and sign-out controls.
+- Guest profiles explain the fixed team name. Confirm Guest sign-out and
+  offer upgrade first. Explain the existing-account conflict before upgrade
+  and keep a way back to the Guest team when providers are unavailable.
+- During a member rename, keep the field read-only until the response arrives.
+  Register each dirty editor independently with the shared navigation blocker.
+- After sign-in, a league invite opens a preview. Joining requires confirmation.
+  Preserve the submitted code for correction after a failed preview.
 - Put both fixture browsers, Standings, and News above the main navigation
   divider. Below it, show Start playing and Game Rules to visitors and Team,
   Points, Leagues, and Game Rules to Guest and member sessions. Put Profile,
@@ -464,6 +476,10 @@ Form edits use the shared navigation blocker. Confirmation identifies the
 player, match or Gameweek and the effects of the operation; form values remain
 available when cancelling or recovering from an error. Pending submissions
 disable the form and completion/failure is announced locally.
+
+Guard record links as well as section changes. Saving or unmounting one editor
+must leave other dirty editors protected. Review the fixture and both scores
+before publishing, including submissions made with Enter.
 
 - **Task first:** Overview starts with pending Gameweek work (deadline
   countdown, readiness counts, out-of-order warnings) before metrics.
