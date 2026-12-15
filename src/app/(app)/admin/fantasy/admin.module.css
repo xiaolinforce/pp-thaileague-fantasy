@@ -668,7 +668,7 @@
   margin-left: auto;
   color: var(--muted);
   font-size: 13px;
-  white-space: nowrap;
+  text-wrap: balance;
 }
 .auditReason {
   color: var(--muted);
@@ -676,7 +676,7 @@
 }
 .auditMeta {
   display: grid;
-  grid-template-columns: minmax(100px, 160px) minmax(0, 1fr);
+  grid-template-columns: min(40%, 160px) minmax(0, 1fr);
   gap: 8px 12px;
   margin: 0 0 12px;
   font-size: 14px;

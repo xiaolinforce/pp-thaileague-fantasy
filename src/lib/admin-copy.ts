@@ -66,6 +66,13 @@ export const adminFieldLabels: Record<string, string> = {
   highestPoints: "คะแนนสูงสุด",
   throughMatchweek: "ข้อมูลถึงนัดที่",
   changedClubs: "จำนวนทีมที่เปลี่ยน",
+  enabled: "แหล่งสกอร์สดที่เปิดใช้",
+  rightsConfirmedFor: "แหล่งที่ยืนยันสิทธิ์",
+  revision: "รุ่นข้อมูล",
+  provider: "แหล่งสกอร์สด",
+  providerName: "ชื่อทีมตามแหล่งข้อมูล",
+  providerTeamId: "รหัสทีมจากแหล่งข้อมูล",
+  lookupSlug: "ชื่อที่ใช้ค้นทีมผ่าน API",
 };
 
 /** Written status labels shared by admin badges and audit values. */
@@ -90,6 +97,16 @@ export const statusLabels: Record<string, string> = {
 
 export const adminTranslations: Record<string, string> = {
   แหล่งสกอร์สด: "Live score sources",
+  แก้ไขแหล่งสกอร์สด: "Update live score sources",
+  บันทึกชื่อทีมในแหล่งสกอร์สด: "Save live score team name",
+  ชื่อทีมในแหล่งสกอร์สด: "Live score team names",
+  แหล่งสกอร์สดที่เปิดใช้: "Enabled live score sources",
+  แหล่งที่ยืนยันสิทธิ์: "Sources with confirmed permissions",
+  รุ่นข้อมูล: "Revision",
+  เวลาที่บันทึก: "Recorded at",
+  ชื่อทีมตามแหล่งข้อมูล: "Team name from the provider",
+  รหัสทีมจากแหล่งข้อมูล: "Provider team ID",
+  "ชื่อที่ใช้ค้นทีมผ่าน API": "API team lookup slug",
   "หน้าโปรแกรมไทยลีกและโปรแกรมบอลไทยจะลองใช้แหล่งที่เปิดไว้จากบนลงล่าง การตั้งค่ามีผลเมื่อโหลดหน้าโปรแกรมใหม่":
     "Both fixture calendars try enabled sources from top to bottom. Changes take effect when the calendars reload.",
   ยืนยันว่าเว็บไซต์มีสิทธิ์แสดงข้อมูลจากทุกแหล่งที่เปิดเพิ่ม:

@@ -7,6 +7,11 @@ import {
   Pagination,
 } from "../components";
 import { AdminDate, AuditChanges, Empty } from "../server-components";
+import {
+  aliasCopy,
+  teamAliasAuditAction,
+  teamAliasEntityType,
+} from "../live-scores/teams/copy";
 import styles from "../admin.module.css";
 
 const actions: Record<string, string> = {
@@ -30,6 +35,8 @@ const actions: Record<string, string> = {
   finish_fixture: "บันทึกจบการแข่งขัน",
   update_fixture_result: "แก้ไขผลการแข่งขัน",
   update_fixture_highlight: "แก้ไขลิงก์ไฮไลท์",
+  update_live_score_settings: "แก้ไขแหล่งสกอร์สด",
+  [teamAliasAuditAction]: "บันทึกชื่อทีมในแหล่งสกอร์สด",
   import_match_batch: "นำเข้าสถิติทั้ง Gameweek",
   publish_fixture_score: "เผยแพร่สกอร์จบเกม",
   complete_match_import: "นำเข้าสถิติแมตช์เสร็จสิ้น",
@@ -74,17 +81,20 @@ const entityLabels: Record<string, string> = {
   thai_football_match: "โปรแกรมบอลไทย",
   thai_football_external_team: "ทีมในโปรแกรมบอลไทย",
   news_article: "บทความข่าว",
+  live_score_settings: "แหล่งสกอร์สด",
+  [teamAliasEntityType]: aliasCopy.th.title,
 };
 
 type AuditRow = Awaited<ReturnType<typeof getAdminAudit>>["rows"][number];
 
-/** Consecutive entries from one operation share an action, actor and reason. */
+/** PostgreSQL's default now() gives a batch one transaction timestamp. */
 function groupRows(rows: AuditRow[]) {
   const groups: AuditRow[][] = [];
   for (const row of rows) {
     const last = groups.at(-1)?.[0];
     if (
       last &&
+      last.createdAt.getTime() === row.createdAt.getTime() &&
       last.action === row.action &&
       last.changedBy === row.changedBy &&
       (last.reason ?? "") === (row.reason ?? "")
@@ -116,6 +126,10 @@ function EntryDetail({ row }: { row: AuditRow }) {
         </dd>
         <dt>ผู้ดำเนินการ</dt>
         <dd data-localize="off">{row.changedBy}</dd>
+        <dt>เวลาที่บันทึก</dt>
+        <dd>
+          <AdminDate value={row.createdAt.toISOString()} includeSeconds />
+        </dd>
       </dl>
       <AuditChanges changes={row.changes} />
     </>
@@ -181,7 +195,10 @@ export default async function Audit({
                           )}
                         </span>
                         <span className={styles.auditDate}>
-                          <AdminDate value={first.createdAt.toISOString()} />
+                          <AdminDate
+                            value={first.createdAt.toISOString()}
+                            includeSeconds
+                          />
                         </span>
                       </span>
                       {first.reason ? (

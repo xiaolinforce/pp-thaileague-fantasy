@@ -106,12 +106,18 @@ export function AuditChanges({
   );
 }
 
-export function AdminDate({ value }: { value: string | null }) {
+export function AdminDate({
+  value,
+  includeSeconds = false,
+}: {
+  value: string | null;
+  includeSeconds?: boolean;
+}) {
   const format = (locale: string) =>
     value
       ? new Intl.DateTimeFormat(locale, {
           dateStyle: "medium",
-          timeStyle: "short",
+          timeStyle: includeSeconds ? "medium" : "short",
           timeZone: "Asia/Bangkok",
         }).format(new Date(value))
       : "";

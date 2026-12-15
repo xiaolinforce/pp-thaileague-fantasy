@@ -17,6 +17,7 @@ import {
 import { requireAdmin } from "@/lib/auth/context";
 import { FANTASY_SEASON_SLUG } from "@/lib/fantasy/season";
 import { fixtureAwaitsMatchImport } from "@/lib/fantasy/fixture-score-state";
+import { orderedProviders, providerNames } from "@/lib/live-scores/sources";
 
 export const getAdminContext = cache(async () => {
   await connection();
@@ -606,7 +607,47 @@ function auditChanges(
 ) {
   const pick = (value: Record<string, unknown> | null) => {
     const picked: Record<string, string | null> = {};
-    for (const [key, raw] of Object.entries(value ?? {})) {
+    if (!value) return picked;
+    if (
+      entityType === "live_score_settings" &&
+      action === "update_live_score_settings"
+    ) {
+      for (const key of ["enabled", "rightsConfirmedFor"]) {
+        const list = value[key];
+        if (Array.isArray(list)) {
+          const names = orderedProviders(list).map(
+            (provider) => providerNames[provider],
+          );
+          if (key === "enabled" || names.length) picked[key] = names.join(", ");
+        }
+      }
+      if (typeof value.revision === "number")
+        picked.revision = String(value.revision);
+      return picked;
+    }
+    if (
+      entityType === "live_score_team_alias" &&
+      action === "save_live_score_team_alias"
+    ) {
+      const { provider, name, providerTeamId, lookupSlug, team, revision } =
+        value;
+      const source =
+        typeof provider === "string" && orderedProviders([provider])[0];
+      if (source) picked.provider = providerNames[source];
+      if (typeof name === "string") picked.providerName = name;
+      if (typeof providerTeamId === "string")
+        picked.providerTeamId = providerTeamId;
+      if (typeof lookupSlug === "string") picked.lookupSlug = lookupSlug;
+      if (typeof revision === "number") picked.revision = String(revision);
+      if (team && typeof team === "object") {
+        if ("th" in team && typeof team.th === "string")
+          picked.nameTh = team.th;
+        if ("en" in team && typeof team.en === "string")
+          picked.nameEn = team.en;
+      }
+      return picked;
+    }
+    for (const [key, raw] of Object.entries(value)) {
       const name = auditFieldAliases[key] ?? key;
       if (
         auditAllowedFields.has(name) ||
