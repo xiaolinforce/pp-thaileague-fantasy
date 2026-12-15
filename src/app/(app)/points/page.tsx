@@ -146,7 +146,13 @@ export default async function PointsPage({
             </article>
             <article className="points-score-card points-score-card--primary">
               <strong>{total}</strong>
-              <span>{translate("คะแนน")}</span>
+              <span>
+                {translate(
+                  points.fantasy.gameweek.scoreComplete
+                    ? "คะแนน Final"
+                    : "คะแนนชั่วคราว",
+                )}
+              </span>
             </article>
             <HighestScoreDialog
               team={points.highestScoringTeam}
@@ -188,16 +194,16 @@ export default async function PointsPage({
                 {points.squad.length === 0 ? (
                   <div className="points-empty-squad" role="status">
                     <strong>
-                      {points.fantasy.seasonFinished
-                        ? translate("ไม่มีทีมที่บันทึกไว้สำหรับ Gameweek นี้")
-                        : translate("ยังไม่ได้บันทึกทีมสำหรับ Gameweek นี้")}
+                      {translate("ไม่มีทีมที่บันทึกไว้สำหรับ Gameweek นี้")}
                     </strong>
                     <span>
                       {points.fantasy.seasonFinished
                         ? translate(
                             "ฤดูกาลนี้สิ้นสุดแล้ว จึงไม่สามารถจัดทีมย้อนหลังได้",
                           )
-                        : translate("เลือกนักเตะให้ครบ 15 คนจากหน้าทีมของฉัน")}
+                        : language === "th"
+                          ? "เลยเดดไลน์ของเกมวีคนี้แล้ว จึงไม่สามารถจัดทีมย้อนหลังได้"
+                          : "The deadline has passed. You can’t pick a squad for this Gameweek."}
                     </span>
                   </div>
                 ) : (
@@ -239,6 +245,13 @@ export default async function PointsPage({
                 <div className="points-bench-panel">
                   <div className="bench-title">
                     <h3>{translate("ม้านั่งสำรอง")}</h3>
+                    <small className="text-muted-foreground">
+                      {translate(
+                        points.fantasy.selection.activeChip === "bench_boost"
+                          ? "นับคะแนน"
+                          : "ไม่นับคะแนน",
+                      )}
+                    </small>
                   </div>
                   <div className="points-bench-grid">
                     {benchMembers.map((member, index) => (

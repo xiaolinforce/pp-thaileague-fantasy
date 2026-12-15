@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowDown, ArrowUp } from "lucide-react";
 import { PlayerKit } from "@/components/fantasy/player-kit";
 import { PlayerMetaBadges } from "@/components/fantasy/player-meta-badges";
 import { PositionBadge } from "@/components/fantasy/position-badge";
@@ -14,7 +15,10 @@ import {
 } from "@/components/ui/dialog";
 import type { FantasyPointsSquadMember, PlayerPointsRow } from "@/data/fantasy";
 import { localize } from "@/lib/competition-types";
-import { getBreakdownLabel } from "@/lib/fantasy/points-presentation";
+import {
+  getBreakdownLabel,
+  getDisplayedCaptainBonus,
+} from "@/lib/fantasy/points-presentation";
 
 export function PointsPlayerToken({
   member,
@@ -54,12 +58,22 @@ export function PointsPlayerToken({
   const hasResult = result !== undefined;
   const hasPlayed = (result?.minutes ?? 0) > 0;
   const scoreDisplay = hasResult ? points : "-";
-  const captainPoints = result?.totalPoints ?? points;
-  const captainPointsDisplay = !hasPlayed
-    ? "-"
-    : captainPoints > 0
-      ? `+${captainPoints}`
-      : `${captainPoints}`;
+  const th = language === "th";
+  const substitutionLabel =
+    substitution === "in"
+      ? th
+        ? "เปลี่ยนเข้าอัตโนมัติ"
+        : "Automatically subbed in"
+      : substitution === "out"
+        ? th
+          ? "เปลี่ยนออกอัตโนมัติ"
+          : "Automatically subbed out"
+        : null;
+  const countedLabel = translate(counted ? "นับคะแนน" : "ไม่นับคะแนน");
+  const statusLabel = [substitutionLabel, countedLabel]
+    .filter(Boolean)
+    .join(" · ");
+  const SubstitutionIcon = substitution === "in" ? ArrowUp : ArrowDown;
   const detailRows = Object.entries(result?.breakdown ?? {}).filter(
     ([key, value]) => value !== 0 || (hasResult && key === "appearance"),
   );
@@ -95,8 +109,15 @@ export function PointsPlayerToken({
         {shortName}
       </span>
       <strong className="points-player-score squad-fixture">
+        {substitution && (
+          <SubstitutionIcon
+            className="inline-block size-3 align-middle"
+            aria-hidden="true"
+          />
+        )}
         {scoreDisplay}
       </strong>
+      {readOnly && <span className="sr-only">{statusLabel}</span>}
     </>
   );
 
@@ -104,7 +125,7 @@ export function PointsPlayerToken({
     return (
       <div
         className={`points-player-token is-read-only${counted ? " is-counted" : " is-uncounted"}${substitution ? ` is-sub-${substitution}` : ""}`}
-        title={`${name} · ${club}`}
+        title={`${name} · ${club} · ${statusLabel}`}
       >
         {token}
       </div>
@@ -118,11 +139,11 @@ export function PointsPlayerToken({
           <button
             type="button"
             className={`points-player-token${counted ? " is-counted" : " is-uncounted"}${substitution ? ` is-sub-${substitution}` : ""}`}
-            title={`${name} · ${club}`}
+            title={`${name} · ${club} · ${statusLabel}`}
             aria-label={
               language === "th"
-                ? `ดูรายละเอียดคะแนนของ ${name}`
-                : `View points details for ${name}`
+                ? `ดูรายละเอียดคะแนนของ ${name} · ${scoreDisplay} · ${statusLabel}`
+                : `View points details for ${name} · ${scoreDisplay} · ${statusLabel}`
             }
           />
         }
@@ -143,7 +164,9 @@ export function PointsPlayerToken({
           <div className="modal-player-identity">
             <DialogHeader className="modal-player-heading">
               <DialogTitle>{name}</DialogTitle>
-              <DialogDescription>{club}</DialogDescription>
+              <DialogDescription>
+                {club} · {statusLabel}
+              </DialogDescription>
             </DialogHeader>
             <div className="modal-player-position-badge">
               <PlayerMetaBadges
@@ -169,15 +192,22 @@ export function PointsPlayerToken({
               <strong>{value > 0 ? `+${value}` : value}</strong>
             </div>
           ))}
-          {multiplier > 1 && hasPlayed && (
+          {multiplier > 1 && counted && result && hasPlayed && (
             <div>
               <span>
-                {language === "th" ? "ตัวคูณกัปตัน" : "Captain multiplier"}
+                {translate("โบนัสกัปตัน")} ×{multiplier}
               </span>
-              <strong>{captainPointsDisplay}</strong>
+              <strong>
+                {getDisplayedCaptainBonus(points, result.totalPoints)}
+              </strong>
             </div>
           )}
         </div>
+        {hasResult && !hasPlayed && (
+          <p className="points-player-dialog-empty">
+            {th ? "ไม่ได้ลงสนามในเกมวีคนี้" : "Did not play this Gameweek."}
+          </p>
+        )}
         {!hasResult && (
           <p className="points-player-dialog-empty">
             {language === "th"

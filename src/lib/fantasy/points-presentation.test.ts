@@ -5,6 +5,7 @@ import {
   aggregateDisplayedPoints,
   type PlayerPointsRow,
   getDisplayedPlayerPoints,
+  getDisplayedCaptainBonus,
   getBreakdownLabel,
   sortBenchMembersForDisplay,
   summarizeGameweekScores,
@@ -90,6 +91,23 @@ test("shows the scoring captain's already-multiplied contribution", () => {
     }),
     6,
   );
+});
+
+test("captain and stand-in bonus rows reconcile with positive, zero and negative totals", () => {
+  for (const rawPoints of [5, 0, -2]) {
+    for (const captainMultiplier of [2, 3] as const) {
+      const contribution = getDisplayedPlayerPoints({
+        rawPoints,
+        counted: true,
+        isScoringCaptain: true,
+        captainMultiplier,
+      });
+      const bonus = getDisplayedCaptainBonus(contribution, rawPoints);
+      assert.equal(rawPoints + Number(bonus), contribution);
+    }
+  }
+  assert.equal(getDisplayedCaptainBonus(15, 5), "+10");
+  assert.equal(getDisplayedCaptainBonus(-6, -2), "-4");
 });
 
 test("keeps an auto-subbed goalkeeper in the goalkeeper bench slot", () => {

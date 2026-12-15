@@ -204,6 +204,11 @@ export function HighestScoreDialog({
         <div className="points-bench-panel">
           <div className="bench-title">
             <h3>{translate("ม้านั่งสำรอง")}</h3>
+            <small className="text-muted-foreground">
+              {translate(
+                team.activeChip === "bench_boost" ? "นับคะแนน" : "ไม่นับคะแนน",
+              )}
+            </small>
           </div>
           <div className="points-bench-grid">
             {teamView.benchMembers.map((member, index) => (

@@ -87,6 +87,15 @@ export function getDisplayedPlayerPoints({
     : rawPoints;
 }
 
+/** The displayed contribution already includes any captain bonus. */
+export function getDisplayedCaptainBonus(
+  contribution: number,
+  rawPoints: number,
+) {
+  const bonus = contribution - rawPoints;
+  return bonus > 0 ? `+${bonus}` : String(bonus);
+}
+
 type BenchDisplayMember = {
   fantasyPlayerId: string;
   benchOrder: number | null;
