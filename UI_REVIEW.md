@@ -275,8 +275,18 @@ change does not claim that every state has fresh screenshot evidence.
   including cover validation, numeric filename order, keyboard reordering,
   image conversion, the article preview, invalid and valid MP4 selections,
   and a return to still-only mode.
-- These reviews used temporary fixtures, which were removed after verification.
-  Live Blob uploads and Safari remain outside this verification.
+- The temporary fixtures were removed after verification.
+
+### 2026-12-17 — Development news saves
+
+- With migration `0048_news_motion` applied to Neon Development, Chrome
+  submitted two drafts through the real admin editor. One used a 3.5-second
+  MP4 and the other converted 17 ordered images to a three-second MP4.
+- Both saves recorded the expected media metadata and audit entries in Neon.
+  The Development Blob store held each WebP cover and MP4. Reloading both
+  drafts and opening their article previews played the stored clips at 720p.
+- Both draft URLs returned 404 without an admin session. The test drafts
+  remain in Development for inspection. Safari remains outside this review.
 
 ### 2026-12-05 — News scroll restoration
 
