@@ -203,6 +203,107 @@
   object-fit: contain;
 }
 
+.motionModes {
+  gap: 4px 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  margin-block: 8px 16px;
+}
+
+.editor .motionModes label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  margin: 0;
+}
+
+.motionActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.sequence {
+  display: grid;
+  gap: 10px;
+}
+
+.dropZone {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+}
+
+.dropZone p {
+  margin: 0;
+}
+
+.sequence .motionGenerate {
+  justify-self: start;
+}
+
+.sequence progress {
+  max-width: 100%;
+  accent-color: var(--orange-deep);
+}
+
+.frames {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 148px), 1fr));
+  gap: 8px;
+  max-height: 360px;
+  margin: 0;
+  overflow: auto;
+  padding: 4px;
+  list-style: none;
+}
+
+.frames li {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+  align-content: start;
+  padding: 7px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.frames img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 4px;
+  background: var(--warm);
+  object-fit: cover;
+}
+
+.frameActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+
+.frameActions button {
+  min-width: 32px;
+  min-height: 32px;
+}
+
+.motionError {
+  margin-block: 10px;
+  color: var(--destructive);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.motionPreview {
+  max-width: 420px;
+  margin-block-start: 12px;
+}
+
 .confirmHeadline {
   display: block;
   margin-bottom: 6px;

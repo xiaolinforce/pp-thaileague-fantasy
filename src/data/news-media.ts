@@ -6,8 +6,10 @@ import { newsArticles } from "@/db/schema";
 import { transactionDb } from "@/db/transaction";
 import {
   managedNewsImagePath,
+  managedNewsVideoPath,
   newsImagePrefix,
-  unreferencedNewsImagePaths,
+  newsVideoPrefix,
+  unreferencedNewsMediaPaths,
 } from "@/lib/media/news-image-path";
 
 export { newsMediaStoreId } from "@/lib/media/news-image-path";
@@ -46,10 +48,11 @@ export async function deleteUnreferencedNewsMedia(
     const articles = await tx
       .select({
         imageUrl: newsArticles.imageUrl,
+        videoUrl: newsArticles.videoUrl,
         sources: newsArticles.sources,
       })
       .from(newsArticles);
-    const unused = unreferencedNewsImagePaths(candidates, articles, storeId);
+    const unused = unreferencedNewsMediaPaths(candidates, articles, storeId);
     if (unused.length) {
       await del(unused, { abortSignal: AbortSignal.timeout(8_000) });
     }
@@ -61,31 +64,36 @@ export async function sweepUnusedNewsMedia(storeId: string) {
   const cutoff = Date.now() - uploadGracePeriodMs;
   const signal = AbortSignal.timeout(20_000);
   const batches: Map<string, number>[] = [];
-  let cursor: string | undefined;
   let inspected = 0;
-  do {
-    const page = await list({
-      prefix: newsImagePrefix,
-      limit: 100,
-      cursor,
-      abortSignal: signal,
-    });
-    const candidates = new Map(
-      page.blobs
-        .filter(
-          (blob) =>
-            blob.uploadedAt.getTime() < cutoff &&
-            managedNewsImagePath(blob.url, storeId) === blob.pathname,
-        )
-        .map((blob) => [blob.pathname, blob.size]),
-    );
-    inspected += page.blobs.length;
-    if (candidates.size) batches.push(candidates);
-    if (page.hasMore && (!page.cursor || page.cursor === cursor)) {
-      throw new Error("News Blob listing returned an invalid next cursor.");
-    }
-    cursor = page.hasMore ? page.cursor : undefined;
-  } while (cursor);
+  for (const [prefix, pathFor] of [
+    [newsImagePrefix, managedNewsImagePath],
+    [newsVideoPrefix, managedNewsVideoPath],
+  ] as const) {
+    let cursor: string | undefined;
+    do {
+      const page = await list({
+        prefix,
+        limit: 100,
+        cursor,
+        abortSignal: signal,
+      });
+      const candidates = new Map(
+        page.blobs
+          .filter(
+            (blob) =>
+              blob.uploadedAt.getTime() < cutoff &&
+              pathFor(blob.url, storeId) === blob.pathname,
+          )
+          .map((blob) => [blob.pathname, blob.size]),
+      );
+      inspected += page.blobs.length;
+      if (candidates.size) batches.push(candidates);
+      if (page.hasMore && (!page.cursor || page.cursor === cursor)) {
+        throw new Error("News Blob listing returned an invalid next cursor.");
+      }
+      cursor = page.hasMore ? page.cursor : undefined;
+    } while (cursor);
+  }
 
   let deleted = 0;
   let deletedBytes = 0;

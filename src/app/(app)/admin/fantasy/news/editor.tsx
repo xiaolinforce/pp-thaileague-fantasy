@@ -34,6 +34,7 @@ import {
   mediaImageInputTypes,
   mediaImageMaxBytes,
 } from "@/lib/media/image-upload";
+import { isManagedNewsCover } from "@/lib/media/news-image-path";
 import {
   hasOtherNewsTeamConflict,
   isNewsUrl,
@@ -45,13 +46,16 @@ import {
 import { AdminActionButton } from "../admin-action-button";
 import { AdminHeading, AdminNotice } from "../components";
 import admin from "../admin.module.css";
-import { saveNewsArticle } from "./actions";
+import { saveNewsArticle, uploadNewsArticleVideo } from "./actions";
 import { adminNewsPath, newsEditorCopy } from "./copy";
+import { newsMotionCopy } from "./motion-copy";
+import { NewsMotionEditor, type MotionSelection } from "./motion-editor";
 import styles from "./news-admin.module.css";
 
 type Source = NewsArticle["sources"][number];
 type EditorCopy = (typeof newsEditorCopy)[keyof typeof newsEditorCopy];
-type SaveError = Awaited<ReturnType<typeof saveNewsArticle>>["error"];
+type SaveError =
+  Awaited<ReturnType<typeof saveNewsArticle>>["error"] | "videoRequired";
 type PreviewArticle = React.ComponentProps<
   typeof NewsArticleContent
 >["article"];
@@ -147,11 +151,14 @@ export function NewsEditor({
   const [tagKeys, setTagKeys] = useState(() =>
     (article?.tags ?? []).map(({ key }) => key),
   );
-  const [imagePreview, setImagePreview] = useState(article?.imageUrl ?? null);
   const [imageUpload, setImageUpload] = useState<{
     file: File;
     previewUrl: string | null;
   } | null>(null);
+  const [motion, setMotion] = useState<MotionSelection>(() => ({
+    mode: article?.video ? "keep" : "none",
+  }));
+  const [encoding, setEncoding] = useState(false);
   const [sources, setSources] = useState(() =>
     (article?.sources.length ? article.sources : [blankSource]).map(
       (source, key) => ({ source, key }),
@@ -166,23 +173,38 @@ export function NewsEditor({
   const published = !!article?.publishedAt;
   const localImageUrl = imageUpload?.previewUrl ?? null;
   const fileError = imageUpload ? imageFileError(imageUpload.file) : null;
+  const hasUploadedCover = isManagedNewsCover(
+    article?.imageUrl ?? null,
+    id,
+    process.env.NEWS_MEDIA_STORE_ID,
+  );
+  const coverUrl = imageUpload ? localImageUrl : (article?.imageUrl ?? null);
+  const motionUrl =
+    motion.mode === "keep"
+      ? (article?.video?.url ?? null)
+      : (motion.output?.url ?? null);
+  const localMotionUrl = motion.output?.url;
+  const busy = pending || encoding;
 
   useEffect(() => {
-    setNavigationBlocked(dirty || pending);
-    if (!dirty && !pending) return;
+    setNavigationBlocked(dirty || busy);
+    if (!dirty && !busy) return;
     const preventUnload = (event: BeforeUnloadEvent) => event.preventDefault();
     window.addEventListener("beforeunload", preventUnload);
     return () => {
       setNavigationBlocked(false);
       window.removeEventListener("beforeunload", preventUnload);
     };
-  }, [dirty, pending, setNavigationBlocked]);
+  }, [dirty, busy, setNavigationBlocked]);
   useEffect(() => {
     if (error) errorRegion.current?.focus();
   }, [error]);
   useEffect(() => {
     if (localImageUrl) return () => URL.revokeObjectURL(localImageUrl);
   }, [localImageUrl]);
+  useEffect(() => {
+    if (localMotionUrl) return () => URL.revokeObjectURL(localMotionUrl);
+  }, [localMotionUrl]);
 
   function markDirty() {
     setDirty(true);
@@ -196,7 +218,7 @@ export function NewsEditor({
       titleEn: textField(data, "titleEn"),
       bodyTh: textField(data, "bodyTh"),
       bodyEn: textField(data, "bodyEn"),
-      imageUrl: textField(data, "imageUrl") || null,
+      imageUrl: article?.imageUrl ?? null,
       imageAltTh: textField(data, "imageAltTh"),
       imageAltEn: textField(data, "imageAltEn"),
       sources: sources
@@ -212,11 +234,25 @@ export function NewsEditor({
 
   function submit(intent: NewsInput["intent"]) {
     const element = form.current;
-    if (pending || !element?.reportValidity()) return;
+    const unpublish = intent === "unpublish";
+    if (busy || !element || (!unpublish && !element.reportValidity())) return;
     setConfirmation(null);
-    if (fileError) {
-      setError(fileError);
-      return;
+    if (!unpublish) {
+      if (fileError) {
+        setError(fileError);
+        return;
+      }
+      if (!imageUpload && !hasUploadedCover) {
+        setError("imageRequired");
+        return;
+      }
+      if (
+        (motion.mode === "upload" || motion.mode === "frames") &&
+        !motion.output
+      ) {
+        setError("videoRequired");
+        return;
+      }
     }
     const input: NewsInput = {
       ...readEditor(element),
@@ -226,12 +262,33 @@ export function NewsEditor({
       intent,
     };
     let image: FormData | undefined;
-    if (imageUpload) {
+    if (!unpublish && imageUpload) {
       image = new FormData();
       image.set("imageFile", imageUpload.file);
     }
     setError(undefined);
     startTransition(async () => {
+      if (
+        !unpublish &&
+        (motion.mode === "upload" || motion.mode === "frames") &&
+        motion.output
+      ) {
+        const data = new FormData();
+        data.set("videoFile", motion.output.file);
+        const staged = await uploadNewsArticleVideo(
+          id,
+          motion.mode,
+          motion.output.frameCount,
+          data,
+        );
+        if ("error" in staged) {
+          setError(staged.error);
+          return;
+        }
+        input.video = { uploadToken: staged.uploadToken };
+      } else if (!unpublish && motion.mode === "none") {
+        input.video = "remove";
+      }
       const result = await saveNewsArticle(input, image);
       setError(result.error);
     });
@@ -247,11 +304,7 @@ export function NewsEditor({
       ...values,
       titleTh: values.titleTh || newsEditorCopy.th.noTitle,
       titleEn: values.titleEn || newsEditorCopy.en.noTitle,
-      imageUrl: imageUpload
-        ? localImageUrl
-        : values.imageUrl && isNewsUrl(values.imageUrl, true)
-          ? values.imageUrl
-          : null,
+      imageUrl: coverUrl,
       sources: values.sources.filter(
         ({ url, nameTh, nameEn }) => isNewsUrl(url) && nameTh && nameEn,
       ),
@@ -279,7 +332,7 @@ export function NewsEditor({
     const element = form.current;
     if (!open) {
       setConfirmation(null);
-    } else if (element?.reportValidity()) {
+    } else if (element && (published || element.reportValidity())) {
       setConfirmation(
         textField(
           new FormData(element),
@@ -297,9 +350,14 @@ export function NewsEditor({
         tags: copy.tagsError,
         slug: copy.slugError,
         otherTeamConflict: copy.otherTeamConflict,
+        imageRequired: copy.imageRequired,
         imageTooLarge: copy.imageTooLarge,
         imageInvalid: copy.imageInvalid,
         imageUpload: copy.imageUploadError,
+        videoRequired: newsMotionCopy[language].videoRequired,
+        videoInvalid: newsMotionCopy[language].videoInvalid,
+        videoTooLarge: newsMotionCopy[language].videoTooLarge,
+        videoUpload: newsMotionCopy[language].videoUpload,
       }[error]
     : null;
 
@@ -478,7 +536,8 @@ export function NewsEditor({
                 role="status"
                 data-localize="off"
               >
-                {imageUpload?.file.name ?? copy.noImageFile}
+                {imageUpload?.file.name ??
+                  (hasUploadedCover ? copy.savedImage : copy.noImageFile)}
                 {fileError ? <span> · {copy[fileError]}</span> : null}
               </span>
               {imageUpload ? (
@@ -498,22 +557,11 @@ export function NewsEditor({
             <p className={styles.imageFileNote} id="news-image-file-note">
               {copy.imageFileNote}
             </p>
-            <label>
-              {copy.imageUrl}
-              <Input
-                type="url"
-                name="imageUrl"
-                defaultValue={article?.imageUrl ?? ""}
-                maxLength={newsLimits.url}
-                readOnly={!!imageUpload}
-                onBlur={(event) => {
-                  const url = event.target.value.trim();
-                  setImagePreview(isNewsUrl(url, true) ? url : null);
-                }}
-              />
-            </label>
+            {article && !hasUploadedCover && !imageUpload ? (
+              <p className={styles.note}>{copy.legacyImage}</p>
+            ) : null}
             <NewsImage
-              src={imageUpload ? localImageUrl : imagePreview}
+              src={coverUrl}
               alt={copy.preview}
               className={styles.imagePreview}
               allowLocalPreview
@@ -539,6 +587,19 @@ export function NewsEditor({
               </label>
             </div>
           </section>
+          <NewsMotionEditor
+            selection={motion}
+            saved={article?.video ?? null}
+            coverUrl={coverUrl}
+            language={language}
+            previewOpen={!!preview}
+            disabled={pending}
+            onEncoding={setEncoding}
+            onSelection={(selection) => {
+              setMotion(selection);
+              markDirty();
+            }}
+          />
           <section className={admin.panel}>
             <h2>{copy.sources}</h2>
             {sources.map((row, index) => (
@@ -578,7 +639,9 @@ export function NewsEditor({
             <div className={styles.actions}>
               <Dialog open={!!preview} onOpenChange={openPreview}>
                 <DialogTrigger
-                  render={<Button variant="outline" type="button" />}
+                  render={
+                    <Button variant="outline" type="button" disabled={busy} />
+                  }
                 >
                   <Eye aria-hidden="true" />
                   {copy.preview}
@@ -607,6 +670,7 @@ export function NewsEditor({
                             article={preview}
                             language={locale}
                             preview
+                            videoUrl={motionUrl}
                           />
                         </TabsContent>
                       ))}
@@ -623,6 +687,7 @@ export function NewsEditor({
                     <Button
                       variant={published ? "destructive" : "outline"}
                       type="button"
+                      disabled={busy}
                     />
                   }
                 >
@@ -651,7 +716,11 @@ export function NewsEditor({
                   </AlertDialogFooter>
                 </AlertDialogContent>
               </AlertDialog>
-              <AdminActionButton pending={pending} pendingLabel={copy.pending}>
+              <AdminActionButton
+                disabled={encoding}
+                pending={pending}
+                pendingLabel={copy.pending}
+              >
                 <>{published ? copy.save : copy.saveDraft}</>
               </AdminActionButton>
             </div>

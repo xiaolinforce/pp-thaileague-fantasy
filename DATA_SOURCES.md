@@ -153,11 +153,17 @@ article stores the names of its sources and their original URLs. Club tags
 use the existing Thai League club identities. Use the men's and women's
 national team tags for Thailand's corresponding senior and youth teams. Use
 Other teams as the article's sole team tag when no listed club or national team
-applies. Admins can enter an HTTPS image URL or upload a JPEG, PNG, WebP, or
-AVIF image up to 3 MiB. Uploaded images are stored as public WebP files in
-Vercel Blob. Use images the project has permission to publish. The article
-records the image URL and alt text for each language separately from the
-article sources. News cards request responsive sizes directly from Wikimedia
+applies. Saving an article requires an uploaded JPEG, PNG, WebP, or AVIF
+cover up to 3 MiB. Uploads are stored as public WebP files in Vercel Blob.
+Previously published covers from external sources remain readable. The editor
+accepts a silent MP4 (H.264) up to 4 seconds and 2 MiB or 2–90 ordered still
+images that it converts into a 3-second MP4. Keep the source frames locally
+if they may need to be edited later. Use media the project has permission
+to publish. Check generated frames for continuity and ensure the motion
+does not imply an event that did not occur. Avoid flashing imagery, including
+at the transition from the final frame to the first. The article records the
+image URL and alt text for each language separately from the article sources.
+Older news cards request responsive sizes directly from Wikimedia
 Commons, Pexels, or Unsplash when the stored URL supports them. The first card
 loads immediately at high
 priority and later cards load lazily. A failed thumbnail falls back to the

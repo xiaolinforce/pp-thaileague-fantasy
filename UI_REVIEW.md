@@ -197,7 +197,7 @@ full authentication-flow audit; the route maturity labels below remain valid.
 | `/thai-football`              | Data browser          | In progress | Month selection, competition labels, club colors and flags, and full-time details.                                                                                                                                      |
 | `/standings`                  | Ranking/community     | In progress | The featured season opens by default. Published links can open multiple named tables, and fixture-linked tables show form.                                                                                              |
 | `/news`                       | Data browser          | In progress | Published article cards, multi-team filtering, localized search, and scrolling results.                                                                                                                                 |
-| `/news/[slug]`                | Long-form reading     | In progress | Bilingual articles with linked team tags, optional external images, and sources.                                                                                                                                        |
+| `/news/[slug]`                | Long-form reading     | In progress | Bilingual articles with linked team tags, cover images, optional motion, and sources.                                                                                                                                   |
 | `/admin/fantasy/news`         | Operational tool      | In progress | Admin list, bilingual editor and preview, publication state, and audit history.                                                                                                                                         |
 | `/leagues`                    | Ranking/community     | In progress | Overall close-during-load and bilingual validation reset were reviewed; populated authenticated Private operations still need rendered evidence.                                                                        |
 | `/profile`                    | Account identity      | In progress | Guest/read-only team identity and responsive states reviewed; member rename evidence remains pending.                                                                                                                   |
@@ -256,6 +256,27 @@ change does not claim that every state has fresh screenshot evidence.
 - Mobile widths were not rendered because the Chrome window could not be
   resized. Successful lifecycle runs, failed lifecycle runs and real file
   uploads were not exercised.
+
+### 2026-12-17 — News motion playback
+
+- A temporary local fixture rendered the shared article component in Chrome
+  at 1280px in English and its preview at 360px in Thai. Intercepted Blob
+  requests served a still cover and a silent, three-second H.264 clip. The
+  cover showed while the clip loaded, then the clip played in place and
+  looped without a visible player toolbar.
+- Tab, Space, Enter, and touch exercised the image control. Keyboard focus
+  was visible. Leaving the viewport or simulating a hidden tab paused
+  playback and preserved a manual pause on return.
+- Reduced-motion emulation and disabled JavaScript kept the cover visible
+  without requesting video on entry. A video request failure kept the cover
+  visible. Simulated autoplay denial left the cover visible until the reader
+  activated the image.
+- The editor was exercised in Chrome at 360px in Thai and 1440px in English,
+  including cover validation, numeric filename order, keyboard reordering,
+  image conversion, the article preview, invalid and valid MP4 selections,
+  and a return to still-only mode.
+- These reviews used temporary fixtures, which were removed after verification.
+  Live Blob uploads and Safari remain outside this verification.
 
 ### 2026-12-05 — News scroll restoration
 

@@ -20,7 +20,7 @@ import {
 } from "drizzle-orm/pg-core";
 import type { StandingZone } from "../lib/fantasy/competition-standings";
 import type { StandingsSnapshot } from "../lib/standings-snapshot";
-import type { NewsSource } from "../lib/news";
+import type { NewsSource, NewsVideo } from "../lib/news";
 
 export const competitionTypeEnum = pgEnum("competition_type", [
   "league",
@@ -451,6 +451,11 @@ export const newsArticles = pgTable(
     imageAltTh: text("image_alt_th").notNull(),
     imageAltEn: text("image_alt_en").notNull(),
     imageCredit: text("image_credit").notNull(),
+    videoUrl: text("video_url"),
+    videoSource: text("video_source").$type<NewsVideo["source"]>(),
+    videoDurationMs: integer("video_duration_ms"),
+    videoFrameCount: integer("video_frame_count"),
+    videoSizeBytes: integer("video_size_bytes"),
     sources: jsonb("sources").$type<NewsSource[]>().notNull(),
     includesThailand: boolean("includes_thailand").notNull().default(false),
     teamCategories: text("team_categories")

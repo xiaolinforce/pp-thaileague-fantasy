@@ -43,6 +43,11 @@ const articleColumns = {
   imageUrl: newsArticles.imageUrl,
   imageAltTh: newsArticles.imageAltTh,
   imageAltEn: newsArticles.imageAltEn,
+  videoUrl: newsArticles.videoUrl,
+  videoSource: newsArticles.videoSource,
+  videoDurationMs: newsArticles.videoDurationMs,
+  videoFrameCount: newsArticles.videoFrameCount,
+  videoSizeBytes: newsArticles.videoSizeBytes,
   teamCategories: newsArticles.teamCategories,
   sources: newsArticles.sources,
   publishedAt: newsArticles.publishedAt,
@@ -251,7 +256,29 @@ async function findNews(where: SQL): Promise<NewsArticle | null> {
     .from(newsArticles)
     .where(where)
     .limit(1);
-  return (await addTags(rows))[0] ?? null;
+  const [row] = await addTags(rows);
+  if (!row) return null;
+  const {
+    videoUrl,
+    videoSource,
+    videoDurationMs,
+    videoFrameCount,
+    videoSizeBytes,
+    ...article
+  } = row;
+  return {
+    ...article,
+    video:
+      videoUrl && videoSource && videoDurationMs && videoSizeBytes
+        ? {
+            url: videoUrl,
+            source: videoSource,
+            durationMs: videoDurationMs,
+            frameCount: videoFrameCount,
+            sizeBytes: videoSizeBytes,
+          }
+        : null,
+  };
 }
 
 export const getPublishedNews = cache(async (slug: string) =>

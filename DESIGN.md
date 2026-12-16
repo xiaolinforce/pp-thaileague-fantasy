@@ -219,8 +219,15 @@ team names as text badges and a count badge when more teams are tagged. Hover
 highlights the card border in light orange and lifts the card slightly when
 motion is enabled.
 News articles use a single reading column with a clear heading, publication
-date, linked team tags, and named source links. When the external image is
-absent or fails, the article reads continuously.
+date, linked team tags, and named source links. The article and its preview
+show the still cover while optional silent motion loads, then loop the video
+in the same frame once a decoded frame is ready. The cover stays visible if
+motion cannot play or the reader prefers reduced motion. A short instruction
+below the frame describes how to pause or resume with the image. The frame has
+a visible keyboard focus indicator and an action name in both languages.
+Playback pauses when the frame leaves the viewport or the tab is hidden,
+preserving the reader's own pause. Home and News list cards use the still
+cover. A legacy article without an image reads continuously.
 
 The public home route at `/` is a summary surface, not a dashboard of equal cards.
 A navy hero shows every visitor, signed in or not, the same invitation to build

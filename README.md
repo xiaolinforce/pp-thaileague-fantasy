@@ -73,7 +73,7 @@ and import match statistics and Fantasy points.
 | `/thai-football`               | Thai football fixtures and results by Bangkok month, with live scores where available.      |
 | `/standings`                   | Featured standings by default and a selector for published competitions and seasons.        |
 | `/news`                        | Public bilingual news with search, multi-team filters, and scrolling results.               |
-| `/news/[slug]`                 | Published article with team tags, an optional image, and source links.                      |
+| `/news/[slug]`                 | Published article with team tags, cover image, optional motion, and source links.           |
 | `/profile`                     | Account details, the public team name, or Guest upgrade.                                    |
 | `/settings`                    | Interface language preference for the current identity/device.                              |
 | `/rules`                       | Public beginner introduction and rules generated from the executable Fantasy configuration. |
@@ -88,7 +88,7 @@ and import match statistics and Fantasy points.
 | `/admin/fantasy/optimal-team`  | Best possible legal team from each completed Gameweek's results.                            |
 | `/admin/fantasy/matches`       | Edit kickoff times, correct player statistics, and manage highlights links by fixture.      |
 | `/admin/fantasy/standings`     | Edit tables for any competition and season, publish them, and set the website default.      |
-| `/admin/fantasy/news`          | Create, preview, edit, publish, and unpublish bilingual news.                               |
+| `/admin/fantasy/news`          | Edit and publish bilingual news with covers and motion from video or image sequences.       |
 | `/admin/fantasy/thai-football` | Add, edit, and import Thai football matches with audit history.                             |
 | `/admin/fantasy/players`       | Current player search, effective tiers and Thai status.                                     |
 | `/admin/fantasy/audit`         | Paginated administrative operation history.                                                 |

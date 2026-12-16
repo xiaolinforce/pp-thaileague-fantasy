@@ -752,8 +752,11 @@ publication state. Club tags reference existing club
 identities. Articles can also carry the men's or women's Thailand national
 team categories. Other teams is a standalone article tag for stories with no
 applicable club or national team tag. The old `tag=thailand` URL selects both
-national-team categories. The browser loads optional HTTPS images directly,
-except uploads in the app's linked Blob store, described below.
+national-team categories. Legacy articles can still render without a cover or
+with an HTTPS image. New and edited articles require a cover uploaded to the
+article's own path in the linked Blob store. Moving a published article to
+draft updates its publication state and revision while preserving its saved
+content and media.
 The authoring workflow requires admin authorization for reads and writes.
 Article, tag, revision, and audit writes commit together.
 
@@ -782,6 +785,17 @@ managed URLs. Audit entries retain the previous URL even after the file is
 deleted. The authorized Production sweep retries failed deletions and removes
 unreferenced app-generated news objects older than one hour, including uploads
 left by an uncertain write.
+
+The optional motion asset is one silent 16:9 H.264 MP4 in
+`videos/news/<article-id>/`. The admin editor can use an existing file or
+encode 2–90 ordered images into a three-second MP4 in a browser worker.
+Source frames stay in the editor session. A separate authorized upload
+validates the file, stores it, and returns a short-lived token bound to the
+article and editor. The revision-checked article save verifies and adopts the
+staged asset. It records the upload method, duration, source frame count when
+applicable, and size. The same media reference checks and scheduled sweep
+cover motion assets. Public cards and social metadata use the still cover.
+The article and admin preview load motion once the cover is in view.
 
 ## Versioned two-tier rules (2026-10-25)
 

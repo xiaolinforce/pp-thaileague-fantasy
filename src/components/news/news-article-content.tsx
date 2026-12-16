@@ -4,7 +4,7 @@ import { badgeVariants } from "@/components/ui/badge";
 import type { InterfaceLanguage } from "@/lib/auth/preferences";
 import { isNewsUrl, type NewsArticle, type NewsTag } from "@/lib/news";
 import { cn } from "@/lib/utils";
-import { NewsImage } from "./news-image";
+import { NewsMotionImage } from "./news-motion-image";
 import { newsHref } from "./news-urls";
 import styles from "./news.module.css";
 
@@ -101,16 +101,18 @@ type ArticleContent = Pick<
   | "sources"
   | "tags"
   | "publishedAt"
->;
+> & { video?: NewsArticle["video"] };
 
 export function NewsArticleContent({
   article,
   language,
   preview = false,
+  videoUrl,
 }: {
   article: ArticleContent;
   language: InterfaceLanguage;
   preview?: boolean;
+  videoUrl?: string | null;
 }) {
   const th = language === "th";
   const title = th ? article.titleTh : article.titleEn;
@@ -130,13 +132,14 @@ export function NewsArticleContent({
         )}
         <NewsTags tags={article.tags} language={language} preview={preview} />
       </header>
-      <NewsImage
+      <NewsMotionImage
         src={article.imageUrl}
+        videoUrl={
+          videoUrl === undefined ? (article.video?.url ?? null) : videoUrl
+        }
         alt={imageAlt}
-        className={styles.articleImage}
-        showLoading
-        allowLocalPreview={preview}
-        eager
+        language={language}
+        preview={preview}
         sizes={articleImageSizes}
       />
       {body && (

@@ -337,6 +337,13 @@
       "when": 1797427897748,
       "tag": "0047_shopee_cup_borneo_aliases",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1797445092669,
+      "tag": "0048_news_motion",
+      "breakpoints": true
     }
   ]
 }

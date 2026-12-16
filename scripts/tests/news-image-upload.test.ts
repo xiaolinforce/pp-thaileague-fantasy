@@ -5,7 +5,8 @@ import { prepareMediaImage } from "../../src/lib/media/image-storage";
 import { mediaImageMaxBytes } from "../../src/lib/media/image-upload";
 import {
   managedNewsImagePath,
-  unreferencedNewsImagePaths,
+  isManagedNewsCover,
+  unreferencedNewsMediaPaths,
 } from "../../src/lib/media/news-image-path";
 
 test("uploaded images are resized to WebP without embedded metadata", async () => {
@@ -106,7 +107,7 @@ test("cleanup preserves images used by any current article or source link", () =
   const shared = `${blobDirectory}/image-Shared.webp`;
   const replaced = `${blobDirectory}/image-Replaced.webp`;
   assert.deepEqual(
-    unreferencedNewsImagePaths(
+    unreferencedNewsMediaPaths(
       [draft, shared, replaced],
       [
         { imageUrl: `${blobOrigin}/${draft}`, sources: [] },
@@ -118,6 +119,39 @@ test("cleanup preserves images used by any current article or source link", () =
               nameEn: "",
               url: `${blobOrigin}/${shared}?download=1`,
             },
+          ],
+        },
+      ],
+      storeId,
+    ),
+    [replaced],
+  );
+});
+
+test("a saved cover must use the canonical upload for this article", () => {
+  const id = blobDirectory.split("/").at(-1)!;
+  const url = `${blobOrigin}/${blobDirectory}/image-AbCd.webp`;
+  assert.ok(isManagedNewsCover(url, id, storeId));
+  assert.ok(!isManagedNewsCover(`${url}?download=1`, id, storeId));
+  assert.ok(!isManagedNewsCover(url.replace("https:", "http:"), id, storeId));
+  assert.ok(!isManagedNewsCover(url, id.replace(/1$/, "2"), storeId));
+  assert.ok(!isManagedNewsCover(url, id, "Other"));
+});
+
+test("cleanup preserves active videos and source links to managed clips", () => {
+  const directory = blobDirectory.replace("images/", "videos/");
+  const clip = `${directory}/motion-AbCd.mp4`;
+  const linked = `${directory}/motion-Linked.mp4`;
+  const replaced = `${directory}/motion-Replaced.mp4`;
+  assert.deepEqual(
+    unreferencedNewsMediaPaths(
+      [clip, linked, replaced],
+      [
+        { imageUrl: null, videoUrl: `${blobOrigin}/${clip}`, sources: [] },
+        {
+          imageUrl: null,
+          sources: [
+            { nameTh: "", nameEn: "", url: `${blobOrigin}/${linked}?x=1` },
           ],
         },
       ],

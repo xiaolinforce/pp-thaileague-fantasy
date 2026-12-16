@@ -1,4 +1,11 @@
 export type NewsSource = { nameTh: string; nameEn: string; url: string };
+export type NewsVideo = {
+  url: string;
+  source: "upload" | "frames";
+  durationMs: number;
+  frameCount: number | null;
+  sizeBytes: number;
+};
 export type NewsTag = {
   key: string;
   nameTh: string;
@@ -57,6 +64,7 @@ export type NewsArticle = NewsContent & {
   publishedAt: Date | null;
   updatedAt: Date;
   revision: number;
+  video: NewsVideo | null;
 };
 
 export type NewsFeedCursor = { id: string; publishedAt: string };
@@ -84,6 +92,7 @@ export type NewsInput = NewsContent & {
   slug: string;
   tagKeys: string[];
   intent: "save" | "publish" | "unpublish";
+  video?: "keep" | "remove" | { uploadToken: string };
 };
 
 export const newsLimits = {

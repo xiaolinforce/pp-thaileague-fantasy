@@ -52,11 +52,12 @@ Never commit a real connection string, auth secret, OAuth credential, email API
 key, or Turnstile secret. The Turnstile site key is intentionally public; do
 not expose any other secret with a `NEXT_PUBLIC_` prefix.
 
-For local news image upload testing, connect a separate public Vercel Blob
+For local news media upload testing, connect a separate public Vercel Blob
 store to Development. The SDK uses the linked store's `BLOB_STORE_ID` and
 short-lived `VERCEL_OIDC_TOKEN`, or a development-only
-`BLOB_READ_WRITE_TOKEN`. Keep credentials in the local environment. The URL
-option works without a Blob connection.
+`BLOB_READ_WRITE_TOKEN`. Keep credentials in the local environment. The
+editor can preview local still images and convert an image sequence before
+upload. Saving a new article requires the linked store even for a still cover.
 `next.config.ts` reads the store ID when the server starts or builds, so restart
 `npm run dev` after linking a store. Without one, uploaded images load at their
 original size instead of through the image optimizer.

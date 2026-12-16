@@ -122,5 +122,9 @@
   "0047_shopee_cup_borneo_aliases": {
     "sha256": "1bead8ec75a5ba712b39b4f7c6ac219980401905f7f227db36c192064149634a",
     "compatibility": "compatible"
+  },
+  "0048_news_motion": {
+    "sha256": "c455c19f18e4e8605aa17b868e1b304c43fe747de1a4e6a9ddc7fa694fb53d86",
+    "compatibility": "compatible"
   }
 }

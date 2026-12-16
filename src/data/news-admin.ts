@@ -7,7 +7,10 @@ import {
   newsArticles,
 } from "@/db/schema";
 import { transactionDb } from "@/db/transaction";
-import { newsMediaPaths } from "@/lib/media/news-image-path";
+import {
+  isManagedNewsCover,
+  newsMediaPaths,
+} from "@/lib/media/news-image-path";
 import {
   hasOtherNewsTeamConflict,
   isNewsId,
@@ -17,22 +20,32 @@ import {
   newsLimits,
   thailandNewsTags,
   type NewsInput,
+  type NewsVideo,
 } from "@/lib/news";
 import { lockNewsMedia, newsMediaExists, newsMediaStoreId } from "./news-media";
 import { getThaiLeagueClubOptions } from "./thai-football";
 
 export class NewsWriteError extends Error {
   constructor(
-    readonly code: "stale" | "tags" | "invalid" | "slug" | "otherTeamConflict",
+    readonly code:
+      | "stale"
+      | "tags"
+      | "invalid"
+      | "slug"
+      | "otherTeamConflict"
+      | "imageRequired"
+      | "videoUpload",
   ) {
     super(code);
   }
 }
 
-export async function saveNews(input: NewsInput, actor: string) {
+export async function saveNews(
+  input: NewsInput,
+  actor: string,
+  media: { imageUrl?: string; video?: NewsVideo | null },
+) {
   const { id, intent, revision } = input;
-  const slug = input.slug.trim();
-  if (!isNewsSlug(slug)) throw new NewsWriteError("slug");
   if (
     !isNewsId(id) ||
     (revision !== null && (!Number.isSafeInteger(revision) || revision < 1)) ||
@@ -40,6 +53,10 @@ export async function saveNews(input: NewsInput, actor: string) {
   ) {
     throw new NewsWriteError("invalid");
   }
+  if (intent === "unpublish") return unpublishNews(id, revision, actor);
+
+  const slug = input.slug.trim();
+  if (!isNewsSlug(slug)) throw new NewsWriteError("slug");
 
   const label = (value: string) => {
     const text = value.trim();
@@ -64,7 +81,6 @@ export async function saveNews(input: NewsInput, actor: string) {
     titleEn: label(input.titleEn),
     bodyTh: input.bodyTh.trim(),
     bodyEn: input.bodyEn.trim(),
-    imageUrl: input.imageUrl?.trim() || null,
     imageAltTh: label(input.imageAltTh),
     imageAltEn: label(input.imageAltEn),
     teamCategories,
@@ -78,7 +94,6 @@ export async function saveNews(input: NewsInput, actor: string) {
   if (
     article.bodyTh.length > newsLimits.body ||
     article.bodyEn.length > newsLimits.body ||
-    (article.imageUrl && !isNewsUrl(article.imageUrl, true)) ||
     sources.length > newsLimits.sources ||
     sources.some(({ url }) => url && !isNewsUrl(url))
   ) {
@@ -98,6 +113,33 @@ export async function saveNews(input: NewsInput, actor: string) {
     }
     if (before && before.slug !== slug) throw new NewsWriteError("slug");
 
+    const imageUrl = media.imageUrl ?? before?.imageUrl ?? null;
+    if (!isManagedNewsCover(imageUrl, id, storeId)) {
+      throw new NewsWriteError("imageRequired");
+    }
+    const video = media.video;
+    const mediaValues = {
+      imageUrl,
+      videoUrl:
+        video === undefined ? (before?.videoUrl ?? null) : (video?.url ?? null),
+      videoSource:
+        video === undefined
+          ? (before?.videoSource ?? null)
+          : (video?.source ?? null),
+      videoDurationMs:
+        video === undefined
+          ? (before?.videoDurationMs ?? null)
+          : (video?.durationMs ?? null),
+      videoFrameCount:
+        video === undefined
+          ? (before?.videoFrameCount ?? null)
+          : (video?.frameCount ?? null),
+      videoSizeBytes:
+        video === undefined
+          ? (before?.videoSizeBytes ?? null)
+          : (video?.sizeBytes ?? null),
+    };
+
     const clubKeys = tagKeys.filter((tag) => !isNewsTeamCategory(tag));
     const options = clubKeys.length ? await getThaiLeagueClubOptions(tx) : [];
     const clubIds = options
@@ -107,9 +149,7 @@ export async function saveNews(input: NewsInput, actor: string) {
 
     const now = new Date();
     const publishedAt =
-      intent === "unpublish"
-        ? null
-        : (before?.publishedAt ?? (intent === "publish" ? now : null));
+      before?.publishedAt ?? (intent === "publish" ? now : null);
     if (publishedAt) {
       if (
         !tagKeys.length ||
@@ -128,12 +168,17 @@ export async function saveNews(input: NewsInput, actor: string) {
       const previousPaths = before
         ? newsMediaPaths(before, storeId)
         : new Set<string>();
-      const nextPaths = newsMediaPaths(article, storeId);
+      const nextPaths = newsMediaPaths({ ...article, ...mediaValues }, storeId);
       const addedPaths = [...nextPaths].filter(
         (path) => !previousPaths.has(path),
       );
       const exists = await Promise.all(addedPaths.map(newsMediaExists));
-      if (exists.includes(false)) throw new NewsWriteError("invalid");
+      const missingPath = addedPaths[exists.indexOf(false)];
+      if (missingPath) {
+        throw new NewsWriteError(
+          missingPath.startsWith("videos/news/") ? "videoUpload" : "invalid",
+        );
+      }
       replacedMediaPaths = [...previousPaths].filter(
         (path) => !nextPaths.has(path),
       );
@@ -147,6 +192,7 @@ export async function saveNews(input: NewsInput, actor: string) {
       : [];
     const values = {
       ...article,
+      ...mediaValues,
       publishedAt,
       updatedAt: now,
       revision: (before?.revision ?? 0) + 1,
@@ -183,7 +229,6 @@ export async function saveNews(input: NewsInput, actor: string) {
 
     let action = before ? "update_news_article" : "create_news_article";
     if (publishedAt && !before?.publishedAt) action = "publish_news_article";
-    if (!publishedAt && before?.publishedAt) action = "unpublish_news_article";
     await tx.insert(fantasyAdminAuditLog).values({
       action,
       entityType: "news_article",
@@ -194,6 +239,52 @@ export async function saveNews(input: NewsInput, actor: string) {
         : null,
       after: { ...after, clubIds },
     });
-    return { id, storeId, replacedMediaPaths };
+    return { id, slug, revision: after.revision, storeId, replacedMediaPaths };
+  });
+}
+
+async function unpublishNews(
+  id: string,
+  revision: number | null,
+  actor: string,
+) {
+  return transactionDb.transaction(async (tx) => {
+    const [before] = await tx
+      .select()
+      .from(newsArticles)
+      .where(eq(newsArticles.id, id))
+      .for("update");
+    if (!before || before.revision !== revision || !before.publishedAt) {
+      throw new NewsWriteError("stale");
+    }
+    const clubs = await tx
+      .select({ clubId: newsArticleClubs.clubId })
+      .from(newsArticleClubs)
+      .where(eq(newsArticleClubs.articleId, id));
+    const clubIds = clubs.map(({ clubId }) => clubId);
+    const [after] = await tx
+      .update(newsArticles)
+      .set({
+        publishedAt: null,
+        updatedAt: new Date(),
+        revision: before.revision + 1,
+      })
+      .where(eq(newsArticles.id, id))
+      .returning();
+    await tx.insert(fantasyAdminAuditLog).values({
+      action: "unpublish_news_article",
+      entityType: "news_article",
+      entityId: id,
+      changedBy: actor,
+      before: { ...before, clubIds },
+      after: { ...after, clubIds },
+    });
+    return {
+      id,
+      slug: after.slug,
+      revision: after.revision,
+      storeId: null,
+      replacedMediaPaths: [],
+    };
   });
 }

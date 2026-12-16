@@ -28,18 +28,19 @@ export const newsEditorCopy = {
     suggestSlug: "สร้างจากหัวข้ออังกฤษ",
     tags: "ทีมที่เกี่ยวข้อง",
     tagsHelp: "ใช้ทีมอื่นๆ เป็นแท็กเดียวเมื่อไม่มีแท็กทีมที่ตรงกับข่าว",
-    image: "รูปข่าว",
-    imageUrl: "URL รูปภาพ (HTTPS)",
+    image: "ภาพข่าวหลัก",
+    imageRequired: "กรุณาอัปโหลดภาพข่าวหลักก่อนบันทึก",
+    legacyImage: "ข่าวนี้ต้องอัปโหลดภาพหลักใหม่ก่อนบันทึกการแก้ไข",
+    savedImage: "มีภาพข่าวหลักที่อัปโหลดแล้ว",
     chooseImageFile: "เลือกไฟล์รูปภาพ",
     noImageFile: "ยังไม่ได้เลือกไฟล์",
     clearImageFile: "ยกเลิกการเลือกไฟล์",
     imageFileNote:
-      "รองรับ JPEG, PNG, WebP และ AVIF ขนาดไม่เกิน 3 MB เมื่อบันทึก ระบบจะใช้ไฟล์ที่เลือกแทน URL",
+      "ต้องมี 1 รูป รองรับ JPEG, PNG, WebP และ AVIF ขนาดไม่เกิน 3 MB แนะนำ 1600 × 900 พิกเซล",
     imageTooLarge: "ไฟล์รูปภาพเกิน 3 MB กรุณาเลือกไฟล์ที่เล็กกว่า",
     imageInvalid:
       "เปิดไฟล์รูปภาพไม่ได้ กรุณาเลือกไฟล์ JPEG, PNG, WebP หรือ AVIF ที่เปิดได้",
-    imageUploadError:
-      "อัปโหลดรูปภาพไม่สำเร็จ กรุณาลองอีกครั้ง หรือยกเลิกการเลือกไฟล์เพื่อใช้ URL",
+    imageUploadError: "อัปโหลดรูปภาพไม่สำเร็จ กรุณาลองบันทึกอีกครั้ง",
     imageAltTh: "คำอธิบายภาพภาษาไทย",
     imageAltEn: "คำอธิบายภาพภาษาอังกฤษ",
     sources: "แหล่งข่าว",
@@ -59,7 +60,8 @@ export const newsEditorCopy = {
     publishHint:
       "ก่อนเผยแพร่ ให้กรอกหัวข้อและเนื้อหาทั้งสองภาษา เลือกอย่างน้อยหนึ่งทีม และใส่ชื่อแหล่งข่าวทั้งสองภาษาพร้อมลิงก์ต้นฉบับ",
     confirmPublish: "ข่าวนี้จะเปิดให้ผู้อ่านเข้าถึงได้ทั้งสองภาษา",
-    confirmUnpublish: "ระบบจะบันทึกการแก้ไขและนำข่าวนี้ออกจากหน้าสาธารณะ",
+    confirmUnpublish:
+      "ข่าวฉบับที่บันทึกไว้จะกลับเป็นฉบับร่าง การแก้ไขที่ยังไม่ได้บันทึกจะหายไป",
     cancel: "ยกเลิก",
     close: "ปิด",
     pending: "กำลังบันทึก…",
@@ -99,18 +101,20 @@ export const newsEditorCopy = {
     suggestSlug: "Use English headline",
     tags: "Related teams",
     tagsHelp: "Use Other teams on its own when no listed team fits the story.",
-    image: "Article image",
-    imageUrl: "Image URL (HTTPS)",
+    image: "Cover image",
+    imageRequired: "Upload a cover image before saving.",
+    legacyImage:
+      "Upload a new cover image before saving changes to this article.",
+    savedImage: "An uploaded cover is already saved",
     chooseImageFile: "Choose image file",
     noImageFile: "No file selected",
     clearImageFile: "Clear file selection",
     imageFileNote:
-      "JPEG, PNG, WebP, and AVIF up to 3 MB. When you save, the selected file replaces the image URL.",
+      "One image is required. JPEG, PNG, WebP, or AVIF up to 3 MB. Recommended size is 1600 × 900 pixels.",
     imageTooLarge: "The image exceeds 3 MB. Choose a smaller file.",
     imageInvalid:
       "This image could not be read. Choose a valid JPEG, PNG, WebP, or AVIF file.",
-    imageUploadError:
-      "The image did not upload. Try again or clear the file selection to use a URL.",
+    imageUploadError: "The image did not upload. Try saving again.",
     imageAltTh: "Thai image description",
     imageAltEn: "English image description",
     sources: "Sources",
@@ -132,7 +136,7 @@ export const newsEditorCopy = {
     confirmPublish:
       "Readers will be able to open this article in both languages.",
     confirmUnpublish:
-      "Your edits will be saved and the article will be removed from the public site.",
+      "The last saved version will move to draft. Unsaved changes will be lost.",
     cancel: "Cancel",
     close: "Close",
     pending: "Saving…",

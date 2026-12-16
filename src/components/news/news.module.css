@@ -301,6 +301,63 @@ a.tag:hover {
   border-radius: 12px;
 }
 
+.motionImage {
+  display: grid;
+  gap: 6px;
+}
+
+.motionFrame {
+  position: relative;
+  aspect-ratio: 16 / 9;
+}
+
+.motionVideo,
+.motionButton {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 12px;
+}
+
+.motionVideo {
+  object-fit: cover;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.motionVideo[data-frame-ready="true"] {
+  opacity: 1;
+}
+
+.motionButton,
+.motionButton:hover,
+.motionButton:active {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  translate: none;
+}
+
+.motionButton:focus-visible {
+  outline: 3px solid var(--orange-deep);
+  outline-offset: 2px;
+}
+
+.motionHint {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+@media (prefers-reduced-motion: reduce), (scripting: none) {
+  .motionButton,
+  .motionHint,
+  .motionVideo {
+    display: none;
+  }
+}
+
 .articleBody {
   display: grid;
   gap: 1em;

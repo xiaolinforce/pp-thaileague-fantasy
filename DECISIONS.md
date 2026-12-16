@@ -1,5 +1,14 @@
 # Decision log
 
+## 2026-12-17 — Store one motion video per news article
+
+The editorial form accepts a finished MP4 or converts an ordered image
+sequence in the administrator's browser. Both paths produce a single silent
+H.264 MP4 that uses the same validation, storage and playback. This limits
+public downloads to one motion asset per article and allows frame editing
+before upload. Keep source frames locally for later edits. The uploaded still
+cover supports article playback fallback, cards and sharing.
+
 ## 2026-12-08 — Optimize only uploaded news images
 
 News uploads in the app's linked Vercel Blob store use the Next.js image
