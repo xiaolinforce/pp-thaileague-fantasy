@@ -127,6 +127,7 @@ const flashLeagues = new Map([
   ["thai-league-1", "THAILAND: Thai League 1"],
   ["thai-league-2", "THAILAND: Thai League 2"],
   ["thai-league-cup", "THAILAND: League Cup"],
+  ["asean-club-championship-shopee-cup", "ASIA: ASEAN Club Championship"],
 ]);
 const flashTime = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Europe/Prague",
@@ -234,7 +235,11 @@ export async function readFlashscore(
   diagnostics?: ProviderDiagnostic[],
 ): Promise<ScoreObservation | null> {
   const competition = competitionSlug(fixture);
-  if (competition !== "thai-league-1" && competition !== "thai-league-2")
+  if (
+    competition !== "thai-league-1" &&
+    competition !== "thai-league-2" &&
+    competition !== "asean-club-championship-shopee-cup"
+  )
     return null;
   const detail = await readFlashDetail(fixture, signal, diagnostics);
   if (!detail) return null;

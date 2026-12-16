@@ -109,6 +109,47 @@ function detail(status: string) {
     <div class="detail">05.12.2020 12:00</div>`;
 }
 
+test("Flashscore reads Shopee Cup regulation only for the exact fixture", async (t) => {
+  const match = {
+    ...fixture,
+    competition: "Shopee Cup 2026/27",
+    homeName: "Borneo FC Samarinda",
+    awayName: "Ratchaburi FC",
+    teamAliases: aliasesFor("flashscore", "Borneo", "Ratchaburi"),
+  };
+  const listing =
+    "<h4>ASIA: ASEAN Club Championship</h4>" +
+    '<span>73</span>Borneo - Ratchaburi <a href="/match/sample01/">1-2</a><br />';
+  let status = "2nd Half - 73'";
+  t.mock.method(
+    globalThis,
+    "fetch",
+    (url: URL) =>
+      new Response(
+        url.pathname === "/"
+          ? listing
+          : detail(status)
+              .replaceAll("Chiangrai Utd", "Borneo")
+              .replaceAll("Ayutthaya Utd", "Ratchaburi")
+              .replaceAll("2-1", "1-2"),
+      ),
+  );
+  const score = await readFlashscore(match, signal());
+  assert.deepEqual(
+    [score?.phase, score?.home, score?.away, score?.minute],
+    ["second-half", 1, 2, 73],
+  );
+  assert.equal(
+    await readFlashscore(
+      { ...match, kickoffAt: "2020-12-05T12:00:00Z" },
+      signal(),
+    ),
+    null,
+  );
+  status = "After Penalties";
+  assert.equal(await readFlashscore(match, signal()), null);
+});
+
 test("Flashscore checks the CET detail kickoff and reuses a verified ID through full time", async (t) => {
   const match = { ...fixture };
   const paths: string[] = [];

@@ -423,6 +423,57 @@ test("Thscore formats stoppage time without changing the numerical comparison cl
   assert.deepEqual([second?.minute, second?.stoppageMinute], [93, "90+3"]);
 });
 
+test("Thscore matches Shopee Cup teams and accepts regulation finals", async (t) => {
+  const match = {
+    ...thaiFixture,
+    organizerTournamentId: null,
+    competition: "Shopee Cup 2026/27",
+    homeThai: "บอร์เนียว เอฟซี",
+    awayThai: "ราชบุรี เอฟซี",
+    teamAliases: aliasesFor(
+      "thscore",
+      "ปูซามาเนีย บอร์เนียว เอฟซี",
+      "ราชบุรี มิตรผล เอฟซี",
+    ),
+  };
+  const row = game
+    .replace("เมืองทอง ยูไนเต็ด", "ปูซามาเนีย บอร์เนียว เอฟซี")
+    .replace("ขอนแก่น ยูไนเต็ด", "ราชบุรี มิตรผล เอฟซี");
+  let status = 3;
+  let explanation = "";
+  t.mock.method(globalThis, "fetch", () =>
+    snapshot(
+      row.replace(
+        ",3,2,1,0,0];",
+        "," +
+          status +
+          ",1,1," +
+          Array(13).fill("0").join(",") +
+          ",'" +
+          explanation +
+          "',0];",
+      ),
+      "B[7]=[2574,'ASEAN CC','ASEAN Club Championship'];",
+    ),
+  );
+  const read = (fixture: ProviderFixture = match) =>
+    readThscore(fixture, new AbortController().signal);
+  assert.equal((await read())?.phase, "second-half");
+  assert.equal(
+    await read({ ...match, kickoffAt: "2020-12-05T12:30:00Z" }),
+    null,
+  );
+  assert.equal(await read({ ...match, competition: "Thai League Cup" }), null);
+  status = -1;
+  const final = await read();
+  assert.deepEqual(
+    [final?.phase, final?.home, final?.away],
+    ["finished", 1, 1],
+  );
+  explanation = "90,1-1;;2,1-1;2-2;";
+  assert.equal(await read(), null);
+});
+
 test("Thscore identifies both alternate Thai club names for Lamphun vs PT Prachuap", async (t) => {
   t.mock.method(globalThis, "fetch", () =>
     snapshot(

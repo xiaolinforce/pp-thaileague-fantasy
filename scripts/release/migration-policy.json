@@ -118,5 +118,9 @@
   "0046_live_score_team_aliases": {
     "sha256": "16eb019dd979a3305327bdbad0248844b8132f1a1f165ee1810e0aa70c4c7314",
     "compatibility": "compatible"
+  },
+  "0047_shopee_cup_borneo_aliases": {
+    "sha256": "1bead8ec75a5ba712b39b4f7c6ac219980401905f7f227db36c192064149634a",
+    "compatibility": "compatible"
   }
 }

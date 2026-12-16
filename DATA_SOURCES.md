@@ -33,7 +33,8 @@ when no additional minute is reported.
   report will expire by the next 30-second check. With the default pair,
   SportScore has eight seconds within a twelve-second poll budget. Read the
   snapshot as text only. Match the file's league index to competition 700
-  (Thai League 1), 1048 (Thai League 2) or 1119 (Thai League Cup), both Thai
+  (Thai League 1), 1048 (Thai League 2), 1119 (Thai League Cup) or 2574
+  (ASEAN Club Championship Shopee Cup), both Thai
   club names and exact UTC kickoff. Thscore lists Kanchanaburi Power under its
   former Thai name ดีพี กาญจนบุรี. Match it to พลังกาญจน์ เอฟซี with the same
   league and kickoff checks. The file timestamp uses UTC+8. Estimate running
@@ -47,6 +48,8 @@ when no additional minute is reported.
   time read the match explanation separately
   from the headline for extra-time and shootout goals. Unsupported explanations,
   unknown phases and ambiguous matches are discarded.
+  For Shopee Cup, use regulation scores, including drawn finals. Skip a final
+  if the separate explanation indicates another stage or cannot be verified.
   The open match dialog can also read Thscore's public incident snapshot at
   `https://th.thscore.today/gf/data/detailIn_th.js`. It parses only the event
   literals for the exact provider match ID discovered from the score snapshot.
@@ -78,8 +81,9 @@ publisher team IDs already verified against those fixtures.
 
 1. [365Scores](https://www.365scores.com/pages/terms) lists T1 games under competition 475.
 2. [Flashscore Mobile](https://www.flashscore.com/terms-of-use/) supplies T1 and
-   T2 live scores and can supplement reported goals and cards for T1, T2 and
-   League Cup matches while the dialog is open. Keep the scorer name separate
+   T2 live scores and Shopee Cup regulation scores. It can supplement reported
+   goals and cards for T1, T2, Shopee Cup and League Cup matches while the dialog
+   is open. Keep the scorer name separate
    from a parenthesized assist and preserve penalty and own-goal markers.
    Check both teams and the exact
    kickoff in Europe/Prague time. The separate shootout section supplies kicks

@@ -330,6 +330,13 @@
       "when": 1797163775770,
       "tag": "0046_live_score_team_aliases",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1797427897748,
+      "tag": "0047_shopee_cup_borneo_aliases",
+      "breakpoints": true
     }
   ]
 }

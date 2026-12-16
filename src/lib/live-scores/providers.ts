@@ -529,10 +529,12 @@ export async function readSportScore(
 // The feed is JavaScript. Parse only the expected literal fields as text.
 // B indices change with each snapshot, whereas the competition IDs are stable.
 const thscoreLeagueCupId = "1119";
+const thscoreShopeeCupId = "2574";
 const thscoreLeagues = new Map([
   ["thai-league-1", "700"],
   ["thai-league-2", "1048"],
   ["thai-league-cup", thscoreLeagueCupId],
+  ["asean-club-championship-shopee-cup", thscoreShopeeCupId],
 ]);
 const thscoreLeagueIds = new Set(thscoreLeagues.values());
 
@@ -593,7 +595,7 @@ function parseThscore(text: string) {
       awayScore: count(awayGoals),
       // Column 24 is a quoted explanation with separate match and shootout goals.
       cupDetails:
-        league === thscoreLeagueCupId &&
+        (league === thscoreLeagueCupId || league === thscoreShopeeCupId) &&
         (status === "-1" || thscoreCupLivePhases.has(status))
           ? /^(?:(?:[^,'\r\n]*|'[^'\r\n]*'),){13}'([^'\r\n]*)',/.exec(tail)?.[1]
           : undefined,
@@ -740,6 +742,16 @@ export async function readThscore(
     (cup ? thscoreCupLivePhases.get(game.status) : undefined);
   if (!phase || game.homeScore === undefined || game.awayScore === undefined) {
     diagnostics?.push({ stage: "match", reason: "no-playing-phase" });
+    return null;
+  }
+  // Only regulation scores are supported for this competition. Do not use a
+  // headline final when the separate score explanation indicates another stage.
+  if (
+    game.league === thscoreShopeeCupId &&
+    phase === "finished" &&
+    !/^;*$/.test(game.cupDetails ?? "?")
+  ) {
+    diagnostics?.push({ stage: "match", reason: "invalid-score" });
     return null;
   }
   // The board sometimes switches its headline to full time before the
