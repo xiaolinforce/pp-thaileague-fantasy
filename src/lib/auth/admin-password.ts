@@ -11,13 +11,13 @@ import { authRateLimits, authUsers, authVerifications } from "@/db/schema";
 import {
   ADMIN_PASSWORD_MAX_LENGTH,
   ADMIN_PASSWORD_SESSION_SECONDS,
+  adminMagicLinkSigningKey,
   adminPasswordSigningKey,
   issueAdminPasswordToken,
   matchesAdminPassword,
   verifyAdminPasswordToken,
 } from "@/lib/auth/admin-password-token";
 
-export const ADMIN_PASSWORD_LOGIN_PATH = "/admin/fantasy/login";
 const MAX_FAILURES = 5;
 const FAILURE_WINDOW_MS = 15 * 60 * 1000;
 const secure = process.env.NODE_ENV === "production";
@@ -129,15 +129,45 @@ export async function startAdminPasswordSession(candidate: string) {
 
   if (!(await findAdminAccount(configuration.userId))) return "unavailable";
 
-  (await cookies()).set(
-    COOKIE_NAME,
-    issueAdminPasswordToken(configuration.key),
-    {
-      ...COOKIE_OPTIONS,
-      maxAge: ADMIN_PASSWORD_SESSION_SECONDS,
-    },
-  );
+  await setAdminPasswordSession(configuration.key);
   return null;
+}
+
+export async function startAdminMagicLinkSession(candidate: string) {
+  const configuration = getConfiguration();
+  if (!configuration) return false;
+
+  const key = adminMagicLinkSigningKey(
+    process.env.FANTASY_ADMIN_MAGIC_LINK_SECRET,
+    configuration.userId,
+  );
+  const link = key && verifyAdminPasswordToken(candidate, key);
+  if (!link || !(await findAdminAccount(configuration.userId))) return false;
+  if (link.expiresAt.getTime() <= Date.now()) return false;
+
+  // The primary key allows only one request to redeem the link, even concurrently.
+  const id = `admin-magic-link:${link.id}`;
+  const [redeemed] = await db
+    .insert(authVerifications)
+    .values({
+      id,
+      identifier: id,
+      value: "redeemed",
+      expiresAt: link.expiresAt,
+    })
+    .onConflictDoNothing()
+    .returning({ id: authVerifications.id });
+  if (!redeemed) return false;
+
+  await setAdminPasswordSession(configuration.key);
+  return true;
+}
+
+async function setAdminPasswordSession(key: Buffer) {
+  (await cookies()).set(COOKIE_NAME, issueAdminPasswordToken(key), {
+    ...COOKIE_OPTIONS,
+    maxAge: ADMIN_PASSWORD_SESSION_SECONDS,
+  });
 }
 
 export async function endAdminPasswordSession() {

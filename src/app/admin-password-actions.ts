@@ -4,6 +4,9 @@ import { redirect } from "next/navigation";
 
 import {
   ADMIN_PASSWORD_LOGIN_PATH,
+  ADMIN_WORKSPACE_PATH,
+} from "@/lib/auth/admin-login-paths";
+import {
   endAdminPasswordSession,
   startAdminPasswordSession,
 } from "@/lib/auth/admin-password";
@@ -22,7 +25,7 @@ export async function signInAdminWithPassword(
   const error = await startAdminPasswordSession(password);
   if (error) return { error };
 
-  redirect("/admin/fantasy");
+  redirect(ADMIN_WORKSPACE_PATH);
 }
 
 export async function signOutAdminWithPassword() {

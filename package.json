@@ -6,6 +6,7 @@
     "dev": "next dev --webpack -p 3006",
     "build": "next build",
     "start": "next start",
+    "admin:magic-link": "node --env-file-if-exists=.env.local scripts/create-admin-magic-link.ts",
     "email:dev": "email dev --dir src/emails --port 3007",
     "email:preview": "node --require ./scripts/windows-node-user-info-shim.cjs --import tsx ./scripts/render-email-preview.tsx",
     "lint": "eslint",

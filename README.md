@@ -52,8 +52,9 @@ open.
 
 Admins use `/admin/fantasy/match-operations` to import results and finalize scores.
 The Gameweek report is available at `/admin/fantasy/match-operations/report`.
-Deployments can optionally enable `/admin/fantasy/login` for password entry with
-a dedicated admin account. See [Development](DEVELOPMENT.md#reviewing-the-admin-workspace).
+Deployments can optionally enable `/admin/fantasy/login` for password or
+single-use magic-link sign-in with a dedicated admin account.
+See [Development](DEVELOPMENT.md#reviewing-the-admin-workspace).
 Existing `/match-operations` and `/match-operations/report` links redirect to
 the corresponding admin pages with the selected Gameweek and fixture.
 Use `/admin/fantasy/match-operations` to publish full-time Thai League 1 scores

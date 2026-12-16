@@ -1,5 +1,10 @@
 import { NextResponse, type NextRequest, type ProxyConfig } from "next/server";
 import {
+  ADMIN_MAGIC_LINK_HEADER,
+  ADMIN_MAGIC_LINK_REDEEM_PATH,
+  ADMIN_PASSWORD_LOGIN_PATH,
+} from "@/lib/auth/admin-login-paths";
+import {
   START_FANTASY_PATH,
   validatedAuthReturnTo,
 } from "@/lib/auth/return-to";
@@ -16,7 +21,7 @@ function currentPath(path: string) {
   return path;
 }
 
-function pageRedirect(request: NextRequest) {
+function pageRedirect(request: NextRequest, magicLink: boolean) {
   const { pathname, search } = request.nextUrl;
   if (/^\/(?:api|_next)(?:\/|$)/.test(pathname)) return;
 
@@ -45,6 +50,7 @@ function pageRedirect(request: NextRequest) {
 
   if (
     moving &&
+    !magicLink &&
     host === oldHost &&
     request.method === "GET" &&
     request.cookies.has("__Secure-pp-thaileague-fantasy.session_token") &&
@@ -66,14 +72,45 @@ function pageRedirect(request: NextRequest) {
   return NextResponse.redirect(destination, {
     status: moving ? 301 : legacyReturnTo ? 307 : 308,
     // A cached anonymous redirect must not skip a later Guest handoff.
-    headers: moving ? { "Cache-Control": "private, no-store" } : undefined,
+    headers: moving
+      ? {
+          "Cache-Control": "private, no-store",
+          ...(magicLink && { "Referrer-Policy": "no-referrer" }),
+        }
+      : undefined,
   });
 }
 
 export function proxy(request: NextRequest) {
   if (request.method === "GET" || request.method === "HEAD") {
-    const redirect = pageRedirect(request);
+    const magicLink =
+      request.nextUrl.pathname === ADMIN_PASSWORD_LOGIN_PATH &&
+      request.nextUrl.searchParams.has("p");
+    const redirect = pageRedirect(request, magicLink);
     if (redirect) return redirect;
+    if (magicLink) {
+      if (
+        request.method === "HEAD" ||
+        request.headers.has("next-router-prefetch") ||
+        request.headers.get("purpose")?.includes("prefetch") ||
+        request.headers.get("sec-purpose")?.includes("prefetch")
+      ) {
+        return new NextResponse(null, {
+          status: 204,
+          headers: { "Cache-Control": "no-store" },
+        });
+      }
+
+      const [code, ...duplicates] = request.nextUrl.searchParams.getAll("p");
+      const headers = new Headers(request.headers);
+      // Keep the credential out of the rewrite URL and discard spoofed headers.
+      headers.set(
+        ADMIN_MAGIC_LINK_HEADER,
+        !duplicates.length && /^[A-Za-z0-9._-]{1,100}$/.test(code) ? code : "",
+      );
+      const destination = new URL(ADMIN_MAGIC_LINK_REDEEM_PATH, request.url);
+      return NextResponse.rewrite(destination, { request: { headers } });
+    }
   }
 
   // The entry pages have no native multipart forms. Reject unsupported form
@@ -101,6 +138,7 @@ export const config = {
   matcher: [
     "/",
     "/start-fantasy",
+    "/admin/fantasy/login",
     "/how-to-play",
     "/thai-league/2026-27/fixtures",
     "/match-operations/:path*",

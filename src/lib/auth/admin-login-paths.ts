@@ -1,0 +1,5 @@
+export const ADMIN_WORKSPACE_PATH = "/admin/fantasy";
+export const ADMIN_PASSWORD_LOGIN_PATH = `${ADMIN_WORKSPACE_PATH}/login`;
+export const ADMIN_MAGIC_LINK_REDEEM_PATH = "/api/admin/fantasy/magic-link";
+export const ADMIN_MAGIC_LINK_HEADER = "x-pp-admin-magic-link";
+export const ADMIN_MAGIC_LINK_FAILURE = "invalid";

@@ -13,8 +13,8 @@ import {
   fantasyTeams,
 } from "@/db/schema";
 import { auth } from "@/lib/auth/server";
+import { ADMIN_PASSWORD_LOGIN_PATH } from "@/lib/auth/admin-login-paths";
 import {
-  ADMIN_PASSWORD_LOGIN_PATH,
   getAdminPasswordUser,
   isAdminPasswordEnabled,
 } from "@/lib/auth/admin-password";

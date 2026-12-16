@@ -1,6 +1,10 @@
 import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
 import {
+  ADMIN_MAGIC_LINK_REDEEM_PATH,
+  ADMIN_PASSWORD_LOGIN_PATH,
+} from "./src/lib/auth/admin-login-paths";
+import {
   newsImagePrefix,
   newsMediaHost,
   newsMediaStoreId,
@@ -83,6 +87,12 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      ...[ADMIN_PASSWORD_LOGIN_PATH, ADMIN_MAGIC_LINK_REDEEM_PATH].map(
+        (source) => ({
+          source,
+          headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
+        }),
+      ),
     ];
   },
 };

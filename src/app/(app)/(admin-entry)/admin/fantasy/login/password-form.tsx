@@ -15,6 +15,7 @@ const messages = {
     submit: "เข้าสู่ระบบ",
     pending: "กำลังเข้าสู่ระบบ…",
     invalid: "รหัสผ่านไม่ถูกต้อง",
+    invalidLink: "ลิงก์เข้าสู่ระบบไม่ถูกต้อง หมดอายุ หรือถูกใช้แล้ว",
     limited: "ลองเข้าสู่ระบบหลายครั้งเกินไป กรุณารอสักครู่แล้วลองอีกครั้ง",
     unavailable: "ทางเข้าด้วยรหัสผ่านยังไม่พร้อมใช้งาน",
   },
@@ -24,12 +25,19 @@ const messages = {
     submit: "Sign in",
     pending: "Signing in…",
     invalid: "The password is incorrect.",
+    invalidLink: "This sign-in link is invalid, expired, or already used.",
     limited: "Too many sign-in attempts. Wait a moment and try again.",
     unavailable: "Password sign-in is currently unavailable.",
   },
 };
 
-export function AdminPasswordForm({ enabled }: { enabled: boolean }) {
+export function AdminPasswordForm({
+  enabled,
+  invalidLink,
+}: {
+  enabled: boolean;
+  invalidLink: boolean;
+}) {
   const { language } = useLanguage();
   const copy = messages[language];
   const [state, signIn, pending] = useActionState(signInAdminWithPassword, {
@@ -45,6 +53,11 @@ export function AdminPasswordForm({ enabled }: { enabled: boolean }) {
         <h1 id="admin-login-title" className={styles.title}>
           {copy.title}
         </h1>
+        {invalidLink && !state.error && (
+          <p className={`auth-error ${styles.linkError}`} role="alert">
+            {copy.invalidLink}
+          </p>
+        )}
         {enabled ? (
           <form action={signIn} className={styles.form}>
             <label htmlFor="admin-password">{copy.password}</label>
