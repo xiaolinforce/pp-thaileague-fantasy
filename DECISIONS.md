@@ -101,11 +101,11 @@ is configured per environment.
 **Context:** The owner wants a password-only route to the workspace, including
 operations that need an audit actor or a verified test email address.
 
-**Consequences:** Password sessions are short-lived and separate from player
-sessions. The dedicated account owns records created through this entry and
-the audit trail identifies the shared password entry. Individual attribution
-requires account-based sign-in. Existing command-specific safeguards apply to
-both administrator sign-in methods.
+**Consequences:** Password sessions have a fixed expiration and are separate
+from player sessions. The dedicated account owns records created through this
+entry and the audit trail identifies the shared password entry. Individual
+attribution requires account-based sign-in. Existing command-specific
+safeguards apply to both administrator sign-in methods.
 
 ## 2026-11-04 — Separate Neon organizations for billing
 

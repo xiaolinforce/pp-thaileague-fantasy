@@ -7,7 +7,7 @@ import {
 
 import { ADMIN_PASSWORD_MAX_LENGTH } from "./admin-login-paths.ts";
 
-export const ADMIN_PASSWORD_SESSION_SECONDS = 30 * 60;
+export const ADMIN_PASSWORD_SESSION_SECONDS = 365 * 24 * 60 * 60;
 
 export function matchesAdminPassword(candidate: string, password: string) {
   if (candidate.length > ADMIN_PASSWORD_MAX_LENGTH) return false;

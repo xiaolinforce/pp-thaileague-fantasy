@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
-  ADMIN_PASSWORD_SESSION_SECONDS,
   adminPasswordSigningKey,
   issueAdminPasswordToken,
   matchesAdminPassword,
@@ -24,18 +23,15 @@ test("matches password input exactly", () => {
   assert.equal(matchesAdminPassword("x".repeat(257), "test-password"), false);
 });
 
-test("issues distinct sessions and rejects expired or modified tokens", () => {
+test("issues distinct one-year sessions and rejects expired or modified tokens", () => {
   const token = issueAdminPasswordToken(key, now);
   assert.notEqual(token, issueAdminPasswordToken(key, now));
-  const session = verifyAdminPasswordToken(token, key, now);
+  const expiresAt = now + 365 * 24 * 60 * 60 * 1000;
   assert.equal(
-    session?.expiresAt.getTime(),
-    now + ADMIN_PASSWORD_SESSION_SECONDS * 1000,
+    verifyAdminPasswordToken(token, key, expiresAt - 1)?.expiresAt.getTime(),
+    expiresAt,
   );
-  assert.equal(
-    verifyAdminPasswordToken(token, key, session?.expiresAt.getTime()),
-    null,
-  );
+  assert.equal(verifyAdminPasswordToken(token, key, expiresAt), null);
   assert.equal(verifyAdminPasswordToken(`${token}.extra`, key, now), null);
 
   const [id, expires, signature] = token.split(".");

@@ -565,8 +565,9 @@ host. Both paths use the same server-side password check, verified account
 lookup, and `auth_rate_limits` bucket. The link handler disables caching and
 referrer forwarding, and leaves the credential out of the destination URL.
 Failed link attempts open the form with a localized alert.
-Successful sign-in issues a separate, signed admin cookie with a 30-minute
-lifetime. Each protected read or mutation resolves the configured verified
+Successful sign-in issues a separate, signed admin cookie that expires 365
+days after sign-in. Sessions issued earlier retain their signed expiration.
+Each protected read or mutation resolves the configured verified
 admin account in fresh database state. Explicit sign-out revokes that cookie's
 session ID in `auth_verifications` until expiry. Auth maintenance removes the
 expired revocations and rate limits. The dedicated account remains the actor
