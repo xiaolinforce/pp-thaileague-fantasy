@@ -10,8 +10,10 @@ import { db } from "@/db";
 import { authRateLimits, authUsers, authVerifications } from "@/db/schema";
 import {
   ADMIN_PASSWORD_MAX_LENGTH,
+  type AdminPasswordError,
+} from "@/lib/auth/admin-login-paths";
+import {
   ADMIN_PASSWORD_SESSION_SECONDS,
-  adminMagicLinkSigningKey,
   adminPasswordSigningKey,
   issueAdminPasswordToken,
   matchesAdminPassword,
@@ -93,7 +95,9 @@ export const getAdminPasswordUser = cache(
   },
 );
 
-export async function startAdminPasswordSession(candidate: string) {
+export async function startAdminPasswordSession(
+  candidate: string,
+): Promise<AdminPasswordError | null> {
   const configuration = getConfiguration();
   if (!configuration) return "unavailable";
 
@@ -129,45 +133,15 @@ export async function startAdminPasswordSession(candidate: string) {
 
   if (!(await findAdminAccount(configuration.userId))) return "unavailable";
 
-  await setAdminPasswordSession(configuration.key);
-  return null;
-}
-
-export async function startAdminMagicLinkSession(candidate: string) {
-  const configuration = getConfiguration();
-  if (!configuration) return false;
-
-  const key = adminMagicLinkSigningKey(
-    process.env.FANTASY_ADMIN_MAGIC_LINK_SECRET,
-    configuration.userId,
+  (await cookies()).set(
+    COOKIE_NAME,
+    issueAdminPasswordToken(configuration.key),
+    {
+      ...COOKIE_OPTIONS,
+      maxAge: ADMIN_PASSWORD_SESSION_SECONDS,
+    },
   );
-  const link = key && verifyAdminPasswordToken(candidate, key);
-  if (!link || !(await findAdminAccount(configuration.userId))) return false;
-  if (link.expiresAt.getTime() <= Date.now()) return false;
-
-  // The primary key allows only one request to redeem the link, even concurrently.
-  const id = `admin-magic-link:${link.id}`;
-  const [redeemed] = await db
-    .insert(authVerifications)
-    .values({
-      id,
-      identifier: id,
-      value: "redeemed",
-      expiresAt: link.expiresAt,
-    })
-    .onConflictDoNothing()
-    .returning({ id: authVerifications.id });
-  if (!redeemed) return false;
-
-  await setAdminPasswordSession(configuration.key);
-  return true;
-}
-
-async function setAdminPasswordSession(key: Buffer) {
-  (await cookies()).set(COOKIE_NAME, issueAdminPasswordToken(key), {
-    ...COOKIE_OPTIONS,
-    maxAge: ADMIN_PASSWORD_SESSION_SECONDS,
-  });
+  return null;
 }
 
 export async function endAdminPasswordSession() {

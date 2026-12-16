@@ -31,6 +31,9 @@ const contentSecurityPolicy = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
+  logging: {
+    incomingRequests: { ignore: [/^\/admin\/fantasy\/login\/?\?/] },
+  },
   experimental: {
     // The root layout lives in (app), so unmatched URLs have no layout.
     globalNotFound: true,
@@ -87,12 +90,15 @@ const nextConfig: NextConfig = {
           },
         ],
       },
-      ...[ADMIN_PASSWORD_LOGIN_PATH, ADMIN_MAGIC_LINK_REDEEM_PATH].map(
-        (source) => ({
-          source,
-          headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
-        }),
-      ),
+      {
+        source: ADMIN_PASSWORD_LOGIN_PATH,
+        has: [{ type: "query", key: "p", value: ".*" }],
+        headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
+      },
+      {
+        source: ADMIN_MAGIC_LINK_REDEEM_PATH,
+        headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
+      },
     ];
   },
 };

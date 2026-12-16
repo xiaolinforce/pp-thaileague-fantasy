@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
+import {
+  unstable_doesMiddlewareMatch,
+  unstable_getResponseFromNextConfig,
+} from "next/experimental/testing/server";
 import { NextRequest } from "next/server";
+import nextConfig from "../../next.config";
 import { config, proxy } from "../../src/proxy";
 
 const old = "https://fantasy.ppfootball.net";
@@ -11,6 +15,21 @@ const session = {
   accept: "text/html,application/xhtml+xml",
   cookie: "__Secure-pp-thaileague-fantasy.session_token=example",
 };
+
+test("admin password links suppress referrers without changing ordinary form navigation", async () => {
+  for (const [path, expected] of [
+    ["/admin/fantasy/login?p=example%2Bpassword", "no-referrer"],
+    ["/api/admin/fantasy/magic-link", "no-referrer"],
+    ["/admin/fantasy/login", "strict-origin-when-cross-origin"],
+    ["/admin/fantasy/login?link=invalid", "strict-origin-when-cross-origin"],
+  ]) {
+    const response = await unstable_getResponseFromNextConfig({
+      url: current + path,
+      nextConfig,
+    });
+    assert.equal(response.headers.get("referrer-policy"), expected, path);
+  }
+});
 
 test("Proxy scopes extra traffic to the two migrating hosts, excluding APIs and Next assets", () => {
   const matches = (url: string) =>
@@ -30,17 +49,18 @@ test("Proxy scopes extra traffic to the two migrating hosts, excluding APIs and 
   assert.ok(matches(current + "/match-operations/report"));
 });
 
-test("only navigations with a single magic-link code forward the credential", () => {
+test("password links forward a single query password without putting it in the rewrite URL", () => {
   const login = current + "/admin/fantasy/login";
-  const code = "example.token";
+  const password = "  รหัส +#& 🔒  ";
+  const sample = encodeURIComponent(password);
   const header = "x-middleware-request-x-pp-admin-magic-link";
   const destination = current + "/api/admin/fantasy/magic-link";
 
   for (const [query, forwarded] of [
-    [`?p=${code}&next=https://example.com`, code],
-    [`?p=${code}&p=duplicate`, ""],
+    [`?p=${sample}&next=https://example.com`, password],
+    [`?p=${sample}&p=duplicate`, ""],
     ["?p=", ""],
-    ["?p=%0d%0aInjected", ""],
+    [`?p=${"a".repeat(257)}`, ""],
   ]) {
     const response = proxy(
       new NextRequest(login + query, {
@@ -48,7 +68,10 @@ test("only navigations with a single magic-link code forward the credential", ()
       }),
     );
     assert.equal(response.headers.get("x-middleware-rewrite"), destination);
-    assert.equal(response.headers.get(header), forwarded);
+    assert.equal(
+      response.headers.get(header),
+      Buffer.from(forwarded, "utf8").toString("base64url"),
+    );
   }
   assert.equal(
     proxy(new NextRequest(login)).headers.get("x-middleware-next"),
@@ -56,16 +79,16 @@ test("only navigations with a single magic-link code forward the credential", ()
   );
   assert.equal(
     proxy(
-      new NextRequest(login + `?p=${code}`, { method: "POST" }),
+      new NextRequest(login + `?p=${sample}`, { method: "POST" }),
     ).headers.get("x-middleware-next"),
     "1",
   );
   for (const request of [
-    new NextRequest(login + `?p=${code}`, { method: "HEAD" }),
-    new NextRequest(login + `?p=${code}`, {
+    new NextRequest(login + `?p=${sample}`, { method: "HEAD" }),
+    new NextRequest(login + `?p=${sample}`, {
       headers: { "next-router-prefetch": "1" },
     }),
-    new NextRequest(login + `?p=${code}`, {
+    new NextRequest(login + `?p=${sample}`, {
       headers: { "sec-purpose": "prefetch;prerender" },
     }),
   ]) {
@@ -142,11 +165,13 @@ test("production domain migration", (t) => {
   assert.equal(handoff.headers.get("cache-control"), "private, no-store");
   assert.equal(handoff.headers.get("referrer-policy"), "no-referrer");
 
-  const loginLink = "/admin/fantasy/login?p=example.token";
+  const loginPath = "/admin/fantasy/login";
   const movedLogin = proxy(
-    new NextRequest(old + loginLink, { headers: session }),
+    new NextRequest(old + loginPath + "?p=example-password", {
+      headers: session,
+    }),
   );
-  assert.equal(movedLogin.headers.get("location"), current + loginLink);
+  assert.equal(movedLogin.headers.get("location"), current + loginPath);
   assert.equal(movedLogin.headers.get("referrer-policy"), "no-referrer");
 
   const entryHandoff = proxy(

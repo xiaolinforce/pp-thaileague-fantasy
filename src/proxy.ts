@@ -3,6 +3,7 @@ import {
   ADMIN_MAGIC_LINK_HEADER,
   ADMIN_MAGIC_LINK_REDEEM_PATH,
   ADMIN_PASSWORD_LOGIN_PATH,
+  ADMIN_PASSWORD_MAX_LENGTH,
 } from "@/lib/auth/admin-login-paths";
 import {
   START_FANTASY_PATH,
@@ -43,7 +44,7 @@ function pageRedirect(request: NextRequest, magicLink: boolean) {
   // Assign pathname separately: a path starting with // must never set host.
   const destination = new URL(moving ? origin : request.url);
   destination.pathname = path;
-  destination.search = legacyReturnTo ? "" : search;
+  destination.search = legacyReturnTo || magicLink ? "" : search;
   if (legacyReturnTo) {
     destination.searchParams.set("returnTo", legacyReturnTo);
   }
@@ -101,12 +102,17 @@ export function proxy(request: NextRequest) {
         });
       }
 
-      const [code, ...duplicates] = request.nextUrl.searchParams.getAll("p");
+      const [password, ...duplicates] =
+        request.nextUrl.searchParams.getAll("p");
       const headers = new Headers(request.headers);
-      // Keep the credential out of the rewrite URL and discard spoofed headers.
+      // Forward the password without using a URL or putting Unicode in a header.
       headers.set(
         ADMIN_MAGIC_LINK_HEADER,
-        !duplicates.length && /^[A-Za-z0-9._-]{1,100}$/.test(code) ? code : "",
+        !duplicates.length &&
+          password &&
+          password.length <= ADMIN_PASSWORD_MAX_LENGTH
+          ? Buffer.from(password, "utf8").toString("base64url")
+          : "",
       );
       const destination = new URL(ADMIN_MAGIC_LINK_REDEEM_PATH, request.url);
       return NextResponse.rewrite(destination, { request: { headers } });

@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import {
   ADMIN_PASSWORD_LOGIN_PATH,
   ADMIN_WORKSPACE_PATH,
+  type AdminPasswordError,
 } from "@/lib/auth/admin-login-paths";
 import {
   endAdminPasswordSession,
@@ -12,7 +13,7 @@ import {
 } from "@/lib/auth/admin-password";
 
 type AdminPasswordState = {
-  error: "invalid" | "limited" | "unavailable" | null;
+  error: AdminPasswordError | null;
 };
 
 export async function signInAdminWithPassword(

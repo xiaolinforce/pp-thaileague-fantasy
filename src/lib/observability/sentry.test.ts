@@ -108,6 +108,16 @@ test("scrubs breadcrumbs and structured logs before buffering", () => {
   assert.equal(log.attributes?.job, "auth-maintenance");
 });
 
+test("scrubs admin passwords from relative sign-in URLs and forwarded headers", () => {
+  const log = scrubSentryLog({
+    level: "error",
+    message: "Cannot resolve GET /admin/fantasy/login?p=sample%2Bpassword",
+    attributes: { "x-pp-admin-magic-link": "encoded-password" },
+  });
+  assert.equal(log.message, "Cannot resolve GET /admin/fantasy/login");
+  assert.equal(log.attributes?.["x-pp-admin-magic-link"], "[Filtered]");
+});
+
 test("keeps a known Facebook bridge error when its stack is missing", () => {
   const event: Event = {
     level: "error",

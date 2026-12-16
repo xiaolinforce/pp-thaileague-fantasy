@@ -6,6 +6,7 @@ import { signInAdminWithPassword } from "@/app/admin-password-actions";
 import { Brand } from "@/components/fantasy/app-shell";
 import { useLanguage } from "@/components/fantasy/i18n";
 import { Input } from "@/components/ui/input";
+import type { AdminPasswordError } from "@/lib/auth/admin-login-paths";
 import styles from "./password-form.module.css";
 
 const messages = {
@@ -15,7 +16,6 @@ const messages = {
     submit: "เข้าสู่ระบบ",
     pending: "กำลังเข้าสู่ระบบ…",
     invalid: "รหัสผ่านไม่ถูกต้อง",
-    invalidLink: "ลิงก์เข้าสู่ระบบไม่ถูกต้อง หมดอายุ หรือถูกใช้แล้ว",
     limited: "ลองเข้าสู่ระบบหลายครั้งเกินไป กรุณารอสักครู่แล้วลองอีกครั้ง",
     unavailable: "ทางเข้าด้วยรหัสผ่านยังไม่พร้อมใช้งาน",
   },
@@ -25,7 +25,6 @@ const messages = {
     submit: "Sign in",
     pending: "Signing in…",
     invalid: "The password is incorrect.",
-    invalidLink: "This sign-in link is invalid, expired, or already used.",
     limited: "Too many sign-in attempts. Wait a moment and try again.",
     unavailable: "Password sign-in is currently unavailable.",
   },
@@ -33,10 +32,10 @@ const messages = {
 
 export function AdminPasswordForm({
   enabled,
-  invalidLink,
+  linkError,
 }: {
   enabled: boolean;
-  invalidLink: boolean;
+  linkError: AdminPasswordError | null;
 }) {
   const { language } = useLanguage();
   const copy = messages[language];
@@ -53,9 +52,9 @@ export function AdminPasswordForm({
         <h1 id="admin-login-title" className={styles.title}>
           {copy.title}
         </h1>
-        {invalidLink && !state.error && (
+        {linkError && !state.error && (
           <p className={`auth-error ${styles.linkError}`} role="alert">
-            {copy.invalidLink}
+            {copy[linkError]}
           </p>
         )}
         {enabled ? (
@@ -91,7 +90,7 @@ export function AdminPasswordForm({
               {pending ? copy.pending : copy.submit}
             </button>
           </form>
-        ) : (
+        ) : linkError === "unavailable" ? null : (
           <p className={styles.unavailable}>{copy.unavailable}</p>
         )}
       </section>

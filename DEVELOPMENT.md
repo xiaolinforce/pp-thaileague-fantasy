@@ -659,16 +659,13 @@ Leave either variable empty to disable password sign-in. Rotating the password
 or replacing the account ID invalidates existing password sessions after the new
 configuration is deployed. Account-based admin sign-in is also supported.
 
-To enable single-use links, configure `FANTASY_ADMIN_MAGIC_LINK_SECRET` in the
-same deployment. Generate a different key for each environment with
-`node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`.
-With the matching key, `FANTASY_ADMIN_PASSWORD_USER_ID`, and
-`NEXT_PUBLIC_SITE_URL` in your environment or `.env.local`, run
-`npm run admin:magic-link` to generate an
-`/admin/fantasy/login?p=…` URL. Each link expires after 10 minutes and can be
-redeemed once. Open the link directly in the intended browser and treat it as
-a credential until use or expiry. Services that open links to preview or scan
-them can redeem them. Keep the signing key server-side and out of source control.
+The canonical `/admin/fantasy/login?p=…` URL accepts the same
+`FANTASY_ADMIN_PASSWORD` as the form. URL-encode the value when building a
+link. For example, encode a literal plus as `%2B`. The link works while the
+password remains current, and failed attempts count toward the form's rate
+limit. Treat the whole URL as a password. Browser history, infrastructure
+access logs, and link preview services can expose it from the initial request.
+Exclude the credential from any external access logs or analytics you configure.
 
 Use the local `/admin/fantasy` workspace with an existing authorized admin
 session. Check mode switching, URL-backed filters, loaded current values and

@@ -213,15 +213,17 @@ The Reference labels for Team and Points reflect the product owner's accepted
 baseline and their use as the source for `UI_PATTERNS.md`. This documentation
 change does not claim that every state has fresh screenshot evidence.
 
-### 2026-12-16 — Admin magic-link sign-in
+### 2026-12-16 — Admin password link
 
-- Local Chrome at 1440px in Thai and 360px in English confirmed that an
-  invalid link returns to the password form with a red-bordered alert and
-  removes the code from the browser address. The check used an isolated
-  database fixture.
-- Opening a valid link from a different origin with JavaScript disabled
-  automatically loaded the protected admin overview. Opening it again in a
-  fresh browser session returned to the form and issued no admin cookie.
+- Local Chrome at 1440px in Thai and 360px in English confirmed that a
+  wrong link password returns to the password form with a red-bordered alert
+  and removes the password from the browser address.
+- With an isolated database fixture, a URL-encoded password containing
+  spaces, a plus sign, and Unicode opened the protected admin overview from a
+  different origin with JavaScript disabled. The same link signed in again
+  from a fresh browser session.
+- The same password worked through the native form. Four wrong link attempts
+  and one wrong form attempt triggered the shared limit.
 
 ### 2026-12-05 — Full-time score publication
 

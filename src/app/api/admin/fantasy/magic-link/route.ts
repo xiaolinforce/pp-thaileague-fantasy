@@ -1,12 +1,12 @@
 import type { NextRequest } from "next/server";
 
 import {
-  ADMIN_MAGIC_LINK_FAILURE,
   ADMIN_MAGIC_LINK_HEADER,
+  ADMIN_PASSWORD_LINK_MAX_HEADER_SIZE,
   ADMIN_PASSWORD_LOGIN_PATH,
   ADMIN_WORKSPACE_PATH,
 } from "@/lib/auth/admin-login-paths";
-import { startAdminMagicLinkSession } from "@/lib/auth/admin-password";
+import { startAdminPasswordSession } from "@/lib/auth/admin-password";
 import { getInitialInterfaceLanguage } from "@/lib/auth/preferences";
 
 const headers = {
@@ -20,17 +20,21 @@ export function HEAD() {
 }
 
 export async function GET(request: NextRequest) {
-  const candidate = request.headers.get(ADMIN_MAGIC_LINK_HEADER);
-  if (
-    !candidate ||
-    candidate.length > 100 ||
-    !(await startAdminMagicLinkSession(candidate))
-  ) {
+  const encoded = request.headers.get(ADMIN_MAGIC_LINK_HEADER);
+  const error =
+    encoded &&
+    encoded.length <= ADMIN_PASSWORD_LINK_MAX_HEADER_SIZE &&
+    /^[A-Za-z0-9_-]+$/.test(encoded)
+      ? await startAdminPasswordSession(
+          Buffer.from(encoded, "base64url").toString("utf8"),
+        )
+      : "invalid";
+  if (error) {
     return new Response(null, {
       status: 303,
       headers: {
         ...headers,
-        Location: `${ADMIN_PASSWORD_LOGIN_PATH}?link=${ADMIN_MAGIC_LINK_FAILURE}`,
+        Location: `${ADMIN_PASSWORD_LOGIN_PATH}?link=${error}`,
       },
     });
   }

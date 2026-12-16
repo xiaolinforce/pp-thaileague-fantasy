@@ -2,7 +2,7 @@ import type { Breadcrumb, Event, Log } from "@sentry/nextjs";
 
 const REDACTED = "[Filtered]";
 const privateKey =
-  /^(?:params|parameters|arguments|query_string|cookies?|headers|authorization|password|secret|token|access_token|refresh_token|otp|email|ip_address|user_id|auth_user_id|invite_code)$/i;
+  /^(?:params|parameters|arguments|query_string|cookies?|headers|authorization|password|secret|token|access_token|refresh_token|otp|email|ip_address|user_id|auth_user_id|invite_code|x-pp-admin-magic-link)$/i;
 
 export function scrubSentryText(text: string): string {
   return (
@@ -30,6 +30,7 @@ export function scrubSentryText(text: string): string {
           return REDACTED;
         }
       })
+      .replace(/(\/admin\/fantasy\/login\/?)\?[^\s<>"']*/gi, "$1")
       .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, REDACTED)
   );
 }
