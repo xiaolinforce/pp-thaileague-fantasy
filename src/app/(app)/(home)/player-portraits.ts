@@ -2,11 +2,8 @@ import "server-only";
 
 import { randomInt } from "node:crypto";
 import type { InterfaceLanguage } from "@/lib/auth/preferences";
+import { playerPortraitStore as portraitStore } from "@/lib/media/player-portrait-path";
 import type { PlayerPortrait } from "./player-gallery";
-
-// The versioned public Blob collections are shared by every deployment.
-const portraitStore =
-  "https://dvbt2nct80iuzbcu.public.blob.vercel-storage.com/images";
 
 type PortraitPlayer = readonly [
   slug: string,

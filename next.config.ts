@@ -9,9 +9,14 @@ import {
   newsMediaHost,
   newsMediaStoreId,
 } from "./src/lib/media/news-image-path";
+import {
+  playerPortraitHost,
+  playerPortraitPathname,
+} from "./src/lib/media/player-portrait-path";
 
 const isDevelopment = process.env.NODE_ENV === "development";
-// Only uploads in the linked Blob store pass through the image optimizer.
+// Only uploads in the linked Blob store and the shared home portrait folders
+// pass through the image optimizer.
 const newsMediaStore = newsMediaStoreId();
 // Next's inline hydration scripts need unsafe-inline without per-request nonces.
 // Per-request nonces would require request-specific CSP plumbing across the app.
@@ -48,17 +53,26 @@ const nextConfig: NextConfig = {
   // The store ID is already public in every uploaded image URL.
   env: { NEWS_MEDIA_STORE_ID: newsMediaStore ?? "" },
   images: {
-    remotePatterns: newsMediaStore
-      ? [
-          {
-            protocol: "https",
-            hostname: newsMediaHost(newsMediaStore),
-            port: "",
-            pathname: `/${newsImagePrefix}**`,
-            search: "",
-          },
-        ]
-      : [],
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: playerPortraitHost,
+        port: "",
+        pathname: playerPortraitPathname,
+        search: "",
+      },
+      ...(newsMediaStore
+        ? [
+            {
+              protocol: "https" as const,
+              hostname: newsMediaHost(newsMediaStore),
+              port: "",
+              pathname: `/${newsImagePrefix}**`,
+              search: "",
+            },
+          ]
+        : []),
+    ],
   },
   async headers() {
     return [

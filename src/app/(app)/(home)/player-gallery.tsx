@@ -1,12 +1,14 @@
 "use client";
 
-import Image from "next/image";
+import Image, { getImageProps } from "next/image";
 import { useEffect, useRef, useState } from "react";
 import styles from "./player-gallery.module.css";
 
 export type PlayerPortrait = { src: string; alt: string };
 
 const intervalMs = 1_000;
+// Full width until the two-column home layout at 80rem.
+const portraitSizes = "(width < 80rem) 100vw, 40vw";
 
 export function PlayerGallery({
   initialPortraits,
@@ -75,7 +77,16 @@ export function PlayerGallery({
       advance();
     }, intervalMs);
 
-    image.src = nextSrc;
+    // Preload the same optimized candidate the next <Image> will choose.
+    const { props: optimized } = getImageProps({
+      src: nextSrc,
+      alt: "",
+      fill: true,
+      sizes: portraitSizes,
+    });
+    if (optimized.srcSet) image.srcset = optimized.srcSet;
+    if (optimized.sizes) image.sizes = optimized.sizes;
+    image.src = optimized.src;
     void image.decode().then(
       () => {
         ready = true;
@@ -105,7 +116,7 @@ export function PlayerGallery({
           aria-hidden="true"
           className={styles.image}
           fill
-          unoptimized
+          sizes={portraitSizes}
         />
       )}
       {!currentFailed && (
@@ -115,7 +126,7 @@ export function PlayerGallery({
           alt={portrait.alt}
           className={previous === null ? styles.image : styles.incoming}
           fill
-          unoptimized
+          sizes={portraitSizes}
           onError={() => setFailed((failed) => [...failed, current])}
         />
       )}

@@ -787,7 +787,10 @@ news images in Vercel Blob under `images/news/<article-id>/` with a unique name
 per upload.
 Pages request those uploads through the Next.js image optimizer at the width
 the layout needs. `next.config.ts` reads the linked store ID at build time and
-allows only that store's `images/news/` paths without a query string. Other
+allows only that store's `images/news/` paths without a query string. It also
+allows the shared `home-players-*` portrait folders of the versioned public
+Blob collection, so the Home gallery downloads a layout-sized variant instead of
+the original file each second it rotates. Other
 hosts stay on direct browser loads, because an open optimizer would fetch
 arbitrary URLs at the app's cost. Wikimedia, Pexels, and Unsplash images use
 those CDNs' own resized variants. If an optimized request fails, the browser
