@@ -291,5 +291,23 @@ Slow 4G, median of five cold loads):
   five-minute `public-news` cache that the editor invalidates.
 - Home fixture dates use `--orange-deep`, fixing the PageSpeed contrast failure.
 
-Repeat the PageSpeed table after deployment and compare Sentry's p75 values
-after a few weeks of the higher sample rate.
+Production released `e4db0cb` through Production release run #395 on
+December 18. PageSpeed Insights afterwards (one run per route, so expect a few
+points of run-to-run variance):
+
+| Route            | Mobile score | Mobile LCP | Mobile TBT | Desktop score | Accessibility |
+| ---------------- | ------------ | ---------- | ---------- | ------------- | ------------- |
+| `/`              | 94 (was 82)  | 1.0 s      | 270 ms     | 97 (was 91)   | 100 (was 97)  |
+| `/fixtures`      | 97 (was 84)  | 0.9 s      | 210 ms     | 97            | 100           |
+| `/standings`     | 90 (was 84)  | 1.0 s      | 390 ms     | 98            | 100           |
+| `/thai-football` | 100 (was 81) | 0.9 s      | 50 ms      | 96            | 100           |
+| `/news`          | 87 (was 77)  | 4.1 s      | 60 ms      | 98            | 100           |
+| News article     | 96 (was 90)  | 2.7 s      | 50 ms      | 100           | 100           |
+| `/rules`         | 100          | 1.2 s      | 60 ms      | 100           | 100           |
+
+Best Practices and SEO stayed at 100. The `/news` cover now has a 20 ms
+render delay, but the mobile page transferred 3.4 MB, of which two card motion
+videos were 2.2 MB. They compete with the cover for bandwidth in the simulated
+mobile run. Defer or limit card video downloads before treating `/news` LCP as
+solved. Compare Sentry's p75 values after a few weeks of the higher sample
+rate.
