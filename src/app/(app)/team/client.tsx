@@ -116,7 +116,9 @@ import {
 import TransfersClient from "./transfers-client";
 import {
   MobilePlayerActions,
+  MobileVacancyActions,
   type MobilePlayerSelection,
+  type MobileVacancySelection,
 } from "./mobile-player-actions";
 import styles from "./team.module.css";
 
@@ -729,7 +731,7 @@ function VacantSquadSlot({
 }: {
   slotId: string;
   position: CompetitionPosition;
-  onSelect: () => void;
+  onSelect: (trigger: HTMLButtonElement) => void;
   onSwap: () => void;
   actionsDisabled: boolean;
   hideAction: boolean;
@@ -772,7 +774,7 @@ function VacantSquadSlot({
           className="vacant-squad-slot"
           id={`squad-vacancy-${slotId}`}
           disabled={actionsDisabled}
-          onClick={onSelect}
+          onClick={(event) => onSelect(event.currentTarget)}
           aria-label={
             language === "th"
               ? swapState === "available"
@@ -792,6 +794,7 @@ function VacantSquadSlot({
         <button
           type="button"
           className="squad-token-action squad-swap-action"
+          id={`squad-vacancy-swap-${slotId}`}
           onClick={onSwap}
           disabled={actionsDisabled || swapDisabled}
           aria-pressed={isSource}
@@ -845,6 +848,12 @@ export default function TeamClient({
     useState<MobilePlayerSelection | null>(null);
   const playerDetailsTrigger = useRef<HTMLButtonElement | null>(null);
   const closeMobileActions = useCallback(() => setMobileSelection(null), []);
+  const [mobileVacancy, setMobileVacancy] =
+    useState<MobileVacancySelection | null>(null);
+  const closeMobileVacancyActions = useCallback(
+    () => setMobileVacancy(null),
+    [],
+  );
   const [swapFrom, setSwapFrom] = useState<string | null>(null);
   const [preferredVacancySlotId, setPreferredVacancySlotId] = useState<
     string | null
@@ -1651,6 +1660,16 @@ export default function TeamClient({
     return player ? localize(player.name, language) : undefined;
   };
 
+  const getRestoreLabelForVacancy = (slotId: string) => {
+    const savedPlayerName = getSavedPlayerNameForVacancy(slotId);
+    return savedPlayerName
+      ? translate("คืน {player} จากทีมที่บันทึกไว้").replace(
+          "{player}",
+          savedPlayerName,
+        )
+      : null;
+  };
+
   const assignCaptain = (
     player: CompetitionPlayerView,
     role: "captain" | "vice_captain",
@@ -1719,22 +1738,39 @@ export default function TeamClient({
     setSwapFrom(null);
   };
 
-  const selectVacancy = (slotId: string, position: CompetitionPosition) => {
+  const chooseVacancyPlayer = (
+    slotId: string,
+    position: CompetitionPosition,
+  ) => {
+    if (!canEditNow()) return;
+    setPreferredVacancySlotId(slotId);
+    setMarketPosition(position);
+    if (window.matchMedia("(width < 80rem)").matches) {
+      changeWorkspaceView("market");
+      window.requestAnimationFrame(() => {
+        document
+          .querySelector<HTMLElement>(".compact-market-list")
+          ?.focus({ preventScroll: true });
+      });
+    }
+  };
+
+  const selectVacancy = (
+    slotId: string,
+    position: CompetitionPosition,
+    trigger?: HTMLButtonElement,
+  ) => {
     if (!canEditNow()) {
       setSwapFrom(null);
       return;
     }
     if (!swapFrom) {
-      setPreferredVacancySlotId(slotId);
-      setMarketPosition(position);
-      if (window.matchMedia("(width < 80rem)").matches) {
-        changeWorkspaceView("market");
-        window.requestAnimationFrame(() => {
-          document
-            .querySelector<HTMLElement>(".compact-market-list")
-            ?.focus({ preventScroll: true });
-        });
+      if (trigger && window.matchMedia("(width < 80rem)").matches) {
+        setPreferredVacancySlotId(null);
+        setMobileVacancy({ slotId, position, trigger });
+        return;
       }
+      chooseVacancyPlayer(slotId, position);
       return;
     }
     if (swapFrom === slotId) {
@@ -2179,8 +2215,12 @@ export default function TeamClient({
                             key={slot.member.slotId}
                             slotId={slot.member.slotId}
                             position={slot.position}
-                            onSelect={() =>
-                              selectVacancy(slot.member.slotId, slot.position)
+                            onSelect={(trigger) =>
+                              selectVacancy(
+                                slot.member.slotId,
+                                slot.position,
+                                trigger,
+                              )
                             }
                             onSwap={() => startVacancySwap(slot.member.slotId)}
                             actionsDisabled={interactionsDisabled}
@@ -2237,8 +2277,12 @@ export default function TeamClient({
                       <VacantSquadSlot
                         slotId={slot.member.slotId}
                         position={slot.position}
-                        onSelect={() =>
-                          selectVacancy(slot.member.slotId, slot.position)
+                        onSelect={(trigger) =>
+                          selectVacancy(
+                            slot.member.slotId,
+                            slot.position,
+                            trigger,
+                          )
                         }
                         onSwap={() => startVacancySwap(slot.member.slotId)}
                         actionsDisabled={interactionsDisabled}
@@ -2299,6 +2343,20 @@ export default function TeamClient({
             assignCaptain(mobileSelection.player, "vice_captain")
           }
           onDetails={() => openPlayerDetails(mobileSelection.player)}
+        />
+      )}
+
+      {mobileVacancy && (
+        <MobileVacancyActions
+          selection={mobileVacancy}
+          canSwap={swappableSlotIds.has(mobileVacancy.slotId)}
+          restoreLabel={getRestoreLabelForVacancy(mobileVacancy.slotId)}
+          onClose={closeMobileVacancyActions}
+          onChoose={() =>
+            chooseVacancyPlayer(mobileVacancy.slotId, mobileVacancy.position)
+          }
+          onSwap={() => startVacancySwap(mobileVacancy.slotId)}
+          onRestore={() => restoreSavedPlayer(mobileVacancy.slotId)}
         />
       )}
 

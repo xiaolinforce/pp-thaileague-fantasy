@@ -3849,7 +3849,8 @@ textarea:focus-visible {
     transform: none;
   }
 
-  .squad-token-shell:not(.vacant-squad-token-shell) .squad-token-action {
+  .squad-token-shell:not(.vacant-squad-token-shell) .squad-token-action,
+  .vacant-squad-token-shell:not(.swap-source) .squad-token-action {
     display: none;
   }
 }
