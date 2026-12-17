@@ -208,7 +208,10 @@ position. Keyboard focus returns to the article's card link when the article
 was opened with the keyboard. Touch activation restores the scroll position
 without focusing the card link.
 News images use a muted skeleton while loading, then fade in over 200 ms.
-Images already available when the component mounts display immediately. Reduced
+Images already available when the component mounts display immediately. The
+eager cover (the first feed card and the article image) sits above its skeleton
+and paints as soon as it downloads, without waiting for hydration or a fade.
+Reduced
 motion keeps the skeleton still and removes the fade. Card and article images
 display at 16:9 and fill the frame from the image center, so a taller source
 loses equal amounts from its top and bottom and a wider source from its sides.

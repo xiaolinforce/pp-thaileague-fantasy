@@ -126,8 +126,12 @@ header.newsHeader {
   pointer-events: none;
 }
 
+.imageFrame[data-eager="true"] > img {
+  position: relative;
+}
+
 @media (scripting: enabled) {
-  .imageFrame[data-image-state="loading"] > img {
+  .imageFrame[data-image-state="loading"]:not([data-eager="true"]) > img {
     opacity: 0;
   }
 }

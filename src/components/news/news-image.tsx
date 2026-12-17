@@ -81,15 +81,23 @@ function ExternalNewsImage({
 
   if (!showLoading) return image;
 
+  const skeleton = display !== "cached" && (
+    <Skeleton
+      aria-hidden="true"
+      className={`${styles.imageSkeleton} rounded-none motion-reduce:animate-none`}
+    />
+  );
+  // An eager cover is usually the page's largest paint. It stays visible and
+  // above its skeleton so it paints when downloaded, not after hydration.
   return (
-    <div className={styles.imageFrame} data-image-state={display}>
+    <div
+      className={styles.imageFrame}
+      data-image-state={display}
+      data-eager={eager || undefined}
+    >
+      {eager && skeleton}
       {image}
-      {display !== "cached" && (
-        <Skeleton
-          aria-hidden="true"
-          className={`${styles.imageSkeleton} rounded-none motion-reduce:animate-none`}
-        />
-      )}
+      {!eager && skeleton}
     </div>
   );
 }
