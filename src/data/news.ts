@@ -199,6 +199,7 @@ async function readNewsFeed(
       imageUrl: newsArticles.imageUrl,
       imageAltTh: newsArticles.imageAltTh,
       imageAltEn: newsArticles.imageAltEn,
+      videoUrl: newsArticles.videoUrl,
       teamCategories: newsArticles.teamCategories,
       // Keep database precision so articles sharing a JavaScript millisecond
       // can still be paged in the correct order.

@@ -218,16 +218,18 @@ ellipsis when a headline exceeds that space. Each card shows up to two short
 team names as text badges and a count badge when more teams are tagged. Hover
 highlights the card border in light orange and lifts the card slightly when
 motion is enabled.
+Home, the news feed, the article and its preview show the still cover while
+optional silent motion loads. Video requests begin when the image enters the
+viewport. Playback loops in place once a decoded frame is ready and pauses
+outside the viewport or in a hidden tab. A click, tap, Enter or Space on the
+moving image pauses or resumes it. The image has a visible keyboard focus
+indicator and a spoken action name in both languages. The headline and card
+body open the article. Still cards remain full-card links. Failed video loads
+and reduced-motion preferences retain the still cover.
+
 News articles use a single reading column with a clear heading, publication
-date, linked team tags, and named source links. The article and its preview
-show the still cover while optional silent motion loads, then loop the video
-in the same frame once a decoded frame is ready. The cover stays visible if
-motion cannot play or the reader prefers reduced motion. A short instruction
-below the frame describes how to pause or resume with the image. The frame has
-a visible keyboard focus indicator and an action name in both languages.
-Playback pauses when the frame leaves the viewport or the tab is hidden,
-preserving the reader's own pause. Home and News list cards use the still
-cover. A legacy article without an image reads continuously.
+date, linked team tags, and named source links. A legacy article without an
+image reads continuously.
 
 The public home route at `/` is a summary surface, not a dashboard of equal cards.
 A navy hero shows every visitor, signed in or not, the same invitation to build

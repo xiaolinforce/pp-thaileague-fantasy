@@ -15,7 +15,7 @@ import type { InterfaceLanguage } from "@/lib/auth/preferences";
 import type { NewsFeedPage } from "@/lib/news";
 import { NewsDate, NewsTags } from "./news-article-content";
 import { readNewsFeed, saveNewsFeed } from "./news-feed-history";
-import { NewsImage } from "./news-image";
+import { NewsMotionImage } from "./news-motion-image";
 import { newsFeedHref, newsHref, type NewsSearch } from "./news-urls";
 import styles from "./news.module.css";
 
@@ -157,14 +157,17 @@ export function NewsFeed({
       <div className={styles.cards}>
         {feed.articles.map((article, index) => {
           const first = index === 0;
+          const title = th ? article.titleTh : article.titleEn;
           const articleHref = newsHref(search, article.slug);
           return (
             <article key={article.id} className={`product-card ${styles.card}`}>
-              <NewsImage
+              <NewsMotionImage
                 src={article.imageUrl}
+                videoUrl={article.videoUrl}
                 alt={th ? article.imageAltTh : article.imageAltEn}
+                language={language}
+                cardTitle={title}
                 className={styles.cardImage}
-                showLoading
                 eager={first}
                 fetchPriority={first ? "high" : undefined}
                 sizes={cardImageSizes}
@@ -219,9 +222,7 @@ export function NewsFeed({
                       );
                     }}
                   >
-                    <span className="line-clamp-2">
-                      {th ? article.titleTh : article.titleEn}
-                    </span>
+                    <span className="line-clamp-2">{title}</span>
                   </Link>
                 </h2>
                 <NewsTags language={language} tags={article.tags} compact />

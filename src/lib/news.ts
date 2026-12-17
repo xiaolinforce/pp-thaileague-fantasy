@@ -79,7 +79,7 @@ export type NewsFeedCard = Pick<
   | "imageAltTh"
   | "imageAltEn"
   | "tags"
-> & { publishedAt: string };
+> & { publishedAt: string; videoUrl: string | null };
 
 export type NewsFeedPage = {
   articles: NewsFeedCard[];

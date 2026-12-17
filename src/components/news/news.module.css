@@ -301,14 +301,14 @@ a.tag:hover {
   border-radius: 12px;
 }
 
-.motionImage {
-  display: grid;
-  gap: 6px;
-}
-
 .motionFrame {
   position: relative;
   aspect-ratio: 16 / 9;
+  border-radius: 12px;
+}
+
+.motionFrame[data-card="true"] {
+  border-radius: 0;
 }
 
 .motionVideo,
@@ -317,7 +317,7 @@ a.tag:hover {
   inset: 0;
   width: 100%;
   height: 100%;
-  border-radius: 12px;
+  border-radius: inherit;
 }
 
 .motionVideo {
@@ -333,6 +333,8 @@ a.tag:hover {
 .motionButton,
 .motionButton:hover,
 .motionButton:active {
+  /* Let the image control sit above the card's stretched headline link. */
+  z-index: 1;
   padding: 0;
   border: 0;
   background: transparent;
@@ -345,14 +347,12 @@ a.tag:hover {
   outline-offset: 2px;
 }
 
-.motionHint {
-  color: var(--muted);
-  font-size: 0.875rem;
+.motionFrame[data-card="true"] > .motionButton:focus-visible {
+  outline-offset: -3px;
 }
 
 @media (prefers-reduced-motion: reduce), (scripting: none) {
   .motionButton,
-  .motionHint,
   .motionVideo {
     display: none;
   }

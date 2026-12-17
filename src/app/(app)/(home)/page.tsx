@@ -13,7 +13,7 @@ import type { ReactNode } from "react";
 import { AppShell } from "@/components/fantasy/app-shell";
 import { FootballTeamMarker } from "@/components/fantasy/football-team-marker";
 import { NewsDate } from "@/components/news/news-article-content";
-import { NewsImage } from "@/components/news/news-image";
+import { NewsMotionImage } from "@/components/news/news-motion-image";
 import { newsHref } from "@/components/news/news-urls";
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -924,13 +924,18 @@ function NewsPreview({
           <li key={article.id}>
             <article className={styles.newsCard}>
               <div className={styles.newsThumb}>
-                <NewsImage
+                <NewsMotionImage
                   src={article.imageUrl}
+                  videoUrl={article.videoUrl}
                   alt={
                     language === "th" ? article.imageAltTh : article.imageAltEn
                   }
+                  language={language}
+                  cardTitle={
+                    language === "th" ? article.titleTh : article.titleEn
+                  }
                   className={styles.newsImage}
-                  showLoading
+                  eager={false}
                   sizes={newsImageSizes}
                   fallback={
                     <Image

@@ -2,10 +2,11 @@
 
 import {
   useEffect,
-  useId,
   useRef,
   useState,
   useSyncExternalStore,
+  type ComponentProps,
+  type ReactNode,
 } from "react";
 import { Button } from "@/components/ui/button";
 import type { InterfaceLanguage } from "@/lib/auth/preferences";
@@ -38,29 +39,30 @@ function initialSnapshot() {
   return false;
 }
 
-type NewsMotionImageProps = {
-  src: string | null;
+type NewsMotionImageProps = Omit<
+  ComponentProps<typeof NewsImage>,
+  "showLoading" | "allowLocalPreview"
+> & {
   videoUrl: string | null;
-  alt: string;
   language: InterfaceLanguage;
   preview?: boolean;
   active?: boolean;
-  sizes?: string;
+  cardTitle?: string;
 };
 
 function MotionPlayer({
-  src,
   videoUrl,
-  alt,
   language,
-  preview,
   active = true,
-  sizes,
-}: NewsMotionImageProps & { src: string; videoUrl: string }) {
+  cardTitle,
+  children,
+}: Pick<NewsMotionImageProps, "language" | "active" | "cardTitle"> & {
+  videoUrl: string;
+  children: ReactNode;
+}) {
   const frame = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const firstFrame = useRef<number | null>(null);
-  const hintId = useId();
   const [inView, setInView] = useState(false);
   const [failed, setFailed] = useState(false);
   const [frameReady, setFrameReady] = useState(false);
@@ -167,75 +169,76 @@ function MotionPlayer({
       : "Pause moving image";
 
   return (
-    <div className={styles.motionImage}>
-      <div className={styles.motionFrame} ref={frame}>
-        <NewsImage
-          src={src}
-          alt={alt}
-          className={styles.articleImage}
-          showLoading
-          allowLocalPreview={preview}
-          eager
-          sizes={sizes}
-        />
-        {/* Motion adds no content beyond the still image. */}
-        <video
-          ref={video}
-          className={styles.motionVideo}
-          data-frame-ready={frameReady && canPlay}
-          preload="none"
-          muted
-          loop
-          playsInline
-          disablePictureInPicture
-          aria-hidden="true"
-          tabIndex={-1}
-          onPlaying={(event) => revealVideo(event.currentTarget)}
-          onError={() => setFailed(true)}
-        />
-        {canPlay && (
-          <Button
-            type="button"
-            variant="ghost"
-            className={styles.motionButton}
-            aria-label={action}
-            aria-describedby={hintId}
-            onClick={togglePlayback}
-          />
-        )}
-      </div>
+    <div
+      className={styles.motionFrame}
+      data-card={cardTitle !== undefined}
+      ref={frame}
+    >
+      {children}
+      {/* Motion adds no content beyond the still image. */}
+      <video
+        ref={video}
+        className={styles.motionVideo}
+        data-frame-ready={frameReady && canPlay}
+        preload="none"
+        muted
+        loop
+        playsInline
+        disablePictureInPicture
+        aria-hidden="true"
+        tabIndex={-1}
+        onPlaying={(event) => revealVideo(event.currentTarget)}
+        onError={() => setFailed(true)}
+      />
       {canPlay && (
-        <p id={hintId} className={styles.motionHint}>
-          {thai
-            ? "กดที่ภาพเพื่อหยุดหรือเล่นต่อ"
-            : "Select the image to pause or play."}
-        </p>
+        <Button
+          type="button"
+          variant="ghost"
+          className={styles.motionButton}
+          aria-label={cardTitle ? `${action} · ${cardTitle}` : action}
+          onClick={togglePlayback}
+        />
       )}
     </div>
   );
 }
 
-export function NewsMotionImage(props: NewsMotionImageProps) {
-  const { src, videoUrl, alt, preview, sizes } = props;
+export function NewsMotionImage({
+  videoUrl,
+  language,
+  preview,
+  active,
+  cardTitle,
+  className = styles.articleImage,
+  eager = true,
+  ...imageProps
+}: NewsMotionImageProps) {
+  const cover = (
+    <NewsImage
+      {...imageProps}
+      className={className}
+      showLoading
+      allowLocalPreview={preview}
+      eager={eager}
+    />
+  );
   if (
-    src &&
+    imageProps.src &&
     videoUrl &&
     (isNewsUrl(videoUrl, true) || (preview && videoUrl.startsWith("blob:")))
   ) {
     return (
-      <MotionPlayer key={videoUrl} {...props} src={src} videoUrl={videoUrl} />
+      <MotionPlayer
+        key={videoUrl}
+        videoUrl={videoUrl}
+        language={language}
+        active={active}
+        cardTitle={cardTitle}
+      >
+        {cover}
+      </MotionPlayer>
     );
   }
 
-  return (
-    <NewsImage
-      src={src}
-      alt={alt}
-      className={styles.articleImage}
-      showLoading
-      allowLocalPreview={preview}
-      eager
-      sizes={sizes}
-    />
-  );
+  return cover;
 }

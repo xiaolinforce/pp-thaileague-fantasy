@@ -794,8 +794,9 @@ validates the file, stores it, and returns a short-lived token bound to the
 article and editor. The revision-checked article save verifies and adopts the
 staged asset. It records the upload method, duration, source frame count when
 applicable, and size. The same media reference checks and scheduled sweep
-cover motion assets. Public cards and social metadata use the still cover.
-The article and admin preview load motion once the cover is in view.
+cover motion assets. The public news feed and Home carry the optional video
+URL with the still cover. Cards, articles and admin previews request motion
+only when the cover comes into view. Social metadata uses the still cover.
 
 ## Versioned two-tier rules (2026-10-25)
 

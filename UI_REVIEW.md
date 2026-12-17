@@ -257,6 +257,20 @@ change does not claim that every state has fresh screenshot evidence.
   resized. Successful lifecycle runs, failed lifecycle runs and real file
   uploads were not exercised.
 
+### 2026-12-17 — Motion on news cards
+
+- Chrome exercised Home at 1440px in English and the news feed at 360px in
+  Thai. Temporary local fixtures and intercepted Blob responses supplied
+  motion, still covers, and a video failure.
+- Clicking or tapping a moving cover and using Space or Enter paused or
+  resumed playback. The headline opened the article, and a failed video
+  left the cover area linked. The article and cards rendered without the
+  playback instruction.
+- In the feed, an offscreen clip waited to load, a playing clip paused on
+  scrolling away, and a card from the next batch played in view. Under
+  reduced motion, covers opened their articles and requested no video.
+- The fixtures were removed. This pass exercised Chrome with local test media.
+
 ### 2026-12-17 — News motion playback
 
 - A temporary local fixture rendered the shared article component in Chrome
