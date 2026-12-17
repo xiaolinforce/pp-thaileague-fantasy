@@ -17,6 +17,9 @@ import { useNewsMotionGroup } from "./news-motion-group";
 import styles from "./news.module.css";
 
 const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
+// Load and play motion once a quarter of the cover stays in view briefly.
+const visibleRatio = 0.25;
+const visibleDwellMs = 250;
 
 function subscribeToMotion(update: () => void) {
   const query = window.matchMedia(reducedMotionQuery);
@@ -93,11 +96,24 @@ function MotionPlayer({
       const initialFrame = window.requestAnimationFrame(() => setInView(true));
       return () => window.cancelAnimationFrame(initialFrame);
     }
-    const observer = new IntersectionObserver(([entry]) => {
-      setInView(entry.isIntersecting);
-    });
+    let dwell: number | undefined;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        window.clearTimeout(dwell);
+        if (entry.isIntersecting && entry.intersectionRatio >= visibleRatio) {
+          // Skip clips that only flash past during a fast scroll.
+          dwell = window.setTimeout(() => setInView(true), visibleDwellMs);
+        } else {
+          setInView(false);
+        }
+      },
+      { threshold: visibleRatio },
+    );
     observer.observe(element);
-    return () => observer.disconnect();
+    return () => {
+      window.clearTimeout(dwell);
+      observer.disconnect();
+    };
   }, []);
 
   useEffect(() => {
