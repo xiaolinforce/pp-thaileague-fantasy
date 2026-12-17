@@ -115,8 +115,9 @@ async function readPage(
   }
 }
 
-function cupBoard(
+function matchBoard(
   date: string,
+  region: "Thailand" | "World",
   signal: AbortSignal,
   diagnostics?: ProviderDiagnostic[],
 ) {
@@ -125,10 +126,11 @@ function cupBoard(
     requests = new Map();
     boards.set(signal, requests);
   }
-  let request = requests.get(date);
+  const path = `/en/matches/${region}/${date}`;
+  let request = requests.get(path);
   if (!request) {
-    request = readPage("/en/matches/Thailand/" + date, signal, diagnostics);
-    requests.set(date, request);
+    request = readPage(path, signal, diagnostics);
+    requests.set(path, request);
   }
   return request;
 }
@@ -136,7 +138,6 @@ function cupBoard(
 function cupMatchPath(
   html: string,
   fixture: ProviderFixture,
-  inspect?: InspectProviderMatch,
   diagnostics?: ProviderDiagnostic[],
 ) {
   const segments = html.split(
@@ -150,14 +151,10 @@ function cupMatchPath(
   const table = /<table\b[^>]*>([\s\S]*?)<\/table>/i.exec(segments[1])?.[1];
   if (!table) return miss(diagnostics, "invalid-payload");
   const paths = new Set<string>();
-  const possible = new Map<
-    string,
-    { path: string; home: string; away: string }
-  >();
   for (const [, attributes, cells] of table.matchAll(
     /<tr\b([^>]*)>([\s\S]*?)<\/tr>/gi,
   )) {
-    if (!inspect && !/\bdata-match-live="true"/i.test(attributes)) continue;
+    if (!/\bdata-match-live="true"/i.test(attributes)) continue;
     const path =
       /\bonclick="window\.open\('(\/en\/games\/[a-z0-9-]+-\d{5,12}\/)', '_blank'\)"/.exec(
         attributes,
@@ -169,16 +166,11 @@ function cupMatchPath(
     if (names.length !== 2) continue;
     const [home, away] = names;
     if (sameTeams(fixture, home, away)) paths.add(path);
-    else if (inspect && halaTeamCandidate(fixture, home, away))
-      possible.set(JSON.stringify([path, home, away]), { path, home, away });
   }
   if (paths.size === 1) return { path: [...paths][0], listing: undefined };
-  const [candidate] = possible.values();
-  if (!paths.size && possible.size === 1 && candidate)
-    return { path: candidate.path, listing: candidate };
   return miss(
     diagnostics,
-    paths.size + possible.size > 1 ? "ambiguous-match" : "match-not-found",
+    paths.size > 1 ? "ambiguous-match" : "match-not-found",
   );
 }
 
@@ -192,6 +184,101 @@ function halaTeamCandidate(
     matchesPublishedTeamSide(fixture, "halascore", "home", ...teams) ||
     matchesPublishedTeamSide(fixture, "halascore", "away", ...teams)
   );
+}
+
+const competitionKeys: Record<string, string> = {
+  "thai-fa-cup": "thailand-fa-cup",
+  "thai-league-cup": "thailand-league-cup",
+  "thai-league-1": "thailand-thai-league-1",
+  "thai-league-2": "thailand-thai-league-2",
+  "asean-club-championship-shopee-cup": "world-asean-club-championship",
+};
+
+function hasKnownSpelling(
+  fixture: ProviderFixture,
+  home: string,
+  away: string,
+) {
+  const normalize = (name: string) => normalizeLiveTeamName("halascore", name);
+  const aliases = (side: "home" | "away") =>
+    fixture.teamAliases?.[side].map(({ name }) => normalize(name)) ?? [];
+  const homeName = normalize(home);
+  const awayName = normalize(away);
+  const homeAliases = aliases("home");
+  const awayAliases = aliases("away");
+  return (
+    !!homeName &&
+    !!awayName &&
+    homeName !== awayName &&
+    !awayAliases.includes(homeName) &&
+    !homeAliases.includes(awayName) &&
+    homeAliases.includes(homeName) &&
+    awayAliases.includes(awayName)
+  );
+}
+
+async function findHalaFixture(
+  fixture: ProviderFixture,
+  date: string,
+  supported: boolean,
+  signal: AbortSignal,
+  diagnostics?: ProviderDiagnostic[],
+) {
+  const regions = supported
+    ? (["Thailand"] as const)
+    : (["Thailand", "World"] as const);
+  const pages = await Promise.all(
+    regions.map((region) => matchBoard(date, region, signal, diagnostics)),
+  );
+  const expected = competitionKeys[competitionSlug(fixture)];
+  const matches = new Set<string>();
+  const possible = new Map<
+    string,
+    { path: string; home: string; away: string }
+  >();
+  for (const page of pages) {
+    if (!page) continue;
+    const sections = page.html.split(
+      /<div\b[^>]*\bdata-competition-collapse-key="([a-z0-9-]+)"[^>]*>/gi,
+    );
+    for (let i = 1; i + 1 < sections.length; i += 2) {
+      const knownCompetition =
+        !!expected && sections[i].replace(/-\d{4}$/, "") === expected;
+      for (const [, attributes, cells] of sections[i + 1].matchAll(
+        /<tr\b([^>]*)>([\s\S]*?)<\/tr>/gi,
+      )) {
+        const path =
+          /\bwindow\.open\('(\/en\/games\/[a-z0-9-]+-\d{5,12}\/)\s*',\s*'_blank'/.exec(
+            attributes,
+          )?.[1];
+        if (!path) continue;
+        const names = [
+          ...cells.matchAll(
+            /<(a|span)\b[^>]*\bclass="(?:[^"\n]*\s)?team-name(?:\s[^"\n]*)?"[^>]*>([^<]+)<\/\1>/gi,
+          ),
+        ].map(([, , name]) => plainText(name));
+        if (names.length !== 2) continue;
+        const [home, away] = names;
+        if (sameTeams(fixture, home, away)) matches.add(path);
+        else if (
+          knownCompetition &&
+          (halaTeamCandidate(fixture, home, away) ||
+            hasKnownSpelling(fixture, home, away))
+        )
+          possible.set(JSON.stringify([path, home, away]), {
+            path,
+            home,
+            away,
+          });
+      }
+    }
+  }
+  if (matches.size === 1) return { path: [...matches][0], listing: undefined };
+  if (matches.size > 1 || possible.size > 1)
+    return miss(diagnostics, "ambiguous-match");
+  const [listing] = possible.values();
+  if (listing) return { path: listing.path, listing };
+  return pages.every(Boolean) ? miss(diagnostics, "match-not-found") : null;
 }
 
 function sportsEvent(html: string) {
@@ -269,15 +356,18 @@ export async function readHalaScore(
   diagnostics?: ProviderDiagnostic[],
   inspect?: InspectProviderMatch,
 ): Promise<ScoreObservation | null> {
-  if (competitionSlug(fixture) !== "thai-league-cup")
-    return miss(inspect ? diagnostics : undefined, "unsupported-competition");
-  if (!inspect && !isLiveCandidate(fixture, Date.now())) return null;
+  const supported = competitionSlug(fixture) === "thai-league-cup";
+  if (!inspect && (!supported || !isLiveCandidate(fixture, Date.now())))
+    return null;
   const kickoff = Date.parse(fixture.kickoffAt ?? "");
   if (!Number.isFinite(kickoff)) return miss(diagnostics, "match-mismatch");
   const date = new Date(kickoff + 7 * 3_600_000).toISOString().slice(0, 10);
-  const board = await cupBoard(date, signal, diagnostics);
-  if (!board) return null;
-  const candidate = cupMatchPath(board.html, fixture, inspect, diagnostics);
+  const board = inspect
+    ? null
+    : await matchBoard(date, "Thailand", signal, diagnostics);
+  const candidate = inspect
+    ? await findHalaFixture(fixture, date, supported, signal, diagnostics)
+    : board && cupMatchPath(board.html, fixture, diagnostics);
   if (!candidate) return null;
   const { path, listing } = candidate;
   const page = await readPage(path, signal, diagnostics);
@@ -287,7 +377,8 @@ export async function readHalaScore(
     !entry ||
     entry.sport !== "Football" ||
     !record(entry.organizer) ||
-    entry.organizer.name !== "Thailand League Cup" ||
+    typeof entry.organizer.name !== "string" ||
+    (!inspect && entry.organizer.name !== "Thailand League Cup") ||
     !record(entry.homeTeam) ||
     !record(entry.awayTeam) ||
     typeof entry.startDate !== "string" ||
@@ -336,6 +427,8 @@ export async function readHalaScore(
     }
   }
   if (listing || !matchedTeams) return miss(diagnostics, "match-mismatch");
+  if (!supported || entry.organizer.name !== "Thailand League Cup")
+    return miss(diagnostics, "unsupported-competition");
   if (page.observedAt < kickoff) return miss(diagnostics, "no-playing-phase");
   const home = count(entry.homeTeamScore);
   const away = count(entry.awayTeamScore);

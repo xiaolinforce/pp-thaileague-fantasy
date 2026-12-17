@@ -38,6 +38,7 @@ type ProviderFailure = {
     | "network-error"
     | "no-playing-phase"
     | "rate-limit-backoff"
+    | "search-unavailable"
     | "stale-data"
     | "timeout"
     | "unsupported-competition"
@@ -126,7 +127,11 @@ function requestFailure(
   return { data: null, failure: { reason }, stopDiscovery: true };
 }
 
-async function fetchData(url: URL, signal: AbortSignal): Promise<ProviderRead> {
+async function fetchData(
+  url: URL,
+  signal: AbortSignal,
+  inspectThscore = false,
+): Promise<ProviderRead> {
   if (signal.aborted) return requestFailure(signal, "network-error");
   if ((retryAfter.get(url.origin) ?? 0) > Date.now())
     return {
@@ -168,7 +173,7 @@ async function fetchData(url: URL, signal: AbortSignal): Promise<ProviderRead> {
     };
   try {
     if (url.href === thscore)
-      return { snapshot: parseThscore(await response.text()) };
+      return { snapshot: parseThscore(await response.text(), inspectThscore) };
     if (url.origin !== "https://sportscore.com")
       return { text: await response.text() };
     return { data: await response.json() };
@@ -182,14 +187,16 @@ async function readData(
   signal: AbortSignal,
   stage: ProviderDiagnostic["stage"],
   diagnostics?: ProviderDiagnostic[],
+  inspectThscore = false,
 ) {
   const batch =
     requests.get(signal) ?? new Map<string, Promise<ProviderRead>>();
   requests.set(signal, batch);
-  let pending = batch.get(url.href);
+  const key = inspectThscore ? `${url.href}#inspect` : url.href;
+  let pending = batch.get(key);
   if (!pending) {
-    pending = fetchData(url, signal);
-    batch.set(url.href, pending);
+    pending = fetchData(url, signal, inspectThscore);
+    batch.set(key, pending);
   }
   const result = await pending;
   if (result.failure) diagnostics?.push({ stage, ...result.failure });
@@ -251,17 +258,38 @@ export function isUndecidedCupFinal(
   );
 }
 
+function isSportScoreKickoff(
+  row: unknown,
+  fixture: ProviderFixture,
+): row is Record<string, unknown> {
+  return (
+    record(row) &&
+    typeof row.time === "string" &&
+    Date.parse(row.time) === Date.parse(fixture.kickoffAt ?? "")
+  );
+}
+
 function isSportScoreSlot(
   row: unknown,
   fixture: ProviderFixture,
 ): row is Record<string, unknown> {
   const competition = competitionSlug(fixture);
   return (
-    record(row) &&
+    isSportScoreKickoff(row, fixture) &&
     !!competition &&
-    slug(row.competition) === competition &&
-    typeof row.time === "string" &&
-    Date.parse(row.time) === Date.parse(fixture.kickoffAt ?? "")
+    slug(row.competition) === competition
+  );
+}
+
+function matchesSportScoreTeams(
+  row: Record<string, unknown>,
+  fixture: ProviderFixture,
+) {
+  return matchPublishedTeams(
+    fixture,
+    "sportscore",
+    { name: row.home },
+    { name: row.away },
   );
 }
 
@@ -269,15 +297,7 @@ function isSportScoreFixture(
   row: unknown,
   fixture: ProviderFixture,
 ): row is Record<string, unknown> {
-  return (
-    isSportScoreSlot(row, fixture) &&
-    matchPublishedTeams(
-      fixture,
-      "sportscore",
-      { name: row.home },
-      { name: row.away },
-    )
-  );
+  return isSportScoreSlot(row, fixture) && matchesSportScoreTeams(row, fixture);
 }
 
 function inspectSportScoreMatch(
@@ -320,6 +340,13 @@ function isSportScoreAliasCandidate(
     matchesPublishedTeamSide(fixture, "sportscore", "home", home, away) !==
     matchesPublishedTeamSide(fixture, "sportscore", "away", home, away)
   );
+}
+
+function sportScoreMatchId(row: Record<string, unknown>) {
+  // Only extract the ID. Never fetch a URL supplied by a remote feed.
+  return typeof row.url === "string"
+    ? /^\/football\/match\/[a-z0-9-]+\/([a-z0-9]+)\/$/.exec(row.url)?.[1]
+    : undefined;
 }
 
 function sportPhase(row: Record<string, unknown>): LivePhase | null {
@@ -505,6 +532,7 @@ async function discoverMatch(
     });
     return null;
   }
+  const otherCompetitionIds = new Set<string>();
   for (const team of new Set(teams)) {
     const { data, failure, stopDiscovery } = await readData(
       sportScoreUrl("team", team),
@@ -533,18 +561,21 @@ async function discoverMatch(
     if (!record(row)) {
       if (inspect) {
         for (const candidate of data.matches) {
-          if (isSportScoreAliasCandidate(candidate, fixture))
+          if (isSportScoreAliasCandidate(candidate, fixture)) {
             inspectSportScoreMatch(inspect, candidate, data.updated, true);
+          } else if (
+            isSportScoreKickoff(candidate, fixture) &&
+            matchesSportScoreTeams(candidate, fixture)
+          ) {
+            const id = sportScoreMatchId(candidate);
+            if (id) otherCompetitionIds.add(id);
+          }
         }
       }
       diagnostics?.push({ stage: "team-lookup", reason: "match-not-found" });
       continue;
     }
-    // Only extract the ID. Never fetch a URL supplied by a remote feed.
-    const id =
-      typeof row.url === "string"
-        ? /^\/football\/match\/[a-z0-9-]+\/([a-z0-9]+)\/$/.exec(row.url)?.[1]
-        : undefined;
+    const id = sportScoreMatchId(row);
     if (!id) {
       diagnostics?.push({ stage: "team-lookup", reason: "invalid-payload" });
       continue;
@@ -552,6 +583,11 @@ async function discoverMatch(
     matchIds.set(fixture, id);
     return id;
   }
+  if (otherCompetitionIds.size === 1) {
+    return otherCompetitionIds.values().next().value ?? null;
+  }
+  if (otherCompetitionIds.size > 1)
+    diagnostics?.push({ stage: "team-lookup", reason: "ambiguous-match" });
   if (!signal.aborted) nextDiscovery.set(fixture, Date.now() + 60_000);
   return null;
 }
@@ -581,9 +617,19 @@ export async function readSportScore(
     if (
       inspect &&
       data.match.id === matchId &&
-      isSportScoreAliasCandidate(data.match, fixture)
-    )
-      inspectSportScoreMatch(inspect, data.match, data.updated, true);
+      isSportScoreKickoff(data.match, fixture)
+    ) {
+      if (matchesSportScoreTeams(data.match, fixture)) {
+        inspectSportScoreMatch(inspect, data.match, data.updated);
+        diagnostics?.push({
+          stage: "match",
+          reason: "unsupported-competition",
+        });
+        return null;
+      }
+      if (isSportScoreAliasCandidate(data.match, fixture))
+        inspectSportScoreMatch(inspect, data.match, data.updated, true);
+    }
     diagnostics?.push({ stage: "match", reason: "match-mismatch" });
     return null;
   }
@@ -607,6 +653,10 @@ const thscoreLeagues = new Map([
   ["asean-club-championship-shopee-cup", thscoreShopeeCupId],
 ]);
 const thscoreLeagueIds = new Set(thscoreLeagues.values());
+const thscoreDiscoveryLeagues = new Map([
+  ...thscoreLeagues,
+  ["thai-fa-cup", "882"],
+]);
 
 const thscorePhases = new Map<string, LivePhase>([
   ["1", "live"],
@@ -619,7 +669,7 @@ const thscoreCupLivePhases = new Map<string, LivePhase>([
   ["5", "penalties"],
 ]);
 
-function parseThscore(text: string) {
+function parseThscore(text: string, inspect: boolean) {
   const created = /^var lastCreateTime_bfIndex="([\d-]+) ([\d:]+)";/m.exec(
     text,
   );
@@ -629,11 +679,13 @@ function parseThscore(text: string) {
   if (!Number.isFinite(observedAt)) return null;
   const leagues = new Map<string, string>();
   for (const [, index, id] of text.matchAll(/^B\[(\d+)\]=\[(\d+),/gm)) {
-    if (thscoreLeagueIds.has(id)) leagues.set(index, id);
+    if (inspect || thscoreLeagueIds.has(id)) leagues.set(index, id);
   }
   const games = [];
+  // Scheduled rows can identify a match before the score fields are populated.
+  // Public polling still consumes only rows with both numeric score fields.
   const pattern =
-    /^A\[\d+\]=\[(\d+),(\d+),(\d+),(\d+),'([^'\r\n]+)','([^'\r\n]+)','([\d-]+ [\d:]+)','([\d: -]*)',(-?\d+),(\d+),(\d+),([^\r\n]*)/gm;
+    /^A\[\d+\]=\[(\d+),(\d+),(\d+),(\d+),'([^'\r\n]+)','([^'\r\n]+)','([\d-]+ [\d:]+)','([\d: -]*)',(-?\d+),(\d+|null|-)?,(\d+|null|-)?,([^\r\n]*)/gm;
   for (const [
     ,
     matchId,
@@ -651,6 +703,8 @@ function parseThscore(text: string) {
   ] of text.matchAll(pattern)) {
     const league = leagues.get(index);
     if (!league) continue;
+    if (!inspect && (!/^\d+$/.test(homeGoals) || !/^\d+$/.test(awayGoals)))
+      continue;
     games.push({
       matchId,
       league,
@@ -756,20 +810,15 @@ async function findThscoreGame(
   diagnostics?: ProviderDiagnostic[],
   inspect?: InspectProviderMatch,
 ) {
-  const league = thscoreLeagues.get(competitionSlug(fixture));
-  if (!league) {
-    if (inspect)
-      diagnostics?.push({
-        stage: "provider",
-        reason: "unsupported-competition",
-      });
-    return null;
-  }
+  const competition = competitionSlug(fixture);
+  const scoreLeague = thscoreLeagues.get(competition);
+  if (!scoreLeague && !inspect) return null;
   const { snapshot, failure } = await readData(
     new URL(thscore),
     signal,
     "match",
     diagnostics,
+    !!inspect,
   );
   if (failure) return null;
   if (!snapshot) {
@@ -779,9 +828,10 @@ async function findThscoreGame(
   const { observedAt, games } = snapshot;
   const kickoff = Date.parse(fixture.kickoffAt ?? "");
   const slot = games.filter(
-    (game) => game.league === league && game.kickoff === kickoff,
+    (game) =>
+      game.kickoff === kickoff && (inspect || game.league === scoreLeague),
   );
-  const matching = slot.filter((game) =>
+  const matchingTeams = slot.filter((game) =>
     matchPublishedTeams(
       fixture,
       "thscore",
@@ -789,8 +839,14 @@ async function findThscoreGame(
       { name: game.away, id: game.awayId },
     ),
   );
+  const league = thscoreDiscoveryLeagues.get(competition);
+  const matchingLeague = matchingTeams.filter((game) => game.league === league);
+  const matching = matchingLeague.length ? matchingLeague : matchingTeams;
   if (inspect) {
-    for (const game of matching.length ? matching : slot) {
+    const candidates = matching.length
+      ? matching
+      : slot.filter((game) => game.league === league);
+    for (const game of candidates) {
       const teamMismatch = !matching.length;
       if (teamMismatch) {
         const home = { name: game.home, id: game.homeId };
@@ -821,7 +877,12 @@ async function findThscoreGame(
     });
     return null;
   }
-  return { game: matching[0], observedAt };
+  const [game] = matching;
+  if (game.league !== scoreLeague) {
+    diagnostics?.push({ stage: "match", reason: "unsupported-competition" });
+    return null;
+  }
+  return { game, observedAt };
 }
 
 export async function findThscoreMatchId(

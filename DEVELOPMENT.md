@@ -642,11 +642,13 @@ highlights video URL when available. Publish the compatible calendar migrations 
 production release pipeline. The 2026 seed is development data.
 
 Select a saved fixture and open **Check match score** to see what each enabled
-source returned and why a score may be unusable. Follow **Edit team aliases**
-when a publisher uses a different team name, verify the identity against the
-feed, and save through the existing team alias editor. Check the fixture again,
-then reload the public calendar to verify the display. The diagnostic itself
-does not save a fixture, team alias, or result.
+source found before it checks score coverage. When it shows a possible name
+mismatch, verify the fixture and publisher identity, then follow **Edit team
+aliases** to save through the existing team alias editor. A matched fixture
+with an unsupported competition needs score-reader coverage. Check the
+fixture again after an alias change, then reload the public calendar to verify
+the display. The diagnostic itself does not save a fixture, team alias, or
+result.
 
 Open **Import matches in bulk** at `/admin/fantasy/thai-football/import` to
 paste JSON or open a UTF-8 JSON file. Use the example in the editor to prepare

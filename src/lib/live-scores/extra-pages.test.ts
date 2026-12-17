@@ -7,7 +7,7 @@ import {
   readFotMobEvents,
   readSoccerVista,
 } from "./extra-pages.ts";
-import type { ProviderFixture } from "./providers.ts";
+import type { ProviderDiagnostic, ProviderFixture } from "./providers.ts";
 import { aliasesFor, teamAlias } from "./team-identity.test-support.ts";
 
 const fixture: ProviderFixture = {
@@ -72,6 +72,84 @@ test("FotMob inspection reports the exact scheduled fixture and rejects evidence
   assert.equal(matches.length, 1);
   assert.equal(matches[0].status, "scheduled");
   assert.equal(matches[0].home, "Chiangrai United");
+});
+
+test("FotMob distinguishes a verified unsupported fixture from a candidate and an absent fixture", async (t) => {
+  const cup = { ...fixture, competition: "Thai FA Cup" };
+  const evidence: ProviderMatchEvidence[] = [];
+  const diagnostics: ProviderDiagnostic[] = [];
+  let games: unknown[] = [game];
+  let selectedSeason = "2024/2025";
+  t.mock.method(globalThis, "fetch", (url: URL) => {
+    assert.equal(url.pathname, "/leagues/11023/matches/fa-cup");
+    assert.equal(url.searchParams.get("season"), "2024-2025");
+    return fotMobDocument({
+      details: { selectedSeason },
+      fixtures: { allMatches: games },
+    });
+  });
+  const read = () =>
+    readFotMob(cup, signal(), diagnostics, (match) => evidence.push(match));
+
+  assert.equal(await read(), null);
+  assert.equal(evidence[0]?.away, "Ayutthaya United FC");
+  assert.equal(evidence[0]?.teamMismatch, undefined);
+  assert.equal(diagnostics.at(-1)?.reason, "unsupported-competition");
+
+  evidence.length = 0;
+  games = [{ ...game, away: { name: "Ayutthaya" } }];
+  assert.equal(await read(), null);
+  assert.equal(evidence[0]?.teamMismatch, true);
+  assert.equal(diagnostics.at(-1)?.reason, "match-not-found");
+
+  evidence.length = 0;
+  games = [
+    { ...game, status: { ...game.status, utcTime: "2025-02-02T11:30:00Z" } },
+  ];
+  assert.equal(await read(), null);
+  assert.equal(evidence.length, 0);
+  assert.equal(diagnostics.at(-1)?.reason, "match-not-found");
+
+  selectedSeason = "2025/2026";
+  assert.equal(await read(), null);
+  assert.equal(diagnostics.at(-1)?.reason, "search-unavailable");
+});
+
+test("FotMob can verify a fixture in an unmapped competition from a saved team's fixture page", async (t) => {
+  const evidence: ProviderMatchEvidence[] = [];
+  const diagnostics: ProviderDiagnostic[] = [];
+  const unknown = {
+    ...fixture,
+    competition: "Other Cup",
+    teamAliases: {
+      home: [
+        { ...teamAlias("fotmob", "Chiangrai United"), providerTeamId: "123" },
+      ],
+      away: fixture.teamAliases!.away,
+    },
+  };
+  t.mock.method(globalThis, "fetch", (url: URL) => {
+    assert.equal(url.pathname, "/teams/123/fixtures/chiangrai-united");
+    return fotMobDocument({
+      fallback: {
+        "team-123": {
+          fixtures: {
+            allFixtures: {
+              fixtures: [{ ...game, home: { ...game.home, id: 123 } }],
+            },
+          },
+        },
+      },
+    });
+  });
+  assert.equal(
+    await readFotMob(unknown, signal(), diagnostics, (match) =>
+      evidence.push(match),
+    ),
+    null,
+  );
+  assert.equal(evidence[0]?.homeId, "123");
+  assert.equal(diagnostics.at(-1)?.reason, "unsupported-competition");
 });
 
 test("FotMob reads running and stoppage clocks from the league fixture list", async (t) => {
@@ -380,6 +458,32 @@ test("SoccerVista inspection reports a scheduled fixture only after checking bot
   assert.equal(matches.length, 1);
   assert.equal(matches[0].status, "scheduled");
   assert.equal(matches[0].away, "Ayutthaya United");
+});
+
+test("SoccerVista verifies a found fixture before declining score coverage and does not infer absence from the front page", async (t) => {
+  const cup = { ...fixture, competition: "Thai FA Cup" };
+  const diagnostics: ProviderDiagnostic[] = [];
+  const evidence: ProviderMatchEvidence[] = [];
+  let listing = structured(event);
+  const paths: string[] = [];
+  t.mock.method(globalThis, "fetch", (url: URL) => {
+    paths.push(url.pathname);
+    return new Response(url.pathname === "/" ? listing : structured(event));
+  });
+  const read = () =>
+    readSoccerVista(cup, signal(), diagnostics, (match) =>
+      evidence.push(match),
+    );
+  assert.equal(await read(), null);
+  assert.deepEqual(paths, ["/", new URL(event.url).pathname]);
+  assert.equal(evidence[0]?.away, "Ayutthaya United");
+  assert.equal(diagnostics.at(-1)?.reason, "unsupported-competition");
+
+  evidence.length = 0;
+  listing = "<html>Front page without schedule data</html>";
+  assert.equal(await read(), null);
+  assert.equal(evidence.length, 0);
+  assert.equal(diagnostics.at(-1)?.reason, "search-unavailable");
 });
 
 test("SoccerVista matches the listing and detail and reads only the live header", async (t) => {

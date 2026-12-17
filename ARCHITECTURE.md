@@ -547,10 +547,12 @@ boundaries and recovery procedures.
   match details and every Fantasy calculation.
   The Thai football admin can manually inspect one saved fixture. The Server
   Action requires admin access, reloads the fixture, settings, and team aliases,
-  then checks each enabled score reader independently with a shared timeout.
-  It returns score and matching evidence to the dialog and performs no writes.
-  This check uses server requests, so the public browser can encounter different
-  network or caching behavior.
+  then searches each enabled provider independently with a shared timeout.
+  Admin searches can use date boards and listings outside the score reader's
+  competition coverage. They return matching evidence and attempt to read a
+  score only within that reader's coverage. The action performs no writes.
+  Admin checks use server requests, so the public browser can encounter
+  different network or caching behavior.
 - Use the shared Drizzle client; do not create route-local clients.
 - Keep deterministic business calculations in `src/lib/fantasy` and test them
   independently from React and the database.

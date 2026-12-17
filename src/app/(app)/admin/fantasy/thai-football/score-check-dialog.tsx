@@ -23,16 +23,12 @@ import { checkThaiFootballScore } from "./check-score";
 const reasonLabels = {
   disabled: { th: "ยังไม่ได้เปิดใช้แหล่งนี้", en: "Source disabled" },
   "unsupported-competition": {
-    th: "ตัวอ่านสกอร์ไม่รองรับรายการนี้",
-    en: "Competition unsupported by the score reader",
+    th: "พบแมตช์ในฟีด แต่ตัวอ่านสกอร์ยังไม่รองรับรายการนี้",
+    en: "Match found, but the score reader does not support this competition",
   },
   "missing-kickoff": {
     th: "ยังไม่มีเวลาเริ่มแข่งที่ยืนยันแล้ว",
     en: "No confirmed kick-off",
-  },
-  "fixture-inactive": {
-    th: "แมตช์ในโปรแกรมถูกเลื่อนหรือยกเลิก",
-    en: "Calendar fixture postponed or cancelled",
   },
   "team-mismatch": {
     th: "พบคู่ที่อาจตรงกัน แต่ชื่อหรือรหัสทีมยังไม่ตรง",
@@ -116,6 +112,10 @@ const reasonLabels = {
     th: "แหล่งข้อมูลจำกัดจำนวนคำขอชั่วคราว",
     en: "Source is temporarily rate-limited",
   },
+  "search-unavailable": {
+    th: "ฟีดนี้ยังค้นหาแมตช์สำหรับวันหรือรายการนี้ไม่ได้",
+    en: "This feed cannot be searched for this date or competition",
+  },
   "stale-data": {
     th: "ข้อมูลเก่าเกินช่วงแสดงสกอร์สด",
     en: "Data is too old for live display",
@@ -131,8 +131,9 @@ const copy = {
   th: {
     title: "ตรวจสกอร์แมตช์นี้",
     close: "ปิด",
-    description: "ตรวจจากข้อมูลแมตช์ที่บันทึกไว้และแหล่งสกอร์สดที่เปิดใช้",
-    pending: "กำลังตรวจสกอร์จากแต่ละแหล่ง…",
+    description:
+      "ค้นหาแมตช์ที่บันทึกไว้ในแต่ละแหล่งที่เปิดใช้ แล้วตรวจว่าสามารถอ่านสกอร์ได้หรือไม่",
+    pending: "กำลังค้นหาแมตช์ในแหล่งสกอร์สด…",
     failed: "ตรวจสกอร์ไม่สำเร็จ กรุณาลองอีกครั้ง",
     missing: "ไม่พบแมตช์ที่บันทึกไว้ กรุณาโหลดหน้าใหม่",
     checkedAt: "ตรวจเมื่อ (เวลาไทย)",
@@ -149,8 +150,8 @@ const copy = {
     title: "Check match score",
     close: "Close",
     description:
-      "Check the saved fixture against the enabled live score sources.",
-    pending: "Checking each source…",
+      "Find the saved fixture in each enabled source, then check if the score can be read.",
+    pending: "Looking up the fixture in each source…",
     failed: "Could not check the score. Please try again.",
     missing: "The saved fixture could not be found. Reload the page.",
     checkedAt: "Checked at (Thailand time)",

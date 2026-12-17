@@ -8,13 +8,54 @@ import {
   type ProviderDiagnostic,
   type ProviderFixture,
 } from "./providers";
-import { matchPublishedTeams, matchesPublishedTeamSide } from "./team-identity";
+import {
+  matchPublishedTeams,
+  matchesPublishedTeamSide,
+  normalizeLiveTeamName,
+} from "./team-identity";
 import type { LiveProvider } from "./sources";
 
 // Full score reading works only for Thai League 1. The caller must
 // obtain permission for automated access before enabling either reader.
 const fotMobLeague = "https://www.fotmob.com/leagues/8984/overview/thai-league";
 const fotMobCup = "https://www.fotmob.com/leagues/11024/overview/league-cup";
+const fotMobOrigin = "https://www.fotmob.com";
+const fotMobFixturePages = new Map<
+  string,
+  { path: string; calendarYear?: true }
+>([
+  ["thai-league-2", { path: "/leagues/9498/matches/thai-league-2" }],
+  ["thai-league-cup", { path: "/leagues/11024/matches/league-cup" }],
+  ["thai-fa-cup", { path: "/leagues/11023/matches/fa-cup" }],
+  [
+    "asean-club-championship-shopee-cup",
+    { path: "/leagues/11012/matches/asean-club-championship" },
+  ],
+  [
+    "afc-champions-league-elite",
+    { path: "/leagues/525/matches/afc-champions-league-elite" },
+  ],
+  [
+    "afc-champions-league-two",
+    { path: "/leagues/9469/matches/afc-champions-league-two" },
+  ],
+  [
+    "thai-king-s-cup",
+    { path: "/leagues/11038/matches/kings-cup", calendarYear: true },
+  ],
+  [
+    "friendlies",
+    { path: "/leagues/114/matches/friendlies", calendarYear: true },
+  ],
+  [
+    "international-friendly",
+    { path: "/leagues/114/matches/friendlies", calendarYear: true },
+  ],
+  [
+    "asean-championship",
+    { path: "/leagues/9265/matches/asean-championship", calendarYear: true },
+  ],
+]);
 const vistaOrigin = "https://www.soccervista.com";
 const vistaLeague = vistaOrigin + "/thailand/thai-league-1/hOlyBdW0/";
 
@@ -83,6 +124,72 @@ function fotMobGames(html: string) {
   return record(fixtures) && Array.isArray(fixtures.allMatches)
     ? (fixtures.allMatches as unknown[])
     : null;
+}
+
+async function fotMobDiscoveryGames(
+  fixture: ProviderFixture,
+  competition: string,
+  signal: AbortSignal,
+  diagnostics?: ProviderDiagnostic[],
+) {
+  const kickoff = new Date(fixture.kickoffAt ?? "");
+  if (!Number.isFinite(kickoff.getTime()))
+    return reject(diagnostics, "search-unavailable");
+  const page = fotMobFixturePages.get(competition);
+  if (page) {
+    const year = kickoff.getUTCFullYear();
+    const start = year - Number(kickoff.getUTCMonth() < 6);
+    const season = page.calendarYear ? String(year) : `${start}-${start + 1}`;
+    const url = new URL(page.path, fotMobOrigin);
+    url.searchParams.set("season", season);
+    const html = await readText(url, signal, diagnostics);
+    if (html === null) return null;
+    const props = fotMobProps(html);
+    const details = record(props) && props.details;
+    if (
+      record(details) &&
+      typeof details.selectedSeason === "string" &&
+      details.selectedSeason.replace("/", "-") !== season
+    )
+      return reject(diagnostics, "search-unavailable");
+    const games = fotMobGames(html);
+    return games
+      ? { games, competitionScoped: true }
+      : reject(diagnostics, "invalid-payload");
+  }
+
+  // A saved numeric team identity also gives access to an all-competition
+  // schedule when a provider league page has not been configured.
+  const identity = [
+    ...(fixture.teamAliases?.home ?? []),
+    ...(fixture.teamAliases?.away ?? []),
+  ].find(
+    ({ provider, providerTeamId }) =>
+      provider === "fotmob" && /^[1-9]\d{0,11}$/.test(providerTeamId ?? ""),
+  );
+  if (identity?.providerTeamId) {
+    const id = identity.providerTeamId;
+    const slug = normalizeLiveTeamName("fotmob", identity.name);
+    if (!slug) return reject(diagnostics, "search-unavailable");
+    const html = await readText(
+      new URL(`/teams/${id}/fixtures/${slug}`, fotMobOrigin),
+      signal,
+      diagnostics,
+    );
+    if (html === null) return null;
+    const props = fotMobProps(html);
+    const team =
+      record(props) && record(props.fallback) && props.fallback[`team-${id}`];
+    const fixtures =
+      record(team) && record(team.fixtures) && team.fixtures.allFixtures;
+    if (record(fixtures) && Array.isArray(fixtures.fixtures))
+      return {
+        games: fixtures.fixtures as unknown[],
+        competitionScoped: false,
+      };
+    return reject(diagnostics, "invalid-payload");
+  }
+  return reject(diagnostics, "search-unavailable");
 }
 
 export async function readFotMobEvents(
@@ -246,18 +353,27 @@ export async function readFotMob(
   diagnostics?: ProviderDiagnostic[],
   inspect?: InspectProviderMatch,
 ): Promise<ScoreObservation | null> {
-  if (competitionSlug(fixture) !== "thai-league-1") {
-    if (inspect)
-      diagnostics?.push({
-        stage: "provider",
-        reason: "unsupported-competition",
-      });
-    return null;
+  const competition = competitionSlug(fixture);
+  const supportsScore = competition === "thai-league-1";
+  if (!supportsScore && !inspect) return null;
+  let games: unknown[];
+  let competitionScoped = true;
+  if (supportsScore) {
+    const html = await readText(new URL(fotMobLeague), signal, diagnostics);
+    if (html === null) return null;
+    const listing = fotMobGames(html);
+    if (!listing) return reject(diagnostics, "invalid-payload");
+    games = listing;
+  } else {
+    const listing = await fotMobDiscoveryGames(
+      fixture,
+      competition,
+      signal,
+      diagnostics,
+    );
+    if (!listing) return null;
+    ({ games, competitionScoped } = listing);
   }
-  const html = await readText(new URL(fotMobLeague), signal, diagnostics);
-  if (html === null) return null;
-  const games = fotMobGames(html);
-  if (!games) return reject(diagnostics, "invalid-payload");
   const found = [];
   for (const row of games) {
     if (!record(row)) continue;
@@ -279,10 +395,20 @@ export async function readFotMob(
       typeof home.name === "string" &&
       typeof away.name === "string"
     ) {
+      const corroborated =
+        competitionScoped ||
+        (record(row.tournament) &&
+          typeof row.tournament.name === "string" &&
+          competitionSlug({
+            ...fixture,
+            organizerTournamentId: null,
+            competition: row.tournament.name,
+          }) === competition);
       if (
         match ||
-        matchesPublishedTeamSide(fixture, "fotmob", "home", ...teams) ||
-        matchesPublishedTeamSide(fixture, "fotmob", "away", ...teams)
+        (corroborated &&
+          matchesPublishedTeamSide(fixture, "fotmob", "home", ...teams) !==
+            matchesPublishedTeamSide(fixture, "fotmob", "away", ...teams))
       )
         inspect({
           home: home.name,
@@ -312,6 +438,7 @@ export async function readFotMob(
       diagnostics,
       found.length ? "ambiguous-match" : "match-not-found",
     );
+  if (!supportsScore) return reject(diagnostics, "unsupported-competition");
   const { home, away, status } = found[0];
   if (status.cancelled !== false || status.started !== true)
     return reject(diagnostics, "no-playing-phase");
@@ -521,21 +648,25 @@ export async function readSoccerVista(
   diagnostics?: ProviderDiagnostic[],
   inspect?: InspectProviderMatch,
 ): Promise<ScoreObservation | null> {
-  if (competitionSlug(fixture) !== "thai-league-1") {
-    if (inspect)
-      diagnostics?.push({
-        stage: "provider",
-        reason: "unsupported-competition",
-      });
-    return null;
-  }
-  const league = await readText(new URL(vistaLeague), signal, diagnostics);
+  const supportsScore = competitionSlug(fixture) === "thai-league-1";
+  if (!supportsScore && !inspect) return null;
+  const league = await readText(
+    new URL(supportsScore ? vistaLeague : vistaOrigin),
+    signal,
+    diagnostics,
+  );
   if (league === null) return null;
+  // The general front page has no verified date scope. An exact event can
+  // still corroborate presence, while an empty page cannot prove absence.
   const paths = vistaEvents(league, fixture);
   if (paths.size !== 1)
     return reject(
       diagnostics,
-      paths.size ? "ambiguous-match" : "match-not-found",
+      paths.size
+        ? "ambiguous-match"
+        : supportsScore
+          ? "match-not-found"
+          : "search-unavailable",
     );
   const [path] = paths.keys();
   const html = await readText(new URL(path, vistaOrigin), signal, diagnostics);
@@ -568,6 +699,7 @@ export async function readSoccerVista(
       status,
     });
   }
+  if (!supportsScore) return reject(diagnostics, "unsupported-competition");
   const text = html
     .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, " ")
     .replace(/<[^>]+>|&nbsp;/gi, " ")

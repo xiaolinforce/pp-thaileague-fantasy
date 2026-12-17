@@ -145,6 +145,60 @@ test("HalaScore evidence preserves the listing spelling when the exact detail ma
   ]);
 });
 
+test("HalaScore discovers the FA Cup before applying score coverage", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: new Date(observed) });
+  const cupFixture = {
+    ...fixture,
+    competition: "Chang FA Cup",
+    organizerTournamentId: "230",
+  };
+  const paths: string[] = [];
+  let listing = board()
+    .replace("thailand-league-cup-2026", "thailand-fa-cup-2026")
+    .replace(
+      "window.open",
+      "if (!event.target.closest('a,button')) window.open",
+    )
+    .replace("'_blank')", "'_blank', 'noopener')")
+    .replace(
+      '<span class="team-name ">Mahasarakham United</span>',
+      '<a class="team-name text-reset">Mahasarakham United</a>',
+    );
+  t.mock.method(globalThis, "fetch", (url: URL) => {
+    paths.push(url.pathname);
+    if (url.pathname === detailPath)
+      return html(detail({ ...entry, organizer: { name: "Thailand FA Cup" } }));
+    return html(
+      url.pathname === boardPath ? listing : "<main>No matches</main>",
+    );
+  });
+  const diagnostics: ProviderDiagnostic[] = [];
+  const evidence: ProviderMatchEvidence[] = [];
+  const inspect = () =>
+    readHalaScore(
+      cupFixture,
+      new AbortController().signal,
+      diagnostics,
+      (match) => evidence.push(match),
+    );
+  assert.equal(
+    await readHalaScore(cupFixture, new AbortController().signal),
+    null,
+  );
+  assert.equal(paths.length, 0);
+  assert.equal(await inspect(), null);
+  assert.equal(diagnostics.at(-1)?.reason, "unsupported-competition");
+  assert.equal(evidence[0].away, "Chiangrai United");
+  assert.ok(paths.includes("/en/matches/World/2026-12-09"));
+
+  paths.length = 0;
+  listing = "<main>No matches</main>";
+  assert.equal(await inspect(), null);
+  assert.equal(diagnostics.at(-1)?.reason, "match-not-found");
+  assert.equal(paths.length, 2);
+  assert.equal(evidence.length, 1);
+});
+
 test("reads only the verified HalaScore match and shares a board per poll", async (t) => {
   t.mock.timers.enable({ apis: ["Date"], now: new Date(observed) });
   const urls: string[] = [];

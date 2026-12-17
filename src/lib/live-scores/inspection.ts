@@ -30,7 +30,6 @@ export type ScoreCheckReason =
   | ProviderDiagnostic["reason"]
   | "disabled"
   | "missing-kickoff"
-  | "fixture-inactive"
   | "team-mismatch"
   | "awaiting-kickoff"
   | "provider-scheduled"
@@ -163,6 +162,11 @@ async function inspectFeed(
       match: candidates.values().next().value,
     };
   }
+  if (last?.reason === "unsupported-competition") {
+    return match
+      ? { provider, reason: "unsupported-competition", match }
+      : { provider, reason: "search-unavailable" };
+  }
   if (match?.status) {
     return { provider, reason: `provider-${match.status}`, match };
   }
@@ -197,9 +201,6 @@ export async function inspectFixtureScores(
   const feeds = await Promise.all(
     liveProviders.map(async (provider): Promise<FeedCheck> => {
       if (!enabled.includes(provider)) return { provider, reason: "disabled" };
-      if (fixture.status === "postponed" || fixture.status === "cancelled") {
-        return { provider, reason: "fixture-inactive" };
-      }
       if (!Number.isFinite(Date.parse(fixture.kickoffAt ?? ""))) {
         return { provider, reason: "missing-kickoff" };
       }

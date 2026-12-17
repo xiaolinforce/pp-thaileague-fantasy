@@ -145,6 +145,57 @@ test("SportScore inspection verifies a scheduled fixture and reports anchored na
     });
 });
 
+test("SportScore inspects a match listed under a different competition without accepting its score", async (t) => {
+  const other = { ...row, competition: "Unmapped Cup" };
+  let listing = [other];
+  const lookups: string[] = [];
+  t.mock.method(globalThis, "fetch", (url: URL) => {
+    lookups.push(url.pathname);
+    return Response.json({
+      sport: "football",
+      updated: published,
+      ...(url.pathname.endsWith("/team/")
+        ? { matches: listing }
+        : { match: { ...other, id: "123abc" } }),
+    });
+  });
+
+  assert.equal(
+    await readSportScore({ ...fixture }, new AbortController().signal),
+    null,
+  );
+  assert.equal(
+    lookups.every((path) => path.endsWith("/team/")),
+    true,
+  );
+
+  const diagnostics: ProviderDiagnostic[] = [];
+  const evidence: Parameters<InspectProviderMatch>[0][] = [];
+  const inspect = () =>
+    readSportScore(
+      { ...fixture },
+      new AbortController().signal,
+      diagnostics,
+      (match) => evidence.push(match),
+    );
+  assert.equal(await inspect(), null);
+  assert.match(lookups.at(-1) ?? "", /\/match\/$/);
+  assert.equal(diagnostics.at(-1)?.reason, "unsupported-competition");
+  assert.deepEqual(evidence.splice(0), [
+    {
+      home: row.home,
+      away: row.away,
+      kickoffAt: Date.parse(fixture.kickoffAt!),
+      observedAt: Date.parse(published),
+    },
+  ]);
+
+  listing = [other, { ...other, url: other.url.replace("123abc", "otherid") }];
+  assert.equal(await inspect(), null);
+  assert.equal(diagnostics.at(-1)?.reason, "ambiguous-match");
+  assert.deepEqual(evidence, []);
+});
+
 test("retains stoppage clocks without guessing how many minutes have passed", async (t) => {
   let clock = "90+";
   let status = "1st half";
@@ -610,6 +661,49 @@ test("Thscore inspection reports a verified pre-kickoff match and anchors name c
   assert.deepEqual(evidence, [
     { ...expected, away: "ขอนแก่น เอฟซี", teamMismatch: true },
   ]);
+});
+
+test("Thscore searches an unsupported cup before distinguishing found, alias and missing results", async (t) => {
+  const cup = {
+    ...thaiFixture,
+    competition: "Chang FA Cup",
+    organizerTournamentId: null,
+  };
+  let rows = game;
+  let calls = 0;
+  t.mock.method(globalThis, "fetch", () => {
+    calls++;
+    return snapshot(rows, "B[7]=[882,'THA FA','Thai Chang Fa Cup'];");
+  });
+
+  assert.equal(await readThscore(cup, new AbortController().signal), null);
+  assert.equal(calls, 0);
+
+  const diagnostics: ProviderDiagnostic[] = [];
+  const evidence: Parameters<InspectProviderMatch>[0][] = [];
+  const inspect = () =>
+    readThscore(cup, new AbortController().signal, diagnostics, (match) =>
+      evidence.push(match),
+    );
+  assert.equal(await inspect(), null);
+  assert.equal(diagnostics.pop()?.reason, "unsupported-competition");
+  assert.equal(evidence.pop()?.away, cup.awayThai);
+
+  rows = game.replace(",3,2,1,", ",0,,null,");
+  assert.equal(await inspect(), null);
+  assert.equal(diagnostics.pop()?.reason, "unsupported-competition");
+  assert.equal(evidence.pop()?.status, "scheduled");
+
+  rows = game.replace(cup.awayThai, "ขอนแก่น เอฟซี");
+  assert.equal(await inspect(), null);
+  assert.equal(diagnostics.pop()?.reason, "match-not-found");
+  assert.equal(evidence.pop()?.teamMismatch, true);
+
+  rows = rows.replace("11:30", "11:31");
+  assert.equal(await inspect(), null);
+  assert.equal(diagnostics.pop()?.reason, "match-not-found");
+  assert.deepEqual(evidence, []);
+  assert.equal(calls, 4);
 });
 
 test("Thscore matches the former DP Kanchanaburi name in Thai League 2", async (t) => {

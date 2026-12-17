@@ -79,13 +79,23 @@ rows. Admin edits use revision checks and record the previous and new values.
 Migration 0046 seeds the aliases formerly maintained in the adapters and the
 publisher team IDs already verified against those fixtures.
 
-In the Thai football admin, **Check match score** inspects each enabled reader
-for one saved fixture. It can show a matched upcoming fixture when the reader
-verifies its identity and kickoff. A possible team mismatch requires the same
-competition and kickoff and one corroborated team. The result stays advisory
-and does not qualify that candidate for public display. Score times use the
-feed's publication time when available and retrieval time otherwise. Disabled
-feeds are not contacted.
+In the Thai football admin, **Check match score** searches each enabled feed
+for one saved fixture before applying score-reader coverage. A confirmed
+fixture needs both teams and the exact kickoff. A possible team mismatch
+needs corroboration at the same kickoff and competition, and does not qualify
+for public display. The check distinguishes a fixture absent from the data
+that was searched from a confirmed fixture whose competition has no score
+reader. Feed errors and an unavailable date or listing have their own results.
+Score times use the feed's publication time when available and retrieval time
+otherwise. Disabled feeds are not contacted.
+
+Admin discovery uses SportScore team schedules, the full Thscore board, the
+365Scores Bangkok date listing, the Flashscore Prague date listing within its
+seven-day range in either direction, and the HalaScore Thailand and World date
+boards. FotMob uses a known competition listing or a stored publisher team ID
+when a public team schedule is available. SoccerVista checks its available
+structured fixture listing. These sources can omit matches even on dates
+that they serve. The admin check leaves public score coverage intact.
 
 1. [365Scores](https://www.365scores.com/pages/terms) lists T1 games under competition 475.
 2. [Flashscore Mobile](https://www.flashscore.com/terms-of-use/) supplies T1 and

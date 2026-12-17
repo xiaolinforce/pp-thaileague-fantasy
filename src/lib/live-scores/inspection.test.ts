@@ -79,37 +79,64 @@ test("checks enabled feeds independently and flags disagreement only between usa
   assert.equal(older.feeds[0].score?.home, 1);
 });
 
-test("reports a likely alias and skips unsupported cup feeds without requesting them", async (t) => {
-  const cupFixture = { ...fixture, competition: "Thai FA Cup" };
+test("distinguishes missing fixtures, alias candidates, and confirmed fixtures without score support", async (t) => {
+  t.mock.method(Date, "now", () => Date.parse("2026-12-17T10:30:40Z"));
+  const cupFixture = {
+    ...fixture,
+    competition: "Thai FA Cup",
+    homeThai: "ทีมเหย้า",
+    awayThai: "ทีมเยือน",
+  };
   const row = {
     ...sportScoreRow,
     competition: cupFixture.competition,
     away: "Away FC",
   };
-  let calls = 0;
+  const calls: string[] = [];
   t.mock.method(globalThis, "fetch", (url: URL) => {
-    assert.equal(url.hostname, "sportscore.com");
-    calls++;
-    return Response.json({ sport: "football", matches: [row] });
+    calls.push(url.hostname);
+    if (url.hostname === "sportscore.com")
+      return Response.json({ sport: "football", matches: [row] });
+    if (url.hostname === "th.thscore.today")
+      return new Response(
+        [
+          'var lastCreateTime_bfIndex="2026-12-17 18:30:00";',
+          "B[1]=[882,'FA Cup','Thai Chang Fa Cup'];",
+          "A[1]=[4000,1,12,34,'ทีมเหย้า','ทีมเยือน','2026-12-17 11:00:00','',0,,,0];",
+        ].join("\n"),
+      );
+    assert.equal(url.hostname, "halascore.com");
+    return new Response("<main>No matches</main>", {
+      headers: {
+        "content-type": "text/html",
+        date: new Date(Date.now()).toUTCString(),
+      },
+    });
   });
   const result = await inspectFixtureScores(cupFixture, [
     "sportscore",
     "thscore",
-    "flashscore",
+    "halascore",
   ]);
-  assert.equal(calls, 2);
+  assert.deepEqual([...new Set(calls)].sort(), [
+    "halascore.com",
+    "sportscore.com",
+    "th.thscore.today",
+  ]);
   assert.deepEqual(
     result.feeds.map(({ reason }) => reason),
     [
       "team-mismatch",
       "unsupported-competition",
       "disabled",
-      "unsupported-competition",
       "disabled",
       "disabled",
       "disabled",
+      "match-not-found",
     ],
   );
   assert.equal(result.feeds[0].match?.away, "Away FC");
   assert.equal(result.feeds[0].score, undefined);
+  assert.equal(result.feeds[1].match?.away, "ทีมเยือน");
+  assert.equal(result.feeds[1].score, undefined);
 });
