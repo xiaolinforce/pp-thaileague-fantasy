@@ -116,9 +116,10 @@ for authenticated Server Component routes.
 Runtime data loaders emit JSON `server_timing` log entries for Fantasy profile,
 team state, League overview, fixture, and competition reads. Use Vercel Runtime
 Logs to compare `durationMs` after deployment. Test cold and warm requests
-separately: competition data and the fixture-only model have five-minute tagged
-caches. In-app Fantasy mutations invalidate those tags; direct data maintenance
-may remain visible for at most the cache lifetime.
+separately: competition data, the fixture-only model and public news reads
+have five-minute tagged caches. In-app Fantasy mutations and news saves
+invalidate those tags; direct data maintenance may remain visible for at most the
+cache lifetime.
 
 ### Error monitoring
 

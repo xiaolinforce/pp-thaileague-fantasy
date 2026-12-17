@@ -1,7 +1,8 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { redirect, RedirectType } from "next/navigation";
+import { PUBLIC_NEWS_CACHE_TAG } from "@/data/news";
 import { NewsWriteError, saveNews } from "@/data/news-admin";
 import { deleteUnreferencedNewsMedia } from "@/data/news-media";
 import { requireAdmin } from "@/lib/auth/context";
@@ -73,6 +74,7 @@ export async function saveNewsArticle(input: NewsInput, image?: FormData) {
     throw error;
   }
   const { id, slug, revision, storeId, replacedMediaPaths } = saved;
+  updateTag(PUBLIC_NEWS_CACHE_TAG);
   revalidatePath(adminNewsPath);
   revalidatePath(`${adminNewsPath}/${id}`);
   revalidatePath("/news");

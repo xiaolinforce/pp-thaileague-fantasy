@@ -770,6 +770,12 @@ draft updates its publication state and revision while preserving its saved
 content and media.
 The authoring workflow requires admin authorization for reads and writes.
 Article, tag, revision, and audit writes commit together.
+Published articles, the unfiltered first feed page per language (also used by
+Home) and the team filter options share a five-minute `public-news` server
+cache. Saving an article invalidates that tag immediately. Searches, team
+filters and later pages read the database directly so request parameters cannot
+create unbounded cache entries. Club renames reach cached article tags within
+the cache lifetime.
 
 Server-only media storage under `src/lib/media` accepts JPEG, PNG, WebP, or AVIF
 up to 3 MiB. It validates decoded image type and dimensions, removes metadata,

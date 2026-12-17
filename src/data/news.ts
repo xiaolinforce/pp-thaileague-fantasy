@@ -13,6 +13,7 @@ import {
   sql,
   type SQL,
 } from "drizzle-orm";
+import { unstable_cache } from "next/cache";
 import { cache } from "react";
 import { db } from "@/db";
 import { clubs, newsArticleClubs, newsArticles } from "@/db/schema";
@@ -32,6 +33,9 @@ import { getFootballClubIdentities } from "./football-team-identities";
 import { getThaiLeagueClubOptions } from "./thai-football";
 
 const newsBatchSize = 12;
+/** Invalidated by the news editor; club renames reach readers within 5 min. */
+export const PUBLIC_NEWS_CACHE_TAG = "public-news";
+const publicNewsCache = { revalidate: 300, tags: [PUBLIC_NEWS_CACHE_TAG] };
 const publicNewsOrder = [desc(newsArticles.publishedAt), desc(newsArticles.id)];
 const articleColumns = {
   id: newsArticles.id,
@@ -67,7 +71,13 @@ export async function getNewsTagOptions(): Promise<NewsTag[]> {
   ];
 }
 
-export async function getNewsTeamFilterOptions() {
+export const getNewsTeamFilterOptions = unstable_cache(
+  readNewsTeamFilterOptions,
+  ["public-news-team-filters"],
+  { revalidate: 300, tags: [PUBLIC_NEWS_CACHE_TAG, "fixtures-dataset"] },
+);
+
+async function readNewsTeamFilterOptions() {
   const [tags, { byId }] = await Promise.all([
     getNewsTagOptions(),
     getFootballClubIdentities(),
@@ -225,7 +235,7 @@ async function readNewsFeed(
   };
 }
 
-export async function listPublishedNews({
+async function readPublishedNews({
   page: requestedPage,
   ...filters
 }: PublishedNewsFilters & { page: number }) {
@@ -237,6 +247,23 @@ export async function listPublishedNews({
   );
   const feed = await readNewsFeed(where, (page - 1) * newsBatchSize);
   return { ...feed, page };
+}
+
+// Cache only the unfiltered first page (News and Home) so request parameters
+// cannot create unbounded cache entries.
+const readCachedLatestNews = unstable_cache(
+  (language: InterfaceLanguage) =>
+    readPublishedNews({ language, query: "", tags: [], page: 1 }),
+  ["public-news-latest"],
+  publicNewsCache,
+);
+
+export function listPublishedNews(
+  filters: PublishedNewsFilters & { page: number },
+) {
+  return !filters.query && !filters.tags.length && filters.page === 1
+    ? readCachedLatestNews(filters.language)
+    : readPublishedNews(filters);
 }
 
 export function listMorePublishedNews(
@@ -282,12 +309,28 @@ async function findNews(where: SQL): Promise<NewsArticle | null> {
   };
 }
 
-export const getPublishedNews = cache(async (slug: string) =>
-  isNewsSlug(slug)
-    ? findNews(
-        and(eq(newsArticles.slug, slug), isNotNull(newsArticles.publishedAt))!,
-      )
-    : null,
+const readCachedPublishedArticle = unstable_cache(
+  (slug: string) =>
+    findNews(
+      and(eq(newsArticles.slug, slug), isNotNull(newsArticles.publishedAt))!,
+    ),
+  ["public-news-article"],
+  publicNewsCache,
+);
+
+export const getPublishedNews = cache(
+  async (slug: string): Promise<NewsArticle | null> => {
+    if (!isNewsSlug(slug)) return null;
+    const article = await readCachedPublishedArticle(slug);
+    // The data cache stores JSON, so restore the article's dates.
+    return article
+      ? {
+          ...article,
+          publishedAt: article.publishedAt && new Date(article.publishedAt),
+          updatedAt: new Date(article.updatedAt),
+        }
+      : null;
+  },
 );
 
 export async function getAdminNews(id: string) {
