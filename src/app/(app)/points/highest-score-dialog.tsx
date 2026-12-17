@@ -94,8 +94,6 @@ export function HighestScoreDialog({
       });
     return {
       resultsByPlayer,
-      autoSubIn,
-      autoSubOut,
       benchMembers,
       countedIds,
       fieldMembers,
@@ -180,11 +178,6 @@ export function HighestScoreDialog({
                           member.fantasyPlayerId,
                         )}
                         counted
-                        substitution={
-                          teamView.autoSubIn.has(member.fantasyPlayerId)
-                            ? "in"
-                            : undefined
-                        }
                         result={teamView.resultsByPlayer.get(
                           member.fantasyPlayerId,
                         )}
@@ -204,11 +197,6 @@ export function HighestScoreDialog({
         <div className="points-bench-panel">
           <div className="bench-title">
             <h3>{translate("ม้านั่งสำรอง")}</h3>
-            <small className="text-muted-foreground">
-              {translate(
-                team.activeChip === "bench_boost" ? "นับคะแนน" : "ไม่นับคะแนน",
-              )}
-            </small>
           </div>
           <div className="points-bench-grid">
             {teamView.benchMembers.map((member, index) => (
@@ -218,11 +206,6 @@ export function HighestScoreDialog({
                   member={member}
                   points={teamView.playerContribution(member.fantasyPlayerId)}
                   counted={teamView.countedIds.has(member.fantasyPlayerId)}
-                  substitution={
-                    teamView.autoSubOut.has(member.fantasyPlayerId)
-                      ? "out"
-                      : undefined
-                  }
                   showPositionBadge
                   result={teamView.resultsByPlayer.get(member.fantasyPlayerId)}
                   multiplier={

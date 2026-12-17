@@ -5392,7 +5392,7 @@ button.vacant-squad-slot {
   max-width: 680px;
 }
 
-@media (width >= 80rem) {
+@media (width >= 48rem) {
   [data-slot="dialog-content"].points-highest-team-dialog {
     height: min(720px, calc(100dvh - 64px));
     max-height: calc(100dvh - 64px);

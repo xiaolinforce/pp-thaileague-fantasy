@@ -220,11 +220,6 @@ export default async function PointsPage({
                                 member.fantasyPlayerId,
                               )}
                               counted
-                              substitution={
-                                autoSubIn.has(member.fantasyPlayerId)
-                                  ? "in"
-                                  : undefined
-                              }
                               result={resultByPlayer.get(
                                 member.fantasyPlayerId,
                               )}
@@ -245,13 +240,6 @@ export default async function PointsPage({
                 <div className="points-bench-panel">
                   <div className="bench-title">
                     <h3>{translate("ม้านั่งสำรอง")}</h3>
-                    <small className="text-muted-foreground">
-                      {translate(
-                        points.fantasy.selection.activeChip === "bench_boost"
-                          ? "นับคะแนน"
-                          : "ไม่นับคะแนน",
-                      )}
-                    </small>
                   </div>
                   <div className="points-bench-grid">
                     {benchMembers.map((member, index) => (
@@ -264,11 +252,6 @@ export default async function PointsPage({
                           member={member}
                           points={playerContribution(member.fantasyPlayerId)}
                           counted={countedIds.has(member.fantasyPlayerId)}
-                          substitution={
-                            autoSubOut.has(member.fantasyPlayerId)
-                              ? "out"
-                              : undefined
-                          }
                           showPositionBadge
                           result={resultByPlayer.get(member.fantasyPlayerId)}
                           multiplier={
