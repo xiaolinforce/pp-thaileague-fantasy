@@ -1,3 +1,4 @@
+import type { InspectProviderMatch } from "./inspection-evidence";
 import type {
   LiveFixture,
   LiveMatchEvent,
@@ -6,6 +7,7 @@ import type {
 } from "./model";
 import {
   matchPublishedTeams,
+  matchesPublishedTeamSide,
   sportScoreLookupSlugs,
   type LiveTeamSides,
 } from "./team-identity";
@@ -36,7 +38,9 @@ type ProviderFailure = {
     | "network-error"
     | "no-playing-phase"
     | "rate-limit-backoff"
+    | "stale-data"
     | "timeout"
+    | "unsupported-competition"
     | "unexpected-error";
   httpStatus?: number;
 };
@@ -247,7 +251,7 @@ export function isUndecidedCupFinal(
   );
 }
 
-function isSportScoreFixture(
+function isSportScoreSlot(
   row: unknown,
   fixture: ProviderFixture,
 ): row is Record<string, unknown> {
@@ -256,14 +260,65 @@ function isSportScoreFixture(
     record(row) &&
     !!competition &&
     slug(row.competition) === competition &&
+    typeof row.time === "string" &&
+    Date.parse(row.time) === Date.parse(fixture.kickoffAt ?? "")
+  );
+}
+
+function isSportScoreFixture(
+  row: unknown,
+  fixture: ProviderFixture,
+): row is Record<string, unknown> {
+  return (
+    isSportScoreSlot(row, fixture) &&
     matchPublishedTeams(
       fixture,
       "sportscore",
       { name: row.home },
       { name: row.away },
-    ) &&
-    typeof row.time === "string" &&
-    Date.parse(row.time) === Date.parse(fixture.kickoffAt ?? "")
+    )
+  );
+}
+
+function inspectSportScoreMatch(
+  inspect: InspectProviderMatch,
+  row: Record<string, unknown>,
+  updated: unknown,
+  teamMismatch?: true,
+) {
+  if (
+    typeof row.home !== "string" ||
+    typeof row.away !== "string" ||
+    typeof row.time !== "string"
+  )
+    return;
+  const observedAt = typeof updated === "string" ? Date.parse(updated) : NaN;
+  const status =
+    row.status === "upcoming" || row.status === "scheduled"
+      ? "scheduled"
+      : row.status === "postponed" || row.status === "cancelled"
+        ? row.status
+        : undefined;
+  inspect({
+    home: row.home,
+    away: row.away,
+    kickoffAt: Date.parse(row.time),
+    ...(Number.isFinite(observedAt) && { observedAt }),
+    ...(status && { status }),
+    ...(teamMismatch && { teamMismatch }),
+  });
+}
+
+function isSportScoreAliasCandidate(
+  row: unknown,
+  fixture: ProviderFixture,
+): row is Record<string, unknown> {
+  if (!isSportScoreSlot(row, fixture)) return false;
+  const home = { name: row.home };
+  const away = { name: row.away };
+  return (
+    matchesPublishedTeamSide(fixture, "sportscore", "home", home, away) !==
+    matchesPublishedTeamSide(fixture, "sportscore", "away", home, away)
   );
 }
 
@@ -436,6 +491,7 @@ async function discoverMatch(
   fixture: ProviderFixture,
   signal: AbortSignal,
   diagnostics?: ProviderDiagnostic[],
+  inspect?: InspectProviderMatch,
 ): Promise<string | null> {
   if ((nextDiscovery.get(fixture) ?? 0) > Date.now()) {
     diagnostics?.push({ stage: "team-lookup", reason: "discovery-backoff" });
@@ -475,6 +531,12 @@ async function discoverMatch(
     }
     const row = matches[0];
     if (!record(row)) {
+      if (inspect) {
+        for (const candidate of data.matches) {
+          if (isSportScoreAliasCandidate(candidate, fixture))
+            inspectSportScoreMatch(inspect, candidate, data.updated, true);
+        }
+      }
       diagnostics?.push({ stage: "team-lookup", reason: "match-not-found" });
       continue;
     }
@@ -498,10 +560,11 @@ export async function readSportScore(
   fixture: ProviderFixture,
   signal: AbortSignal,
   diagnostics?: ProviderDiagnostic[],
+  inspect?: InspectProviderMatch,
 ): Promise<ScoreObservation | null> {
   const matchId =
     matchIds.get(fixture) ??
-    (await discoverMatch(fixture, signal, diagnostics));
+    (await discoverMatch(fixture, signal, diagnostics, inspect));
   if (!matchId) return null;
   const { data, failure } = await readData(
     sportScoreUrl("match", matchId),
@@ -515,9 +578,16 @@ export async function readSportScore(
     return null;
   }
   if (!isSportScoreFixture(data.match, fixture) || data.match.id !== matchId) {
+    if (
+      inspect &&
+      data.match.id === matchId &&
+      isSportScoreAliasCandidate(data.match, fixture)
+    )
+      inspectSportScoreMatch(inspect, data.match, data.updated, true);
     diagnostics?.push({ stage: "match", reason: "match-mismatch" });
     return null;
   }
+  if (inspect) inspectSportScoreMatch(inspect, data.match, data.updated);
   const score = sportObservation(data.match, data.updated, diagnostics);
   if (score && isUndecidedCupFinal(fixture, score)) {
     diagnostics?.push({ stage: "match", reason: "invalid-score" });
@@ -684,9 +754,17 @@ async function findThscoreGame(
   fixture: ProviderFixture,
   signal: AbortSignal,
   diagnostics?: ProviderDiagnostic[],
+  inspect?: InspectProviderMatch,
 ) {
   const league = thscoreLeagues.get(competitionSlug(fixture));
-  if (!league) return null;
+  if (!league) {
+    if (inspect)
+      diagnostics?.push({
+        stage: "provider",
+        reason: "unsupported-competition",
+      });
+    return null;
+  }
   const { snapshot, failure } = await readData(
     new URL(thscore),
     signal,
@@ -700,17 +778,42 @@ async function findThscoreGame(
   }
   const { observedAt, games } = snapshot;
   const kickoff = Date.parse(fixture.kickoffAt ?? "");
-  const matching = games.filter(
-    (game) =>
-      game.league === league &&
-      game.kickoff === kickoff &&
-      matchPublishedTeams(
-        fixture,
-        "thscore",
-        { name: game.home, id: game.homeId },
-        { name: game.away, id: game.awayId },
-      ),
+  const slot = games.filter(
+    (game) => game.league === league && game.kickoff === kickoff,
   );
+  const matching = slot.filter((game) =>
+    matchPublishedTeams(
+      fixture,
+      "thscore",
+      { name: game.home, id: game.homeId },
+      { name: game.away, id: game.awayId },
+    ),
+  );
+  if (inspect) {
+    for (const game of matching.length ? matching : slot) {
+      const teamMismatch = !matching.length;
+      if (teamMismatch) {
+        const home = { name: game.home, id: game.homeId };
+        const away = { name: game.away, id: game.awayId };
+        if (
+          game.homeId === game.awayId ||
+          matchesPublishedTeamSide(fixture, "thscore", "home", home, away) ===
+            matchesPublishedTeamSide(fixture, "thscore", "away", home, away)
+        )
+          continue;
+      }
+      inspect({
+        home: game.home,
+        away: game.away,
+        homeId: game.homeId,
+        awayId: game.awayId,
+        kickoffAt: game.kickoff,
+        observedAt,
+        ...(game.status === "0" && { status: "scheduled" }),
+        ...(teamMismatch && { teamMismatch: true }),
+      });
+    }
+  }
   if (matching.length !== 1) {
     diagnostics?.push({
       stage: "match",
@@ -732,8 +835,9 @@ export async function readThscore(
   fixture: ProviderFixture,
   signal: AbortSignal,
   diagnostics?: ProviderDiagnostic[],
+  inspect?: InspectProviderMatch,
 ): Promise<ScoreObservation | null> {
-  const matched = await findThscoreGame(fixture, signal, diagnostics);
+  const matched = await findThscoreGame(fixture, signal, diagnostics, inspect);
   if (!matched) return null;
   const { game, observedAt } = matched;
   const cup = game.league === thscoreLeagueCupId;

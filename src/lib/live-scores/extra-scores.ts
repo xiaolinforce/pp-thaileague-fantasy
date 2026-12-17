@@ -1,4 +1,5 @@
 import type { LiveMatchEvent, LivePhase, ScoreObservation } from "./model";
+import type { InspectProviderMatch } from "./inspection-evidence";
 import {
   competitionSlug,
   count,
@@ -8,7 +9,11 @@ import {
   type ProviderDiagnostic,
   type ProviderFixture,
 } from "./providers";
-import { matchPublishedTeams } from "./team-identity";
+import {
+  matchPublishedTeams,
+  matchesPublishedTeamSide,
+  normalizeLiveTeamName,
+} from "./team-identity";
 
 function miss(
   diagnostics: ProviderDiagnostic[] | undefined,
@@ -65,8 +70,10 @@ export async function read365Scores(
   fixture: ProviderFixture,
   signal: AbortSignal,
   diagnostics?: ProviderDiagnostic[],
+  inspect?: InspectProviderMatch,
 ): Promise<ScoreObservation | null> {
-  if (competitionSlug(fixture) !== "thai-league-1") return null;
+  if (competitionSlug(fixture) !== "thai-league-1")
+    return miss(inspect ? diagnostics : undefined, "unsupported-competition");
   const url = new URL(
     "https://webws.365scores.com/web/games/?appTypeId=5&langId=1&timezoneName=Asia%2FBangkok&competitions=475",
   );
@@ -90,20 +97,51 @@ export async function read365Scores(
       /(?:Z|[+-]\d\d:\d\d)$/.test(game.startTime) &&
       Date.parse(game.startTime) === kickoff &&
       record(game.homeCompetitor) &&
-      record(game.awayCompetitor) &&
-      matchPublishedTeams(
-        fixture,
-        "365scores",
-        { name: game.homeCompetitor.name, id: game.homeCompetitor.id },
-        { name: game.awayCompetitor.name, id: game.awayCompetitor.id },
-      )
-    )
-      matches.push({
-        status: game.statusText,
-        clock: game.gameTime,
-        home: game.homeCompetitor.score,
-        away: game.awayCompetitor.score,
-      });
+      record(game.awayCompetitor)
+    ) {
+      const home = {
+        name: game.homeCompetitor.name,
+        id: game.homeCompetitor.id,
+      };
+      const away = {
+        name: game.awayCompetitor.name,
+        id: game.awayCompetitor.id,
+      };
+      const match = matchPublishedTeams(fixture, "365scores", home, away);
+      if (
+        inspect &&
+        typeof home.name === "string" &&
+        typeof away.name === "string"
+      ) {
+        if (
+          match ||
+          matchesPublishedTeamSide(fixture, "365scores", "home", home, away) ||
+          matchesPublishedTeamSide(fixture, "365scores", "away", home, away)
+        )
+          inspect({
+            home: home.name,
+            away: away.name,
+            kickoffAt: kickoff,
+            homeId:
+              typeof home.id === "number" || typeof home.id === "string"
+                ? String(home.id)
+                : undefined,
+            awayId:
+              typeof away.id === "number" || typeof away.id === "string"
+                ? String(away.id)
+                : undefined,
+            status: nonPlayingStatus(game.statusText),
+            ...(match ? {} : { teamMismatch: true }),
+          });
+      }
+      if (match)
+        matches.push({
+          status: game.statusText,
+          clock: game.gameTime,
+          home: game.homeCompetitor.score,
+          away: game.awayCompetitor.score,
+        });
+    }
   }
   if (matches.length !== 1)
     return miss(
@@ -119,6 +157,21 @@ export async function read365Scores(
     game.away,
     diagnostics,
   );
+}
+
+function nonPlayingStatus(value: unknown) {
+  if (typeof value !== "string") return undefined;
+  switch (value.trim().toLowerCase()) {
+    case "scheduled":
+    case "not started":
+    case "not yet started":
+      return "scheduled";
+    case "postponed":
+      return "postponed";
+    case "canceled":
+    case "cancelled":
+      return "cancelled";
+  }
 }
 
 const flashOrigin = "https://www.flashscore.mobi";
@@ -161,8 +214,13 @@ function findFlashId(
   league: string,
   fixture: ProviderFixture,
   diagnostics?: ProviderDiagnostic[],
+  inspect?: InspectProviderMatch,
 ) {
   const matches: string[] = [];
+  const possible = new Map<
+    string,
+    { id: string; home: string; away: string }
+  >();
   for (const section of html.split(/<h4\b[^>]*>/i)) {
     const [heading, rows] = section.split(/<\/h4>/i);
     if (!rows || plainText(heading).replace(/ Standings$/, "") !== league)
@@ -174,22 +232,41 @@ function findFlashId(
         /<\/span>\s*([^<]+?) - ([^<]+?)\s*<a\s+href="\/match\/([A-Za-z0-9]{8})\/(?:\?[^"]*)?"/i.exec(
           listing,
         );
-      if (match && sameFlashClubs(fixture, match[1], match[2]))
-        matches.push(match[3]);
+      if (!match) continue;
+      const [, home, away, id] = match;
+      if (sameFlashClubs(fixture, home, away)) matches.push(id);
+      else if (inspect && flashClubCandidate(fixture, home, away))
+        possible.set(JSON.stringify([id, home, away]), { id, home, away });
     }
   }
+  const [candidate] = possible.values();
+  if (matches.length === 0 && possible.size === 1 && candidate)
+    return { id: candidate.id, listing: candidate };
   if (matches.length !== 1)
     return miss(
       diagnostics,
       matches.length ? "ambiguous-match" : "match-not-found",
     );
-  return matches[0];
+  return { id: matches[0], listing: undefined };
+}
+
+function flashClubCandidate(
+  fixture: ProviderFixture,
+  home: string,
+  away: string,
+) {
+  const clubs = [{ name: home }, { name: away }] as const;
+  return (
+    matchesPublishedTeamSide(fixture, "flashscore", "home", ...clubs) ||
+    matchesPublishedTeamSide(fixture, "flashscore", "away", ...clubs)
+  );
 }
 
 async function readFlashDetail(
   fixture: ProviderFixture,
   signal: AbortSignal,
   diagnostics?: ProviderDiagnostic[],
+  inspect?: InspectProviderMatch,
 ) {
   const league = flashLeagues.get(competitionSlug(fixture));
   if (!league) return null;
@@ -197,12 +274,13 @@ async function readFlashDetail(
   if (!Number.isFinite(kickoff) || kickoff % 60000 !== 0)
     return miss(diagnostics, "match-mismatch");
   let id = flashIds.get(fixture);
+  let listing: { home: string; away: string } | undefined;
   if (!id) {
     const list = await readText(new URL(flashOrigin), signal, diagnostics);
     if (list === null) return null;
-    const found = findFlashId(list, league, fixture, diagnostics);
+    const found = findFlashId(list, league, fixture, diagnostics, inspect);
     if (!found) return null;
-    id = found;
+    ({ id, listing } = found);
   }
   const url = new URL("/match/" + id + "/", flashOrigin);
   const html = await readText(url, signal, diagnostics);
@@ -216,23 +294,59 @@ async function readFlashDetail(
     .format(kickoff)
     .replaceAll("/", ".")
     .replace(",", "");
-  if (
-    !title ||
-    !sameFlashClubs(fixture, title[2], title[3]) ||
-    !date ||
-    date[1] !== expected
-  ) {
+  if (!title || !date || date[1] !== expected) {
     flashIds.delete(fixture);
     return miss(diagnostics, "match-mismatch");
   }
+  const [, summary, home, away] = title;
+  const matchedTeams = sameFlashClubs(fixture, home, away);
+  if (listing || !matchedTeams) {
+    let candidate: { home: string; away: string } | undefined;
+    if (listing) {
+      const normalize = (name: string) =>
+        normalizeLiveTeamName("flashscore", name);
+      // The detail can corroborate the match while using different spellings.
+      if (
+        matchedTeams ||
+        (normalize(listing.home) === normalize(home) &&
+          normalize(listing.away) === normalize(away))
+      )
+        candidate = listing;
+    } else if (flashClubCandidate(fixture, home, away)) {
+      candidate = { home, away };
+    }
+    if (inspect && candidate)
+      inspect({
+        home: flashPlayerName(candidate.home),
+        away: flashPlayerName(candidate.away),
+        kickoffAt: kickoff,
+        teamMismatch: true,
+      });
+    flashIds.delete(fixture);
+    return miss(diagnostics, "match-mismatch");
+  }
+  if (inspect) {
+    const header = plainText(html.slice(0, date.index)).slice(-120);
+    const state =
+      /\b(Scheduled|Not (?:Yet )?Started|Postponed|Cancel(?:l)?ed)$/i.exec(
+        header,
+      )?.[1];
+    inspect({
+      home: flashPlayerName(home),
+      away: flashPlayerName(away),
+      kickoffAt: kickoff,
+      status: nonPlayingStatus(state),
+    });
+  }
   flashIds.set(fixture, id);
-  return { id, html, title: title[1], dateIndex: date.index };
+  return { id, html, title: summary, dateIndex: date.index };
 }
 
 export async function readFlashscore(
   fixture: ProviderFixture,
   signal: AbortSignal,
   diagnostics?: ProviderDiagnostic[],
+  inspect?: InspectProviderMatch,
 ): Promise<ScoreObservation | null> {
   const competition = competitionSlug(fixture);
   if (
@@ -240,8 +354,8 @@ export async function readFlashscore(
     competition !== "thai-league-2" &&
     competition !== "asean-club-championship-shopee-cup"
   )
-    return null;
-  const detail = await readFlashDetail(fixture, signal, diagnostics);
+    return miss(inspect ? diagnostics : undefined, "unsupported-competition");
+  const detail = await readFlashDetail(fixture, signal, diagnostics, inspect);
   if (!detail) return null;
   const header = plainText(detail.html.slice(0, detail.dateIndex)).slice(-120);
   const score =

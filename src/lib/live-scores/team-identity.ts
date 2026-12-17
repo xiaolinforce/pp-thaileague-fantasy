@@ -53,44 +53,54 @@ function publishedId(value: unknown) {
     : "";
 }
 
-export function matchPublishedTeams(
+export function matchesPublishedTeamSide(
   fixture: TeamNames,
   provider: LiveProvider,
+  side: "home" | "away",
   home: PublishedTeam,
   away: PublishedTeam,
 ) {
-  const sides = ["home", "away"] as const;
   const reported = { home, away };
   const normalize = (name: unknown) => normalizeLiveTeamName(provider, name);
   const names =
     provider === "thscore"
       ? { home: fixture.homeThai, away: fixture.awayThai }
       : { home: fixture.homeName, away: fixture.awayName };
-  const aliases = (side: (typeof sides)[number]) =>
+  const aliases = (side: "home" | "away") =>
     fixture.teamAliases?.[side].filter((row) => row.provider === provider) ??
     [];
   const homeId = publishedId(home.id);
   if (homeId && homeId === publishedId(away.id)) return false;
-  return sides.every((side) => {
-    const other = side === "home" ? "away" : "home";
-    const name = normalize(reported[side].name);
-    const id = publishedId(reported[side].id);
-    const ownAliases = aliases(side);
-    const otherAliases = aliases(other);
-    const matchesName = (team: typeof side, rows: readonly LiveTeamAlias[]) =>
-      Boolean(
-        name &&
-        (name === normalize(names[team]) ||
-          rows.some((row) => name === normalize(row.name))),
-      );
-    if (matchesName(other, otherAliases)) return false;
-    if (id) {
-      if (otherAliases.some((row) => row.providerTeamId === id)) return false;
-      const knownIds = ownAliases.flatMap((row) => row.providerTeamId ?? []);
-      if (knownIds.length) return knownIds.includes(id);
-    }
-    return matchesName(side, ownAliases);
-  });
+  const other = side === "home" ? "away" : "home";
+  const name = normalize(reported[side].name);
+  const id = publishedId(reported[side].id);
+  const ownAliases = aliases(side);
+  const otherAliases = aliases(other);
+  const matchesName = (team: typeof side, rows: readonly LiveTeamAlias[]) =>
+    Boolean(
+      name &&
+      (name === normalize(names[team]) ||
+        rows.some((row) => name === normalize(row.name))),
+    );
+  if (matchesName(other, otherAliases)) return false;
+  if (id) {
+    if (otherAliases.some((row) => row.providerTeamId === id)) return false;
+    const knownIds = ownAliases.flatMap((row) => row.providerTeamId ?? []);
+    if (knownIds.length) return knownIds.includes(id);
+  }
+  return matchesName(side, ownAliases);
+}
+
+export function matchPublishedTeams(
+  fixture: TeamNames,
+  provider: LiveProvider,
+  home: PublishedTeam,
+  away: PublishedTeam,
+) {
+  return (
+    matchesPublishedTeamSide(fixture, provider, "home", home, away) &&
+    matchesPublishedTeamSide(fixture, provider, "away", home, away)
+  );
 }
 
 export function sportScoreLookupSlugs(fixture: TeamNames) {

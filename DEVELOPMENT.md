@@ -641,6 +641,13 @@ by month, enter the competition as text, and record a source URL and a
 highlights video URL when available. Publish the compatible calendar migrations through the normal
 production release pipeline. The 2026 seed is development data.
 
+Select a saved fixture and open **Check match score** to see what each enabled
+source returned and why a score may be unusable. Follow **Edit team aliases**
+when a publisher uses a different team name, verify the identity against the
+feed, and save through the existing team alias editor. Check the fixture again,
+then reload the public calendar to verify the display. The diagnostic itself
+does not save a fixture, team alias, or result.
+
 Open **Import matches in bulk** at `/admin/fantasy/thai-football/import` to
 paste JSON or open a UTF-8 JSON file. Use the example in the editor to prepare
 a batch. Review new, changed, and duplicate rows, correct reported issues,

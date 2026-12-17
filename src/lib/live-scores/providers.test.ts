@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import type { InspectProviderMatch } from "./inspection-evidence.ts";
 import {
   readSportScore,
   readThscore,
@@ -92,6 +93,56 @@ test("discovers a T2 fixture using both club identities, then polls its exact ma
     "mahasarakham-sbt-fc",
   );
   assert.equal(new URL(calls[1]).searchParams.get("id"), "123abc");
+});
+
+test("SportScore inspection verifies a scheduled fixture and reports anchored name candidates", async (t) => {
+  const scheduled = { ...row, status: "upcoming", status_text: "Not started" };
+  let listing: unknown[] = [scheduled];
+  t.mock.method(globalThis, "fetch", (url: URL) =>
+    Response.json({
+      sport: "football",
+      updated: published,
+      ...(url.pathname.endsWith("/team/")
+        ? { matches: listing }
+        : { match: { ...scheduled, id: "123abc" } }),
+    }),
+  );
+  const evidence: Parameters<InspectProviderMatch>[0][] = [];
+  const inspect = () =>
+    readSportScore(
+      { ...fixture },
+      new AbortController().signal,
+      undefined,
+      (match) => evidence.push(match),
+    );
+  const expected = {
+    home: row.home,
+    away: row.away,
+    kickoffAt: Date.parse(fixture.kickoffAt!),
+    observedAt: Date.parse(published),
+    status: "scheduled",
+  };
+  assert.equal(await inspect(), null);
+  assert.deepEqual(evidence.splice(0), [expected]);
+
+  const candidate = { ...scheduled, away: "Police FC" };
+  listing = [
+    candidate,
+    { ...candidate, time: "2020-12-05T11:31:00Z" },
+    { ...candidate, competition: "Thai League 1" },
+    { ...candidate, home: "Bangkok FC" },
+  ];
+  assert.equal(await inspect(), null);
+  assert.deepEqual(
+    [...new Set(evidence.map((match) => match.away))],
+    [candidate.away],
+  );
+  for (const match of evidence)
+    assert.deepEqual(match, {
+      ...expected,
+      away: candidate.away,
+      teamMismatch: true,
+    });
 });
 
 test("retains stoppage clocks without guessing how many minutes have passed", async (t) => {
@@ -526,6 +577,39 @@ test("rejects ambiguous, mismatched, malformed and pre-kickoff fallback rows", a
   }
   rows = game.replace(",3,2,1,", ",-1,2,1,");
   assert.equal((await read())?.phase, "finished");
+});
+
+test("Thscore inspection reports a verified pre-kickoff match and anchors name candidates", async (t) => {
+  const scheduled = game.replace(",3,2,1,", ",0,0,0,");
+  let rows = scheduled;
+  t.mock.method(globalThis, "fetch", () => snapshot(rows));
+  const evidence: Parameters<InspectProviderMatch>[0][] = [];
+  const inspect = () =>
+    readThscore(thaiFixture, new AbortController().signal, undefined, (match) =>
+      evidence.push(match),
+    );
+  const expected = {
+    home: thaiFixture.homeThai,
+    away: thaiFixture.awayThai,
+    homeId: "12",
+    awayId: "34",
+    kickoffAt: Date.parse(thaiFixture.kickoffAt!),
+    observedAt: Date.parse("2020-12-05T12:35:00Z"),
+    status: "scheduled",
+  };
+  assert.equal(await inspect(), null);
+  assert.deepEqual(evidence.splice(0), [expected]);
+
+  const candidate = scheduled.replace(thaiFixture.awayThai, "ขอนแก่น เอฟซี");
+  rows = [
+    candidate,
+    candidate.replace("11:30", "11:31"),
+    candidate.replace(thaiFixture.homeThai, "เชียงใหม่ เอฟซี"),
+  ].join("\n");
+  assert.equal(await inspect(), null);
+  assert.deepEqual(evidence, [
+    { ...expected, away: "ขอนแก่น เอฟซี", teamMismatch: true },
+  ]);
 });
 
 test("Thscore matches the former DP Kanchanaburi name in Thai League 2", async (t) => {

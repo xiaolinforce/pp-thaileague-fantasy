@@ -126,6 +126,11 @@ export async function getThaiFootballMatches(
   );
 }
 
+export async function getThaiFootballMatch(id: string) {
+  const [match] = await readThaiFootballMatches(eq(thaiFootballMatches.id, id));
+  return match ?? null;
+}
+
 export async function getLiveThaiFootballMatches(now: number) {
   const bangkokDate = new Intl.DateTimeFormat("sv-SE", {
     timeZone: BANGKOK_TIME_ZONE,

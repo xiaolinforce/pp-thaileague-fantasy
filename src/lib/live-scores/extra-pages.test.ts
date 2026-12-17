@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import type { ProviderMatchEvidence } from "./inspection-evidence.ts";
 import {
   readFotMob,
   readFotMobCupClock,
@@ -49,6 +50,29 @@ function fotMobDocument(pageProps: unknown) {
 function fotMobPage(allMatches: unknown[]) {
   return fotMobDocument({ fixtures: { allMatches } });
 }
+
+test("FotMob inspection reports the exact scheduled fixture and rejects evidence from a different kickoff", async (t) => {
+  t.mock.method(globalThis, "fetch", () =>
+    fotMobPage([
+      { ...game, status: { ...game.status, started: false, ongoing: false } },
+    ]),
+  );
+  const matches: ProviderMatchEvidence[] = [];
+  const inspect = (match: ProviderMatchEvidence) => matches.push(match);
+  assert.equal(await readFotMob(fixture, signal(), [], inspect), null);
+  assert.equal(
+    await readFotMob(
+      { ...fixture, kickoffAt: "2025-02-02T11:30:00Z" },
+      signal(),
+      [],
+      inspect,
+    ),
+    null,
+  );
+  assert.equal(matches.length, 1);
+  assert.equal(matches[0].status, "scheduled");
+  assert.equal(matches[0].home, "Chiangrai United");
+});
 
 test("FotMob reads running and stoppage clocks from the league fixture list", async (t) => {
   let status = game.status;
@@ -334,6 +358,29 @@ const event = {
 function structured(data: unknown) {
   return `<script type="application/ld+json">${JSON.stringify(data)}</script>`;
 }
+
+test("SoccerVista inspection reports a scheduled fixture only after checking both pages", async (t) => {
+  const scheduled = {
+    ...event,
+    eventStatus: "https://schema.org/EventScheduled",
+  };
+  let detail = { ...scheduled, startDate: "2025-02-02T11:30:00Z" };
+  t.mock.method(
+    globalThis,
+    "fetch",
+    (url: URL) =>
+      new Response(structured(url.href === event.url ? detail : scheduled)),
+  );
+  const matches: ProviderMatchEvidence[] = [];
+  const inspect = (match: ProviderMatchEvidence) => matches.push(match);
+  assert.equal(await readSoccerVista(fixture, signal(), [], inspect), null);
+  assert.equal(matches.length, 0);
+  detail = scheduled;
+  assert.equal(await readSoccerVista(fixture, signal(), [], inspect), null);
+  assert.equal(matches.length, 1);
+  assert.equal(matches[0].status, "scheduled");
+  assert.equal(matches[0].away, "Ayutthaya United");
+});
 
 test("SoccerVista matches the listing and detail and reads only the live header", async (t) => {
   let detail = event;

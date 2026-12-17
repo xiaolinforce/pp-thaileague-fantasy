@@ -545,6 +545,12 @@ boundaries and recovery procedures.
   The browser sends bounded live-score
   failure diagnostics to Sentry Logs. The database owns published results,
   match details and every Fantasy calculation.
+  The Thai football admin can manually inspect one saved fixture. The Server
+  Action requires admin access, reloads the fixture, settings, and team aliases,
+  then checks each enabled score reader independently with a shared timeout.
+  It returns score and matching evidence to the dialog and performs no writes.
+  This check uses server requests, so the public browser can encounter different
+  network or caching behavior.
 - Use the shared Drizzle client; do not create route-local clients.
 - Keep deterministic business calculations in `src/lib/fantasy` and test them
   independently from React and the database.

@@ -30,6 +30,7 @@ import {
 } from "../components";
 import { MatchEditor } from "./editor";
 import local from "./editor.module.css";
+import { ScoreCheckDialog } from "./score-check-dialog";
 
 const path = "/admin/fantasy/thai-football";
 
@@ -379,6 +380,20 @@ export default async function AdminThaiFootball({
               </GuardedLink>
             ) : null}
           </div>
+          {match && (
+            <div className="mb-4">
+              <ScoreCheckDialog
+                key={match.id}
+                id={match.id}
+                matchup={
+                  selected && {
+                    th: `${teamName(selected.home).th} พบ ${teamName(selected.away).th}`,
+                    en: `${teamName(selected.home).en} vs ${teamName(selected.away).en}`,
+                  }
+                }
+              />
+            </div>
+          )}
           {params.saved === "1" && match ? (
             <AdminNotice title="บันทึกแมตช์แล้ว" tone="success" />
           ) : null}

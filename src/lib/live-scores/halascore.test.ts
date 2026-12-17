@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readHalaScore } from "./halascore.ts";
-import type { ProviderFixture } from "./providers.ts";
+import type { ProviderMatchEvidence } from "./inspection-evidence.ts";
+import type { ProviderDiagnostic, ProviderFixture } from "./providers.ts";
 import { aliasesFor } from "./team-identity.test-support.ts";
 
 const observed = "2026-12-09T11:43:36Z";
@@ -74,6 +75,75 @@ function html(body: string, options: Record<string, string> = {}) {
     },
   });
 }
+
+test("HalaScore inspects a verified scheduled match without exposing a premature score", async (t) => {
+  const beforeKickoff = new Date("2026-12-09T10:45:00Z");
+  t.mock.timers.enable({ apis: ["Date"], now: beforeKickoff });
+  let age = "0";
+  t.mock.method(globalThis, "fetch", (url: URL) =>
+    html(
+      url.pathname === boardPath
+        ? board().replace('data-match-live="true"', 'data-match-live="false"')
+        : detail(entry, "Scheduled"),
+      { date: beforeKickoff.toUTCString(), age },
+    ),
+  );
+  const inspectMatches: ProviderMatchEvidence[] = [];
+  const diagnostics: ProviderDiagnostic[] = [];
+  const inspect = (match: ProviderMatchEvidence) => inspectMatches.push(match);
+  const signal = () => new AbortController().signal;
+  assert.equal(await readHalaScore(fixture, signal()), null);
+  assert.equal(
+    await readHalaScore(fixture, signal(), diagnostics, inspect),
+    null,
+  );
+  assert.equal(diagnostics.at(-1)?.reason, "no-playing-phase");
+  assert.deepEqual(inspectMatches, [
+    {
+      home: "Mahasarakham United",
+      away: "Chiangrai United",
+      kickoffAt: Date.parse(kickoffAt),
+      observedAt: beforeKickoff.getTime(),
+    },
+  ]);
+  age = "120";
+  assert.equal(
+    await readHalaScore(fixture, signal(), diagnostics, inspect),
+    null,
+  );
+  assert.equal(diagnostics.at(-1)?.reason, "stale-data");
+  assert.equal(inspectMatches.length, 1);
+});
+
+test("HalaScore evidence preserves the listing spelling when the exact detail matches", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: new Date(observed) });
+  let published = detail({ ...entry, awayTeam: { name: "Unrelated FC" } });
+  t.mock.method(globalThis, "fetch", (url: URL) =>
+    html(
+      url.pathname === boardPath
+        ? board().replace("Chiangrai United", "Chiangrai FC")
+        : published,
+    ),
+  );
+  const evidence: ProviderMatchEvidence[] = [];
+  const read = () =>
+    readHalaScore(fixture, new AbortController().signal, [], (match) =>
+      evidence.push(match),
+    );
+  assert.equal(await read(), null);
+  assert.deepEqual(evidence, []);
+  published = detail();
+  assert.equal(await read(), null);
+  assert.deepEqual(evidence, [
+    {
+      home: "Mahasarakham United",
+      away: "Chiangrai FC",
+      kickoffAt: Date.parse(kickoffAt),
+      observedAt: Date.parse(observed),
+      teamMismatch: true,
+    },
+  ]);
+});
 
 test("reads only the verified HalaScore match and shares a board per poll", async (t) => {
   t.mock.timers.enable({ apis: ["Date"], now: new Date(observed) });

@@ -4,18 +4,33 @@ import {
   type LiveMatchEvent,
   type ScoreObservation,
 } from "./model";
+import type { InspectProviderMatch } from "./inspection-evidence";
 import {
   competitionSlug,
   count,
   record,
+  type ProviderDiagnostic,
   type ProviderFixture,
 } from "./providers";
-import { matchPublishedTeams } from "./team-identity";
+import {
+  matchPublishedTeams,
+  matchesPublishedTeamSide,
+  normalizeLiveTeamName,
+} from "./team-identity";
 
 const origin = "https://halascore.com";
 const maximumPageBytes = 1024 * 1024;
 const boards = new WeakMap<AbortSignal, Map<string, Promise<Page | null>>>();
 type Page = { html: string; observedAt: number };
+
+function miss(
+  diagnostics: ProviderDiagnostic[] | undefined,
+  reason: ProviderDiagnostic["reason"],
+  httpStatus?: number,
+) {
+  diagnostics?.push({ stage: "match", reason, httpStatus });
+  return null;
+}
 
 function sameTeams(fixture: ProviderFixture, home: unknown, away: unknown) {
   return matchPublishedTeams(
@@ -46,6 +61,7 @@ function plainText(html: string) {
 async function readPage(
   path: string,
   signal: AbortSignal,
+  diagnostics?: ProviderDiagnostic[],
 ): Promise<Page | null> {
   try {
     const response = await fetch(new URL(path, origin), {
@@ -58,20 +74,22 @@ async function readPage(
     });
     const now = Date.now();
     const observedAt = Date.parse(response.headers.get("date") ?? "");
-    if (
-      !response.ok ||
+    const stale =
+      now - observedAt >= LIVE_SCORE_TTL_MS ||
+      Number(response.headers.get("age")) * 1000 >= LIVE_SCORE_TTL_MS;
+    const invalid =
       !response.headers.get("content-type")?.startsWith("text/html") ||
       Number(response.headers.get("content-length")) > maximumPageBytes ||
       !Number.isFinite(observedAt) ||
-      observedAt > now ||
-      now - observedAt >= LIVE_SCORE_TTL_MS ||
-      Number(response.headers.get("age")) * 1000 >= LIVE_SCORE_TTL_MS
-    ) {
+      observedAt > now;
+    if (!response.ok || invalid || stale) {
       await response.body?.cancel();
-      return null;
+      return !response.ok
+        ? miss(diagnostics, "http-error", response.status)
+        : miss(diagnostics, invalid ? "invalid-payload" : "stale-data");
     }
     const reader = response.body?.getReader();
-    if (!reader) return null;
+    if (!reader) return miss(diagnostics, "invalid-payload");
     const decoder = new TextDecoder();
     let html = "";
     let size = 0;
@@ -81,16 +99,27 @@ async function readPage(
       size += value.byteLength;
       if (size > maximumPageBytes) {
         await reader.cancel();
-        return null;
+        return miss(diagnostics, "invalid-payload");
       }
       html += decoder.decode(value, { stream: true });
     }
   } catch {
-    return null;
+    return miss(
+      diagnostics,
+      signal.aborted
+        ? signal.reason?.name === "TimeoutError"
+          ? "timeout"
+          : "aborted"
+        : "network-error",
+    );
   }
 }
 
-function cupBoard(date: string, signal: AbortSignal) {
+function cupBoard(
+  date: string,
+  signal: AbortSignal,
+  diagnostics?: ProviderDiagnostic[],
+) {
   let requests = boards.get(signal);
   if (!requests) {
     requests = new Map();
@@ -98,24 +127,37 @@ function cupBoard(date: string, signal: AbortSignal) {
   }
   let request = requests.get(date);
   if (!request) {
-    request = readPage("/en/matches/Thailand/" + date, signal);
+    request = readPage("/en/matches/Thailand/" + date, signal, diagnostics);
     requests.set(date, request);
   }
   return request;
 }
 
-function cupMatchPath(html: string, fixture: ProviderFixture) {
+function cupMatchPath(
+  html: string,
+  fixture: ProviderFixture,
+  inspect?: InspectProviderMatch,
+  diagnostics?: ProviderDiagnostic[],
+) {
   const segments = html.split(
     /<div class="league-block"[^>]*\bdata-competition-collapse-key="thailand-league-cup-\d{4}"[^>]*>/i,
   );
-  if (segments.length !== 2) return null;
+  if (segments.length !== 2)
+    return miss(
+      diagnostics,
+      segments.length > 2 ? "ambiguous-match" : "match-not-found",
+    );
   const table = /<table\b[^>]*>([\s\S]*?)<\/table>/i.exec(segments[1])?.[1];
-  if (!table) return null;
+  if (!table) return miss(diagnostics, "invalid-payload");
   const paths = new Set<string>();
+  const possible = new Map<
+    string,
+    { path: string; home: string; away: string }
+  >();
   for (const [, attributes, cells] of table.matchAll(
     /<tr\b([^>]*)>([\s\S]*?)<\/tr>/gi,
   )) {
-    if (!/\bdata-match-live="true"/i.test(attributes)) continue;
+    if (!inspect && !/\bdata-match-live="true"/i.test(attributes)) continue;
     const path =
       /\bonclick="window\.open\('(\/en\/games\/[a-z0-9-]+-\d{5,12}\/)', '_blank'\)"/.exec(
         attributes,
@@ -124,10 +166,32 @@ function cupMatchPath(html: string, fixture: ProviderFixture) {
     const names = [
       ...cells.matchAll(/<span class="team-name\s*">([^<]+)<\/span>/gi),
     ].map(([, name]) => plainText(name));
-    if (names.length === 2 && sameTeams(fixture, names[0], names[1]))
-      paths.add(path);
+    if (names.length !== 2) continue;
+    const [home, away] = names;
+    if (sameTeams(fixture, home, away)) paths.add(path);
+    else if (inspect && halaTeamCandidate(fixture, home, away))
+      possible.set(JSON.stringify([path, home, away]), { path, home, away });
   }
-  return paths.size === 1 ? [...paths][0] : null;
+  if (paths.size === 1) return { path: [...paths][0], listing: undefined };
+  const [candidate] = possible.values();
+  if (!paths.size && possible.size === 1 && candidate)
+    return { path: candidate.path, listing: candidate };
+  return miss(
+    diagnostics,
+    paths.size + possible.size > 1 ? "ambiguous-match" : "match-not-found",
+  );
+}
+
+function halaTeamCandidate(
+  fixture: ProviderFixture,
+  home: unknown,
+  away: unknown,
+) {
+  const teams = [{ name: home }, { name: away }] as const;
+  return (
+    matchesPublishedTeamSide(fixture, "halascore", "home", ...teams) ||
+    matchesPublishedTeamSide(fixture, "halascore", "away", ...teams)
+  );
 }
 
 function sportsEvent(html: string) {
@@ -202,20 +266,22 @@ function matchEvents(html: string, path: string, home: number, away: number) {
 export async function readHalaScore(
   fixture: ProviderFixture,
   signal: AbortSignal,
+  diagnostics?: ProviderDiagnostic[],
+  inspect?: InspectProviderMatch,
 ): Promise<ScoreObservation | null> {
-  if (
-    competitionSlug(fixture) !== "thai-league-cup" ||
-    !isLiveCandidate(fixture, Date.now())
-  )
-    return null;
+  if (competitionSlug(fixture) !== "thai-league-cup")
+    return miss(inspect ? diagnostics : undefined, "unsupported-competition");
+  if (!inspect && !isLiveCandidate(fixture, Date.now())) return null;
   const kickoff = Date.parse(fixture.kickoffAt ?? "");
+  if (!Number.isFinite(kickoff)) return miss(diagnostics, "match-mismatch");
   const date = new Date(kickoff + 7 * 3_600_000).toISOString().slice(0, 10);
-  const board = await cupBoard(date, signal);
+  const board = await cupBoard(date, signal, diagnostics);
   if (!board) return null;
-  const path = cupMatchPath(board.html, fixture);
-  if (!path) return null;
-  const page = await readPage(path, signal);
-  if (!page || page.observedAt < kickoff) return null;
+  const candidate = cupMatchPath(board.html, fixture, inspect, diagnostics);
+  if (!candidate) return null;
+  const { path, listing } = candidate;
+  const page = await readPage(path, signal, diagnostics);
+  if (!page || (!inspect && page.observedAt < kickoff)) return null;
   const entry = sportsEvent(page.html);
   if (
     !entry ||
@@ -224,19 +290,59 @@ export async function readHalaScore(
     entry.organizer.name !== "Thailand League Cup" ||
     !record(entry.homeTeam) ||
     !record(entry.awayTeam) ||
-    !sameTeams(fixture, entry.homeTeam.name, entry.awayTeam.name) ||
     typeof entry.startDate !== "string" ||
     !/(?:Z|[+-]\d{2}:\d{2})$/.test(entry.startDate) ||
     Date.parse(entry.startDate) !== kickoff ||
     !page.html.includes('<link rel="canonical" href="' + origin + path + '">')
   )
-    return null;
+    return miss(diagnostics, "match-mismatch");
+  const publishedHome = entry.homeTeam.name;
+  const publishedAway = entry.awayTeam.name;
+  const matchedTeams = sameTeams(fixture, publishedHome, publishedAway);
+  if (
+    inspect &&
+    typeof publishedHome === "string" &&
+    typeof publishedAway === "string"
+  ) {
+    if (!listing && matchedTeams)
+      inspect({
+        home: publishedHome,
+        away: publishedAway,
+        kickoffAt: kickoff,
+        observedAt: page.observedAt,
+      });
+    else {
+      let mismatch: { home: string; away: string } | undefined;
+      if (listing) {
+        const normalize = (name: string) =>
+          normalizeLiveTeamName("halascore", name);
+        if (
+          matchedTeams ||
+          (normalize(listing.home) === normalize(publishedHome) &&
+            normalize(listing.away) === normalize(publishedAway))
+        )
+          mismatch = listing;
+      } else if (halaTeamCandidate(fixture, publishedHome, publishedAway)) {
+        mismatch = { home: publishedHome, away: publishedAway };
+      }
+      if (mismatch)
+        inspect({
+          home: mismatch.home,
+          away: mismatch.away,
+          kickoffAt: kickoff,
+          observedAt: page.observedAt,
+          teamMismatch: true,
+        });
+    }
+  }
+  if (listing || !matchedTeams) return miss(diagnostics, "match-mismatch");
+  if (page.observedAt < kickoff) return miss(diagnostics, "no-playing-phase");
   const home = count(entry.homeTeamScore);
   const away = count(entry.awayTeamScore);
   const header = /<div class="match-header-center">([\s\S]*?)<article\b/i.exec(
     page.html,
   )?.[1];
-  if (!header || home === undefined || away === undefined) return null;
+  if (!header) return miss(diagnostics, "invalid-payload");
   const score =
     /<div class="match-header-scoreline(?: [^"]*)?">([\s\S]*?)<\/div>/i.exec(
       header,
@@ -245,8 +351,14 @@ export async function readHalaScore(
     /<div class="match-header-status match-header-status--live">([^<]+)<\/div>/i.exec(
       header,
     )?.[1];
-  if (!score || plainText(score) !== home + " - " + away || !status)
-    return null;
+  if (!status) return miss(diagnostics, "no-playing-phase");
+  if (
+    !score ||
+    home === undefined ||
+    away === undefined ||
+    plainText(score) !== home + " - " + away
+  )
+    return miss(diagnostics, "invalid-score");
   const clock = plainText(status);
   const time = /^(\d{1,2})(?:\+(\d{1,2}))?['’′]$/.exec(clock);
   const minute = time ? Number(time[1]) : NaN;
@@ -260,7 +372,7 @@ export async function readHalaScore(
       (added !== undefined &&
         (added < 1 || added > 30 || (minute !== 45 && minute !== 90))))
   )
-    return null;
+    return miss(diagnostics, "no-playing-phase");
   const events = matchEvents(page.html, path, home, away);
   return {
     source: "halascore",

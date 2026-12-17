@@ -25,6 +25,13 @@ when new behavior invalidates prior coverage.
 
 ## Current route inventory
 
+2026-12-17 Thai football admin score check in local Chromium. Thai at 1440px
+and English at 360px covered the selected fixture, seven provider results, the
+team aliases link, and Escape returning focus on Desktop. The Mobile sheet
+fit the viewport. A simulated failed request announced the error and a retry
+returned the results. SportScore's rate limit appeared as a source-specific
+reason. The check did not submit fixture, result, or alias changes.
+
 2026-12-15 responsive fixes and follow-up checks in Chromium
 
 - Local development covered Home, Start playing, News, Standings, Rules,

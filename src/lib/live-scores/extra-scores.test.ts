@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import type { ProviderMatchEvidence } from "./inspection-evidence.ts";
 import {
   read365Scores,
   readFlashscore,
@@ -85,6 +86,23 @@ test("365Scores accepts the Just Ended status for a verified match", async (t) =
   assert.equal((await read365Scores(fixture, signal()))?.phase, "finished");
 });
 
+test("365Scores reports an identified scheduled fixture without a live score", async (t) => {
+  t.mock.method(globalThis, "fetch", () =>
+    Response.json({
+      games: [{ ...game, statusText: "Scheduled" }],
+    }),
+  );
+  const matches: ProviderMatchEvidence[] = [];
+  assert.equal(
+    await read365Scores(fixture, signal(), [], (match) => matches.push(match)),
+    null,
+  );
+  assert.equal(matches.length, 1);
+  assert.equal(matches[0].status, "scheduled");
+  assert.equal(matches[0].home, "Chiangrai United");
+  assert.equal(matches[0].kickoffAt, Date.parse(fixture.kickoffAt!));
+});
+
 test("365Scores rejects duplicates, other leagues, bad scores, clocks and inactive matches", async (t) => {
   let games: unknown[] = [];
   t.mock.method(globalThis, "fetch", () => Response.json({ games }));
@@ -108,6 +126,43 @@ function detail(status: string) {
     <div>Chiangrai Utd - Ayutthaya Utd <b>2-1</b> (1-1,1-0) <span>${status}</span></div>
     <div class="detail">05.12.2020 12:00</div>`;
 }
+
+test("Flashscore checks the detail kickoff before reporting a one-sided identity candidate", async (t) => {
+  const match = { ...fixture, awayName: "Ayutthaya City" };
+  let kickoff = "05.12.2020 13:00";
+  let detailAway = "Ayutthaya Utd";
+  const calls: string[] = [];
+  t.mock.method(globalThis, "fetch", (url: URL) => {
+    calls.push(url.pathname);
+    return new Response(
+      url.pathname === "/"
+        ? heading + row
+        : detail("2nd Half - 72'")
+            .replace("05.12.2020 12:00", kickoff)
+            .replaceAll("Ayutthaya Utd", detailAway),
+    );
+  });
+  const matches: ProviderMatchEvidence[] = [];
+  assert.equal(await readFlashscore(match, signal()), null);
+  assert.deepEqual(calls, ["/"]);
+  const inspect = (evidence: ProviderMatchEvidence) => matches.push(evidence);
+  assert.equal(await readFlashscore(match, signal(), [], inspect), null);
+  assert.deepEqual(matches, []);
+  kickoff = "05.12.2020 12:00";
+  detailAway = "Unrelated FC";
+  assert.equal(await readFlashscore(match, signal(), [], inspect), null);
+  assert.deepEqual(matches, []);
+  detailAway = "Ayutthaya City";
+  assert.equal(await readFlashscore(match, signal(), [], inspect), null);
+  assert.deepEqual(matches, [
+    {
+      home: "Chiangrai Utd",
+      away: "Ayutthaya Utd",
+      kickoffAt: Date.parse(fixture.kickoffAt!),
+      teamMismatch: true,
+    },
+  ]);
+});
 
 test("Flashscore reads Shopee Cup regulation only for the exact fixture", async (t) => {
   const match = {

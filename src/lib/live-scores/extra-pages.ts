@@ -1,4 +1,5 @@
 import type { LiveMatchEvent, ScoreObservation } from "./model";
+import type { InspectProviderMatch } from "./inspection-evidence";
 import {
   competitionSlug,
   count,
@@ -7,7 +8,7 @@ import {
   type ProviderDiagnostic,
   type ProviderFixture,
 } from "./providers";
-import { matchPublishedTeams } from "./team-identity";
+import { matchPublishedTeams, matchesPublishedTeamSide } from "./team-identity";
 import type { LiveProvider } from "./sources";
 
 // Full score reading works only for Thai League 1. The caller must
@@ -37,7 +38,12 @@ function matches(
       provider,
       { name: home, id: homeId },
       { name: away, id: awayId },
-    ) &&
+    ) && matchesKickoff(fixture, kickoff)
+  );
+}
+
+function matchesKickoff(fixture: ProviderFixture, kickoff: unknown) {
+  return (
     typeof kickoff === "string" &&
     /(?:Z|[+-]\d{2}:?\d{2})$/.test(kickoff) &&
     Date.parse(kickoff) === Date.parse(fixture.kickoffAt ?? "")
@@ -238,8 +244,16 @@ export async function readFotMob(
   fixture: ProviderFixture,
   signal: AbortSignal,
   diagnostics?: ProviderDiagnostic[],
+  inspect?: InspectProviderMatch,
 ): Promise<ScoreObservation | null> {
-  if (competitionSlug(fixture) !== "thai-league-1") return null;
+  if (competitionSlug(fixture) !== "thai-league-1") {
+    if (inspect)
+      diagnostics?.push({
+        stage: "provider",
+        reason: "unsupported-competition",
+      });
+    return null;
+  }
   const html = await readText(new URL(fotMobLeague), signal, diagnostics);
   if (html === null) return null;
   const games = fotMobGames(html);
@@ -249,20 +263,49 @@ export async function readFotMob(
     if (!record(row)) continue;
     const { home, away, status } = row;
     if (
-      record(home) &&
-      record(away) &&
-      record(status) &&
-      matches(
-        fixture,
-        home.name,
-        away.name,
-        status.utcTime,
-        "fotmob",
-        home.id,
-        away.id,
-      )
+      !record(home) ||
+      !record(away) ||
+      !record(status) ||
+      !matchesKickoff(fixture, status.utcTime)
     )
-      found.push({ home, away, status });
+      continue;
+    const teams = [
+      { name: home.name, id: home.id },
+      { name: away.name, id: away.id },
+    ] as const;
+    const match = matchPublishedTeams(fixture, "fotmob", ...teams);
+    if (
+      inspect &&
+      typeof home.name === "string" &&
+      typeof away.name === "string"
+    ) {
+      if (
+        match ||
+        matchesPublishedTeamSide(fixture, "fotmob", "home", ...teams) ||
+        matchesPublishedTeamSide(fixture, "fotmob", "away", ...teams)
+      )
+        inspect({
+          home: home.name,
+          away: away.name,
+          kickoffAt: Date.parse(fixture.kickoffAt ?? ""),
+          homeId:
+            typeof home.id === "number" || typeof home.id === "string"
+              ? String(home.id)
+              : undefined,
+          awayId:
+            typeof away.id === "number" || typeof away.id === "string"
+              ? String(away.id)
+              : undefined,
+          status:
+            status.cancelled === true
+              ? "cancelled"
+              : status.cancelled === false && status.started === false
+                ? "scheduled"
+                : undefined,
+          ...(match ? {} : { teamMismatch: true }),
+        });
+    }
+    if (match) found.push({ home, away, status });
   }
   if (found.length !== 1)
     return reject(
@@ -435,7 +478,10 @@ export async function readFotMobCupClock(
 }
 
 function vistaEvents(html: string, fixture: ProviderFixture) {
-  const urls = new Set<string>();
+  const urls = new Map<
+    string,
+    { home: unknown; away: unknown; status: unknown }
+  >();
   const pending = [...pageData(html, /\btype=["']application\/ld\+json["']/i)];
   while (pending.length) {
     const row = pending.pop();
@@ -464,7 +510,7 @@ function vistaEvents(html: string, fixture: ProviderFixture) {
       /^https:\/\/www\.soccervista\.com(\/event\/[a-z0-9-]+\/[a-zA-Z0-9]+\/)$/.exec(
         row.url,
       )?.[1];
-    if (path) urls.add(path);
+    if (path) urls.set(path, { home, away, status: row.eventStatus });
   }
   return urls;
 }
@@ -473,8 +519,16 @@ export async function readSoccerVista(
   fixture: ProviderFixture,
   signal: AbortSignal,
   diagnostics?: ProviderDiagnostic[],
+  inspect?: InspectProviderMatch,
 ): Promise<ScoreObservation | null> {
-  if (competitionSlug(fixture) !== "thai-league-1") return null;
+  if (competitionSlug(fixture) !== "thai-league-1") {
+    if (inspect)
+      diagnostics?.push({
+        stage: "provider",
+        reason: "unsupported-competition",
+      });
+    return null;
+  }
   const league = await readText(new URL(vistaLeague), signal, diagnostics);
   if (league === null) return null;
   const paths = vistaEvents(league, fixture);
@@ -483,12 +537,37 @@ export async function readSoccerVista(
       diagnostics,
       paths.size ? "ambiguous-match" : "match-not-found",
     );
-  const [path] = paths;
+  const [path] = paths.keys();
   const html = await readText(new URL(path, vistaOrigin), signal, diagnostics);
   if (html === null) return null;
   const details = vistaEvents(html, fixture);
-  if (details.size !== 1 || !details.has(path))
+  const detail = details.get(path);
+  if (details.size !== 1 || !detail)
     return reject(diagnostics, "match-mismatch");
+  if (
+    inspect &&
+    typeof detail.home === "string" &&
+    typeof detail.away === "string"
+  ) {
+    const rawStatus =
+      typeof detail.status === "string"
+        ? detail.status.split("/").at(-1)
+        : null;
+    const status =
+      rawStatus === "EventScheduled"
+        ? "scheduled"
+        : rawStatus === "EventPostponed"
+          ? "postponed"
+          : rawStatus === "EventCancelled"
+            ? "cancelled"
+            : undefined;
+    inspect({
+      home: detail.home,
+      away: detail.away,
+      kickoffAt: Date.parse(fixture.kickoffAt ?? ""),
+      status,
+    });
+  }
   const text = html
     .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, " ")
     .replace(/<[^>]+>|&nbsp;/gi, " ")

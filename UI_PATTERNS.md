@@ -528,6 +528,11 @@ teams, date and status, result, then competition details, and its save bar
 stays pinned while the panel scrolls. Its row and month links respect the
 unsaved-changes guard.
 
+**Check match score** is available beside the selected saved fixture. Its
+dialog reports the score and matching reason for each feed in text, announces
+the pending and error states, and offers a retry. The team aliases link opens
+in a separate tab so the selected fixture and any form edits remain available.
+
 For a team without a Thai League club link, choose a saved team in the
 selected country and team type or enter a new team's name. New teams require
 Thai and English short names. Both names are also required when editing a
