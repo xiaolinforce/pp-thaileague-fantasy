@@ -312,8 +312,8 @@ proven behaviors unless a deliberate product decision replaces them:
   selected border and background identify each choice and its state.
   Club and sort remain dropdowns; Tablet and Desktop retain their existing
   filter controls. Reset and closing the dialog preserve the existing behavior.
-  The Mobile sheet footer stays pinned below the scrolling filters and places
-  Clear filters and Done side by side at equal widths.
+  The Mobile sheet footer stays pinned below the scrolling filters on a
+  warm-gray band and places Clear filters and Done side by side at equal widths.
 - Present market quotas as a navy scoreboard with a narrow orange edge, muted
   light labels, white counts, and an orange free-transfer count. Preserve the
   red points-deduction badge when free transfers are exceeded.

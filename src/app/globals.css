@@ -12142,6 +12142,7 @@ body {
     margin: 0;
     border-top: 1px solid var(--line);
     border-radius: 0;
+    background: var(--warm);
     padding: 12px max(20px, env(safe-area-inset-right)) 12px
       max(20px, env(safe-area-inset-left));
   }
