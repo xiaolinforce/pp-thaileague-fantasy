@@ -1,5 +1,18 @@
 # Decision log
 
+## 2026-12-17 — Public data routes paint real content first
+
+Home, Fixtures, Standings and Thai Football no longer have a route
+`loading.tsx`. Their data is cached and returns within a few hundred
+milliseconds, but the skeleton made the browser paint a placeholder first and
+replace the whole app shell when the page streamed in. Lighthouse and local
+mobile traces then recorded LCP at that replacement instead of the first paint.
+Without the skeleton, local mobile LCP fell to FCP: Standings 2.77 to 1.52 s,
+Fixtures 1.96 to 1.59 s and Home 2.30 to 1.79 s. The sidebar link that started a
+navigation shows a spinner while the next page loads. Team, Points, Leagues,
+Profile, Settings and admin keep their skeletons because their reads are slower
+and per account.
+
 ## 2026-12-17 — Store one motion video per news article
 
 The editorial form accepts a finished MP4 or converts an ordered image

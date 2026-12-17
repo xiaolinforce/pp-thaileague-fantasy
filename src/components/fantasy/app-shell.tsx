@@ -28,9 +28,10 @@ import {
   MailCheck,
   FileInput,
   House,
+  LoaderCircle,
 } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Fragment, useRef, useState, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
@@ -447,6 +448,19 @@ function ManagerMenu({
   );
 }
 
+/**
+ * Public data routes render without a route skeleton so their first paint is
+ * the real content; the clicked sidebar link shows progress instead.
+ */
+function NavigationPendingHint() {
+  const { pending } = useLinkStatus();
+  return pending ? (
+    <span className={`spin ${styles.navigationPending}`} aria-hidden="true">
+      <LoaderCircle size={16} strokeWidth={2} />
+    </span>
+  ) : null;
+}
+
 function SidebarContent({
   pathname,
   identity,
@@ -488,6 +502,7 @@ function SidebarContent({
         }}
       >
         {children}
+        <NavigationPendingHint />
       </Link>
     );
   };

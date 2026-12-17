@@ -42,6 +42,13 @@
   background: transparent;
 }
 
+.navigationPending {
+  display: inline-flex;
+  margin-inline-start: auto;
+  flex: 0 0 auto;
+  color: var(--orange);
+}
+
 .disabledNavigationLock {
   width: 14px;
   height: 14px;
