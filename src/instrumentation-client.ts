@@ -26,7 +26,10 @@ Sentry.init({
       : inheritOrSampleWith(0.05);
   },
   replaysSessionSampleRate: 0,
-  replaysOnErrorSampleRate: 1.0,
+  // A buffered error replay snapshots the whole DOM on every page load, which
+  // blocked a mid-range phone for 150-250 ms on Points and Leagues. Buffer only
+  // a tenth of Production sessions; errors are still reported from all of them.
+  replaysOnErrorSampleRate: environment === "production" ? 0.1 : 1.0,
   dataCollection: {
     userInfo: false,
     cookies: false,

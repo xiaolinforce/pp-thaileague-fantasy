@@ -829,7 +829,8 @@ Sentry monitors `https://ppthaileague.com/api/health` for application
 availability, groups uncaught errors by release, and emails the account owner
 for high-priority new issues, regressions, failed/missed Cron runs, and outages.
 Production events are isolated with the `production` environment tag. Session
-Replay is error-only and masks text, inputs, and media; the SDK does not collect
+Replay is error-only, buffers 10% of Production sessions, and masks text,
+inputs, and media; the SDK does not collect
 cookies, request/response bodies, query values, headers, database values, user
 details, or local variables.
 

@@ -214,9 +214,12 @@ browser, Node.js, and Edge runtimes. Environments are tagged as `development`,
 `preview`, or `production`; errors remain fully sampled while traces are
 sampled at 5% in Production, except browser page loads at 25% so the Sentry Web
 Vitals dashboard has enough real-user samples. Session Replay records only
-sessions containing an error and masks all text, inputs, and media. The browser
-loads the replay integration after the page is idle, so errors before then are
-reported without a replay. Cookies, headers, query values,
+sessions containing an error and masks all text, inputs, and media. In
+Production it buffers a replay for 10% of sessions, because buffering
+snapshots the whole DOM on each page load and blocked mid-range phones for
+150-250 ms. The browser loads the replay integration after the page is idle, so
+errors before then, and errors in unbuffered sessions, are reported without a
+replay. Cookies, headers, query values,
 HTTP bodies, database values, user details, and local variables are disabled at
 the SDK boundary. Vercel Runtime Logs remain the short-term raw operational log
 source, while Sentry owns longer-lived error correlation, releases, source maps,

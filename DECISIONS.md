@@ -1,5 +1,16 @@
 # Decision log
 
+## 2026-12-17 — Buffer error replays for a tenth of Production sessions
+
+Error-only Session Replay still records every sampled session in memory so a
+later error can include the moments before it. That buffer starts with a full
+DOM snapshot. On a 4x-throttled phone profile it added 150-250 ms of
+main-thread blocking to Points and Leagues and most of the 1.8 s first-load
+blocking on Team. Production now buffers 10% of sessions and loads the replay
+code after the page is idle. Every error is still reported; fewer arrive with a
+replay. Raise the rate temporarily when a hard-to-reproduce browser error needs
+more replays.
+
 ## 2026-12-17 — Public data routes paint real content first
 
 Home, Fixtures, Standings and Thai Football no longer have a route
