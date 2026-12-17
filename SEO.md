@@ -311,3 +311,29 @@ videos were 2.2 MB. They compete with the cover for bandwidth in the simulated
 mobile run. Defer or limit card video downloads before treating `/news` LCP as
 solved. Compare Sentry's p75 values after a few weeks of the higher sample
 rate.
+
+### News motion follow-up (2026-12-18, Bangkok)
+
+Production release run #397 shipped `b47dccb`. Card motion now loads only
+after the page and its cover have loaded and a quarter of the cover has stayed
+in view, Save-Data or 2G holds it still, the unused Mitr 300 weight is no
+longer preloaded (ten font files to eight) and the image reveal animates
+opacity only. PageSpeed Insights afterwards, mobile lab:
+
+| Route            | Mobile score | Mobile LCP | Mobile TBT | Desktop score |
+| ---------------- | ------------ | ---------- | ---------- | ------------- |
+| `/`              | 94-100       | 0.9-1.0 s  | 30-230 ms  | 84-99         |
+| `/fixtures`      | 97           | 0.9 s      | 180 ms     | 100           |
+| `/standings`     | 91           | 1.0 s      | 380 ms     | 94            |
+| `/thai-football` | 94           | 1.1 s      | 280 ms     | 97            |
+| `/news`          | 91-94        | 2.7 s      | 130-250 ms | 95-100        |
+| News article     | 100          | 1.6 s      | 60 ms      | 100           |
+| `/rules`         | 97           | 1.2 s      | 180 ms     | 97            |
+
+Ranges are two runs. `/news` mobile LCP fell from 4.1 s to 2.7 s in both runs,
+and the oversized-payload and non-composited-animation audits now pass. Its
+remaining image saving estimate is 158 KiB, mostly from compression of the
+WebP covers. Accessibility, Best Practices and SEO were 100 on every route.
+One `/rules` run recorded font requests timing out and a 15.2 s Speed Index;
+every font returned HTTP 200 within 0.2 s afterwards and the repeat run was
+normal, so that run is excluded.
