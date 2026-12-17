@@ -12,6 +12,7 @@ import {
   type RefObject,
 } from "react";
 import { FootballTeamMarker } from "@/components/fantasy/football-team-marker";
+import { NewsMotionGroupButton } from "@/components/news/news-motion-group";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -305,18 +306,21 @@ export function NewsFilters({
       <Dialog open={sheetOpen} onOpenChange={setSheetOpen}>
         <header className={`reading-page-header ${styles.newsHeader}`}>
           <h1>{th ? "ข่าวสาร" : "News"}</h1>
-          <DialogTrigger
-            render={
-              <Button
-                variant="outline"
-                size="icon-lg"
-                className="ms-auto size-11 desktop:hidden"
-              />
-            }
-            aria-label={searchLabel}
-          >
-            <SearchIcon className="size-5" aria-hidden="true" />
-          </DialogTrigger>
+          <div className={styles.newsHeaderActions}>
+            <NewsMotionGroupButton language={language} />
+            <DialogTrigger
+              render={
+                <Button
+                  variant="outline"
+                  size="icon-lg"
+                  className="size-11 desktop:hidden"
+                />
+              }
+              aria-label={searchLabel}
+            >
+              <SearchIcon className="size-5" aria-hidden="true" />
+            </DialogTrigger>
+          </div>
         </header>
         <DialogContent
           className="product-dialog"

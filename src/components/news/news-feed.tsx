@@ -166,7 +166,6 @@ export function NewsFeed({
                 videoUrl={article.videoUrl}
                 alt={th ? article.imageAltTh : article.imageAltEn}
                 language={language}
-                cardTitle={title}
                 className={styles.cardImage}
                 eager={first}
                 fetchPriority={first ? "high" : undefined}

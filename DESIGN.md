@@ -221,11 +221,15 @@ motion is enabled.
 Home, the news feed, the article and its preview show the still cover while
 optional silent motion loads. Video requests begin when the image enters the
 viewport. Playback loops in place once a decoded frame is ready and pauses
-outside the viewport or in a hidden tab. A click, tap, Enter or Space on the
-moving image pauses or resumes it. The image has a visible keyboard focus
-indicator and a spoken action name in both languages. The headline and card
-body open the article. Still cards remain full-card links. Failed video loads
-and reduced-motion preferences retain the still cover.
+outside the viewport or in a hidden tab. The full news card opens its article.
+One Play/Pause icon button controls all news cards in each listing. In the news
+feed it sits at the right of the page heading on Desktop and immediately before
+Search on smaller screens. On Home it sits beside View all in the latest-news
+heading. Pausing freezes visible frames and keeps newly loaded cards still
+until the reader chooses Play. On the article and its preview, a click, tap,
+Enter or Space on the image controls that clip. Both controls have a visible
+keyboard focus indicator and a spoken action name in both languages. Failed
+video loads and reduced-motion preferences retain the still cover.
 
 News articles use a single reading column with a clear heading, publication
 date, linked team tags, and named source links. A legacy article without an

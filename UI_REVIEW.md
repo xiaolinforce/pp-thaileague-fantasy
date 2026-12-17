@@ -257,6 +257,20 @@ change does not claim that every state has fresh screenshot evidence.
   resized. Successful lifecycle runs, failed lifecycle runs and real file
   uploads were not exercised.
 
+### 2026-12-17 — Shared news playback controls
+
+- Chrome verified the icon-only control on the right of the wide news
+  heading in English and before Search at 360px in Thai. The control
+  measured 44 × 44 pixels and showed a visible keyboard focus outline.
+  Search still opened on mobile, and applying a filter preserved the pause.
+- The Home control sat beside View all. Cover clicks and taps opened the
+  article from both listings. The article image retained its own
+  click and keyboard control without a visible playback instruction.
+- Pausing the feed kept an appended card from requesting video. Resuming
+  showed its decoded frame. Reduced-motion emulation kept the covers still
+  and made no video requests.
+- Temporary local data and intercepted media responses supplied this test.
+
 ### 2026-12-17 — Motion on news cards
 
 - Chrome exercised Home at 1440px in English and the news feed at 360px in

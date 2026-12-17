@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { cache, Suspense } from "react";
 import { AppShell } from "@/components/fantasy/app-shell";
 import { NewsFeed } from "@/components/news/news-feed";
+import { NewsMotionGroup } from "@/components/news/news-motion-group";
 import {
   newsHref,
   readNewsSearch,
@@ -72,27 +73,29 @@ export default async function NewsPage({ searchParams }: Props) {
   return (
     <AppShell localizeContent={false}>
       <main id="main-content" className="content product-content">
-        <NewsFilters language={language} search={search} tags={tags} />
-        <Suspense
-          fallback={
-            <div role="status" aria-busy="true">
-              <span className="sr-only">
-                {th ? "กำลังโหลดข่าวสาร" : "Loading news"}
-              </span>
-              <div className={styles.cards} aria-hidden="true">
-                {[1, 2, 3].map((key) => (
-                  <Skeleton key={key} className="h-52 rounded-2xl" />
-                ))}
+        <NewsMotionGroup>
+          <NewsFilters language={language} search={search} tags={tags} />
+          <Suspense
+            fallback={
+              <div role="status" aria-busy="true">
+                <span className="sr-only">
+                  {th ? "กำลังโหลดข่าวสาร" : "Loading news"}
+                </span>
+                <div className={styles.cards} aria-hidden="true">
+                  {[1, 2, 3].map((key) => (
+                    <Skeleton key={key} className="h-52 rounded-2xl" />
+                  ))}
+                </div>
               </div>
-            </div>
-          }
-        >
-          <NewsResults
-            language={language}
-            search={search}
-            activeTags={activeTags}
-          />
-        </Suspense>
+            }
+          >
+            <NewsResults
+              language={language}
+              search={search}
+              activeTags={activeTags}
+            />
+          </Suspense>
+        </NewsMotionGroup>
       </main>
     </AppShell>
   );

@@ -2,6 +2,14 @@ header.newsHeader {
   align-items: center;
 }
 
+.newsHeaderActions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
 .filter {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -333,8 +341,6 @@ a.tag:hover {
 .motionButton,
 .motionButton:hover,
 .motionButton:active {
-  /* Let the image control sit above the card's stretched headline link. */
-  z-index: 1;
   padding: 0;
   border: 0;
   background: transparent;
@@ -342,16 +348,14 @@ a.tag:hover {
   translate: none;
 }
 
+.motionGroupButton:focus-visible,
 .motionButton:focus-visible {
   outline: 3px solid var(--orange-deep);
   outline-offset: 2px;
 }
 
-.motionFrame[data-card="true"] > .motionButton:focus-visible {
-  outline-offset: -3px;
-}
-
 @media (prefers-reduced-motion: reduce), (scripting: none) {
+  .motionGroupButton,
   .motionButton,
   .motionVideo {
     display: none;

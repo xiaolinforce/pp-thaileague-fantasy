@@ -13,6 +13,10 @@ import type { ReactNode } from "react";
 import { AppShell } from "@/components/fantasy/app-shell";
 import { FootballTeamMarker } from "@/components/fantasy/football-team-marker";
 import { NewsDate } from "@/components/news/news-article-content";
+import {
+  NewsMotionGroup,
+  NewsMotionGroupButton,
+} from "@/components/news/news-motion-group";
 import { NewsMotionImage } from "@/components/news/news-motion-image";
 import { newsHref } from "@/components/news/news-urls";
 import { buttonVariants } from "@/components/ui/button";
@@ -225,6 +229,7 @@ function SectionHeader({
   meta,
   href,
   linkLabel,
+  beforeLink,
 }: {
   id: string;
   icon: LucideIcon;
@@ -232,6 +237,7 @@ function SectionHeader({
   meta?: string | null;
   href: string;
   linkLabel: string;
+  beforeLink?: ReactNode;
 }) {
   return (
     <header className={styles.sectionHead}>
@@ -242,6 +248,7 @@ function SectionHeader({
         <h2 id={id}>{title}</h2>
         {meta ? <p>{meta}</p> : null}
       </div>
+      {beforeLink}
       <Link href={href} prefetch={false} className={styles.sectionLink}>
         <span className={styles.sectionLinkLabel}>{linkLabel}</span>
         <span className="sr-only"> {title}</span>
@@ -931,9 +938,6 @@ function NewsPreview({
                     language === "th" ? article.imageAltTh : article.imageAltEn
                   }
                   language={language}
-                  cardTitle={
-                    language === "th" ? article.titleTh : article.titleEn
-                  }
                   className={styles.newsImage}
                   eager={false}
                   sizes={newsImageSizes}
@@ -975,18 +979,21 @@ function NewsPreview({
 
   return (
     <section className={styles.newsSection} aria-labelledby="home-news-title">
-      <SectionHeader
-        id="home-news-title"
-        icon={Newspaper}
-        title={pick(language, "ข่าวล่าสุด", "Latest news")}
-        href="/news"
-        linkLabel={pick(language, "ดูทั้งหมด", "View all")}
-      />
-      {articles && articles.length > 0 ? (
-        body
-      ) : (
-        <div className="product-card">{body}</div>
-      )}
+      <NewsMotionGroup>
+        <SectionHeader
+          id="home-news-title"
+          icon={Newspaper}
+          title={pick(language, "ข่าวล่าสุด", "Latest news")}
+          href="/news"
+          linkLabel={pick(language, "ดูทั้งหมด", "View all")}
+          beforeLink={
+            articles?.some(({ imageUrl, videoUrl }) => imageUrl && videoUrl) ? (
+              <NewsMotionGroupButton language={language} />
+            ) : null
+          }
+        />
+        {articles?.length ? body : <div className="product-card">{body}</div>}
+      </NewsMotionGroup>
     </section>
   );
 }

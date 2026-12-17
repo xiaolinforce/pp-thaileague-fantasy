@@ -796,7 +796,10 @@ staged asset. It records the upload method, duration, source frame count when
 applicable, and size. The same media reference checks and scheduled sweep
 cover motion assets. The public news feed and Home carry the optional video
 URL with the still cover. Cards, articles and admin previews request motion
-only when the cover comes into view. Social metadata uses the still cover.
+only when the cover comes into view and playback is allowed. Home and the news
+feed each share an in-memory playback state between the heading control and all
+of that listing's cards, including appended batches. The article and preview
+control playback per image. Social metadata uses the still cover.
 
 ## Versioned two-tier rules (2026-10-25)
 

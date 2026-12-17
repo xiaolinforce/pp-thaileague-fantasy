@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -12,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import type { InterfaceLanguage } from "@/lib/auth/preferences";
 import { isNewsUrl } from "@/lib/news";
 import { NewsImage } from "./news-image";
+import { useNewsMotionGroup } from "./news-motion-group";
 import styles from "./news.module.css";
 
 const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
@@ -47,22 +49,23 @@ type NewsMotionImageProps = Omit<
   language: InterfaceLanguage;
   preview?: boolean;
   active?: boolean;
-  cardTitle?: string;
 };
 
 function MotionPlayer({
   videoUrl,
   language,
   active = true,
-  cardTitle,
   children,
-}: Pick<NewsMotionImageProps, "language" | "active" | "cardTitle"> & {
+}: Pick<NewsMotionImageProps, "language" | "active"> & {
   videoUrl: string;
   children: ReactNode;
 }) {
   const frame = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const firstFrame = useRef<number | null>(null);
+  const group = useNewsMotionGroup();
+  const pauseGroup = group?.pause;
+  const onGroupResume = group?.onResume;
   const [inView, setInView] = useState(false);
   const [failed, setFailed] = useState(false);
   const [frameReady, setFrameReady] = useState(false);
@@ -80,7 +83,8 @@ function MotionPlayer({
   );
   const canPlay = active && !failed && !reducedMotion;
   const paused = userPaused || playBlocked;
-  const shouldPlay = canPlay && inView && pageVisible && !paused;
+  const visible = inView && pageVisible;
+  const shouldPlay = canPlay && visible && !paused && !group?.paused;
 
   useEffect(() => {
     const element = frame.current;
@@ -107,30 +111,34 @@ function MotionPlayer({
     };
   }, []);
 
-  function handlePlayError(error: unknown) {
-    if (error instanceof DOMException) {
-      if (error.name === "AbortError") return;
-      if (error.name === "NotAllowedError") {
-        setPlayBlocked(true);
-        return;
-      }
-    }
-    setFailed(true);
-  }
-
-  useEffect(() => {
+  const playVideo = useCallback(() => {
     const element = video.current;
-    if (!element) return;
-    if (!shouldPlay) {
-      element.pause();
-      return;
-    }
-    // Keep the video out of the network queue until the image is in view.
+    if (!element?.paused) return;
     if (!element.hasAttribute("src")) {
       element.src = videoUrl;
     }
-    if (element.paused) void element.play().catch(handlePlayError);
-  }, [shouldPlay, videoUrl]);
+    void element.play().catch((error: unknown) => {
+      if (error instanceof DOMException) {
+        if (error.name === "AbortError") return;
+        if (error.name === "NotAllowedError") {
+          if (pauseGroup) pauseGroup();
+          else setPlayBlocked(true);
+          return;
+        }
+      }
+      setFailed(true);
+    });
+  }, [pauseGroup, videoUrl]);
+
+  useEffect(() => {
+    // Keep the video out of the network queue until the image is in view.
+    if (shouldPlay) playVideo();
+    else video.current?.pause();
+  }, [playVideo, shouldPlay]);
+
+  useEffect(() => {
+    if (canPlay && visible) return onGroupResume?.(playVideo);
+  }, [canPlay, onGroupResume, playVideo, visible]);
 
   function togglePlayback() {
     const element = video.current;
@@ -142,9 +150,8 @@ function MotionPlayer({
     }
     setUserPaused(false);
     setPlayBlocked(false);
-    if (!element.hasAttribute("src")) element.src = videoUrl;
     // Browsers that block autoplay need this call during the user activation.
-    void element.play().catch(handlePlayError);
+    playVideo();
   }
 
   function revealVideo(element: HTMLVideoElement) {
@@ -169,11 +176,7 @@ function MotionPlayer({
       : "Pause moving image";
 
   return (
-    <div
-      className={styles.motionFrame}
-      data-card={cardTitle !== undefined}
-      ref={frame}
-    >
+    <div className={styles.motionFrame} data-card={group !== null} ref={frame}>
       {children}
       {/* Motion adds no content beyond the still image. */}
       <video
@@ -190,12 +193,12 @@ function MotionPlayer({
         onPlaying={(event) => revealVideo(event.currentTarget)}
         onError={() => setFailed(true)}
       />
-      {canPlay && (
+      {canPlay && !group && (
         <Button
           type="button"
           variant="ghost"
           className={styles.motionButton}
-          aria-label={cardTitle ? `${action} · ${cardTitle}` : action}
+          aria-label={action}
           onClick={togglePlayback}
         />
       )}
@@ -208,7 +211,6 @@ export function NewsMotionImage({
   language,
   preview,
   active,
-  cardTitle,
   className = styles.articleImage,
   eager = true,
   ...imageProps
@@ -233,7 +235,6 @@ export function NewsMotionImage({
         videoUrl={videoUrl}
         language={language}
         active={active}
-        cardTitle={cardTitle}
       >
         {cover}
       </MotionPlayer>
