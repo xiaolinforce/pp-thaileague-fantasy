@@ -5,7 +5,8 @@ import { DEFAULT_SHARE_IMAGE } from "@/lib/seo";
 
 const mitr = Mitr({
   variable: "--font-mitr",
-  weight: ["300", "400", "500", "600", "700"],
+  // Each weight adds two preloaded files to every page; load only used ones.
+  weight: ["400", "500", "600", "700"],
   subsets: ["thai", "latin"],
   display: "swap",
 });
