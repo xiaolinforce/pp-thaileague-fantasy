@@ -851,19 +851,17 @@ export default function TransfersClient({
               mobileLayout="sheet"
               className="compact-market-filter-dialog"
               closeLabel={translate("ปิดตัวกรอง")}
-              sheetFooter={
-                <DialogFooter className="compact-market-filter-dialog-footer">
-                  {resetFiltersButton}
-                  <DialogClose render={<Button />}>
-                    {translate("เสร็จสิ้น")}
-                  </DialogClose>
-                </DialogFooter>
-              }
             >
               <DialogHeader>
                 <DialogTitle>{translate("กรองนักเตะ")}</DialogTitle>
               </DialogHeader>
               {renderMarketFilters(true)}
+              <DialogFooter className="compact-market-filter-dialog-footer">
+                {resetFiltersButton}
+                <DialogClose render={<Button />}>
+                  {translate("เสร็จสิ้น")}
+                </DialogClose>
+              </DialogFooter>
             </DialogContent>
           </Dialog>
           <Accordion

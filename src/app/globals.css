@@ -12134,12 +12134,12 @@ body {
     background: transparent;
   }
 
-  [data-mobile-layout="sheet"] > .compact-market-filter-dialog-footer {
+  [data-mobile-layout="sheet"] .compact-market-filter-dialog-footer {
     display: grid;
-    flex: 0 0 auto;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
-    margin: 0;
+    margin: 4px calc(-1 * max(20px, env(safe-area-inset-right))) -20px
+      calc(-1 * max(20px, env(safe-area-inset-left)));
     border-top: 1px solid var(--line);
     border-radius: 0;
     background: var(--warm);
