@@ -220,6 +220,21 @@ The Reference labels for Team and Points reflect the product owner's accepted
 baseline and their use as the source for `UI_PATTERNS.md`. This documentation
 change does not claim that every state has fresh screenshot evidence.
 
+### 2026-12-17 — Team market and Points display cleanup
+
+- The local browser pane checked a Guest `/team` after the deadline at 375×812
+  and 768×1024 in Thai. The market had no visible player count, and scrolling
+  to the end of the list grew it from 50 to 100 rows. The owned-row removal
+  action measured 34 × 34 pixels with the same 1px outline as the add action.
+- On Mobile, the filter sheet pinned Clear filters and Done side by side at
+  equal widths. Tablet kept Clear filters on the left and Done on the right.
+- On `/points?gw=2`, the highest-scoring-team dialog stayed inside the viewport
+  at 768×1024 and 1024×768 and scrolled to its bench. It showed no bench count
+  label or automatic-substitution arrows.
+- The deadline had passed, so the vacancy action column on Mobile and Tablet
+  was not opened. English, real removal, and the Points pitch with a saved
+  squad were not rendered. No team was saved.
+
 ### 2026-12-16 — Admin password link
 
 - Local Chrome at 1440px in Thai and 360px in English confirmed that a

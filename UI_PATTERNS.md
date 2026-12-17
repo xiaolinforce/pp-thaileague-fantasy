@@ -250,12 +250,16 @@ proven behaviors unless a deliberate product decision replaces them:
 - A new team presents 15 visible position-locked vacancies. An untouched empty
   draft does not trigger an unsaved-change warning; a partial squad stays local
   and cannot be saved.
-- Selecting a vacancy filters the player market to its position. On Mobile and
-  Tablet it switches to the market tab and focuses the results. A locked
-  vacancy cannot be selected.
-- Show the number of visible and matching players. Offer up to 50 more at a
-  time, move focus to the first newly shown player and reset the limit when
-  filters change. Pair the owned player's removal icon with a text label.
+- Selecting a vacancy on Desktop filters the player market to its position. On
+  Mobile and Tablet it opens the same spotlight action column as an occupied
+  token, with Choose player, Swap, and, when available, Restore. Choose player
+  filters the market to the slot's position, switches to the market tab, and
+  focuses the results. A locked vacancy cannot be selected.
+- Render the first 50 matching players and append 50 more whenever the end of
+  the list scrolls into view. Reset the limit when filters change. Keep the
+  visible and matching counts for assistive technology only.
+- The owned player's icon-only removal action uses the same outlined size and
+  shape as the transfer-in action, with an accessible name naming the player.
 - Keep selected players visible in the market, identify them as owned, and
   expose removal rather than another transfer-in action.
 - Retain unavailable saved players on the pitch with a text status and a
@@ -308,6 +312,8 @@ proven behaviors unless a deliberate product decision replaces them:
   selected border and background identify each choice and its state.
   Club and sort remain dropdowns; Tablet and Desktop retain their existing
   filter controls. Reset and closing the dialog preserve the existing behavior.
+  The Mobile sheet footer stays pinned below the scrolling filters and places
+  Clear filters and Done side by side at equal widths.
 - Present market quotas as a navy scoreboard with a narrow orange edge, muted
   light labels, white counts, and an orange free-transfer count. Preserve the
   red points-deduction badge when free transfers are exceeded.
@@ -358,8 +364,13 @@ proven behaviors unless a deliberate product decision replaces them:
 - Make the manager's Gameweek score the primary result. Average and highest
   points are supporting comparisons, not competing dashboard statistics.
 - Show the counted lineup after automatic substitutions on a read-only pitch.
-  Keep the bench visually connected and distinguish counted from uncounted
-  players without color alone.
+  Keep the bench visually connected without a counted or uncounted heading
+  label. Do not mark automatic substitutions with arrows or text; the pitch and
+  bench placement already reflect them. Player dialogs and accessible names
+  still state whether a score counts.
+- Open the highest-scoring team as a centered dialog on Tablet and Desktop,
+  capped to the viewport height with vertical scrolling; Mobile uses the bottom
+  sheet.
 - Display an active chip once as a prominent, centered icon-and-name callout above the pitch.
 - When the selected Gameweek has a transfer deduction, show a red outlined
   notice above the pitch with only the negative amount. Read the scored
