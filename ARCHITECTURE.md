@@ -212,8 +212,11 @@ routes, avoiding duplicate hidden-sidebar requests and speculative SQL work.
 Sentry initializes through the Next.js instrumentation conventions for the
 browser, Node.js, and Edge runtimes. Environments are tagged as `development`,
 `preview`, or `production`; errors remain fully sampled while traces are
-sampled at 5% in Production. Session Replay records only sessions containing an
-error and masks all text, inputs, and media. Cookies, headers, query values,
+sampled at 5% in Production, except browser page loads at 25% so the Sentry Web
+Vitals dashboard has enough real-user samples. Session Replay records only
+sessions containing an error and masks all text, inputs, and media. The browser
+loads the replay integration after the page is idle, so errors before then are
+reported without a replay. Cookies, headers, query values,
 HTTP bodies, database values, user details, and local variables are disabled at
 the SDK boundary. Vercel Runtime Logs remain the short-term raw operational log
 source, while Sentry owns longer-lived error correlation, releases, source maps,
