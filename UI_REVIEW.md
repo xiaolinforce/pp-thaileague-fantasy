@@ -220,6 +220,24 @@ The Reference labels for Team and Points reflect the product owner's accepted
 baseline and their use as the source for `UI_PATTERNS.md`. This documentation
 change does not claim that every state has fresh screenshot evidence.
 
+### 2026-12-18 — News motion loading limits
+
+- The local development server ran in the in-app Chromium browser at 1024px in
+  Thai, against the Development motion article.
+- With a quarter or more of the feed cover in view, the clip played. With 5%,
+  10% or 20% in view, it paused. A cover held at 60% for 60 ms and then
+  scrolled away stayed paused.
+- A simulated Save-Data change paused the feed clip and switched the heading
+  control to Play. Play resumed it, and a later Save-Data change kept that
+  choice. On the article, the image control behaved the same way.
+- After a client-side navigation with Save-Data already on, the feed cover was
+  fully in view with no video source and no MP4 request. Play then loaded and
+  played the clip. The English label was spot-checked before returning to Thai.
+- Save-Data was simulated by overriding `navigator.connection` in the page.
+  A real 2G connection, a hard reload with Save-Data on, Safari and Firefox
+  were not exercised. The browser pane was in the background, so timings
+  allowed for throttled timers.
+
 ### 2026-12-17 — In-play badge without a live score
 
 - **Route and task:** `/`, `/fixtures` and `/thai-football`; a match in play
