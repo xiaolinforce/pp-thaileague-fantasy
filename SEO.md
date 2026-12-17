@@ -247,3 +247,49 @@ JavaScript and 15 KiB of unused CSS. A future performance change should profile
 the homepage's shared CSS and client dependencies, then compare repeated
 production-build measurements. Do not remove shared styles or framework code
 solely from Lighthouse's unused-byte estimate.
+
+## Performance evidence (2026-12-17, Bangkok)
+
+Production PageSpeed Insights (mobile lab, before the changes below):
+
+| Route            | Mobile score | Mobile LCP | Desktop score |
+| ---------------- | ------------ | ---------- | ------------- |
+| `/`              | 82           | 4.7 s      | 91            |
+| `/fixtures`      | 84           | 4.2 s      | 99            |
+| `/standings`     | 84           | 4.2 s      | 99            |
+| `/thai-football` | 81           | 4.2 s      | 94            |
+| `/news`          | 77           | 4.9 s      | 100           |
+| News article     | 90           | 3.4 s      | 100           |
+| `/rules`         | 100          | 1.2 s      | 87            |
+
+CrUX still returned **No Data**. Sentry's 30-day production Web Vitals, from a
+5% trace sample, scored 85: LCP p75 1.42 s, INP 56 ms, CLS 0.0001 and TTFB p75
+892 ms. Real users therefore paint quickly once the HTML arrives; server
+response time is the larger field cost. Page loads are now sampled at 25% so
+this dashboard has more data. Vercel Hobby usage over 30 days was 3 h 29 min of
+4 h Fluid Active CPU, so server CPU per request also matters.
+
+Changes and local evidence (production build, Pixel 7 profile, 4x CPU and
+Slow 4G, median of five cold loads):
+
+- Removing the route-level skeletons from Home, Fixtures, Standings and Thai
+  Football let the server-rendered content become the LCP. Standings went from
+  2.77 s to 1.50 s, Fixtures from 1.96 s to 1.51 s and Home from 2.30 s to
+  1.75 s.
+- The first News cover was hidden until hydration. It now paints when it
+  downloads: the cover's LCP moved from about 5.1 s to about 1.9 s. An article
+  with a moving cover can still report the video's first frame as a later LCP.
+- Session Replay left the first-load bundle (about 39 KB gzip) and loads after
+  idle. Buffering a replay snapshots the whole DOM on every page load, which
+  added 150-250 ms of main-thread blocking to Points and Leagues and most of
+  Team's 1.8 s first-load blocking. Production now buffers 10% of sessions.
+  Without the buffer, Team's remaining long tasks are 300-400 ms per load and
+  come from rendering the squad and market views.
+- Home player portraits now use the image optimizer: one 1200 px variant was
+  96 KB instead of the 474 KB original.
+- Published news, the first unfiltered feed page and the team filters share a
+  five-minute `public-news` cache that the editor invalidates.
+- Home fixture dates use `--orange-deep`, fixing the PageSpeed contrast failure.
+
+Repeat the PageSpeed table after deployment and compare Sentry's p75 values
+after a few weeks of the higher sample rate.

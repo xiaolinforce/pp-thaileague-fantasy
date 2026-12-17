@@ -211,8 +211,8 @@ News images use a muted skeleton while loading, then fade in over 200 ms.
 Images already available when the component mounts display immediately. The
 eager cover (the first feed card and the article image) sits above its skeleton
 and paints as soon as it downloads, without waiting for hydration or a fade.
-Reduced
-motion keeps the skeleton still and removes the fade. Card and article images
+Reduced motion keeps the skeleton still and removes the fade. Card and article
+images
 display at 16:9 and fill the frame from the image center, so a taller source
 loses equal amounts from its top and bottom and a wider source from its sides.
 Card images use the orange floodlit stadium artwork when an image is missing or
