@@ -71,6 +71,33 @@ export function LiveScoreDisplay({
   );
 }
 
+/**
+ * Stands in for a live score while a match is being played but no source has
+ * reported one: the same blinking pill as a live score, above the kickoff
+ * time instead of a scoreline.
+ */
+export function InPlayFallbackDisplay({
+  kickoffLabel,
+  language,
+}: {
+  kickoffLabel: string;
+  language: AppLanguage;
+}) {
+  return (
+    <>
+      <span className="fixture-score-badge" aria-hidden="true">
+        {language === "th" ? "แข่ง" : "Live"}
+      </span>
+      <span className="sr-only">
+        {language === "th"
+          ? `กำลังแข่งขัน เริ่ม ${kickoffLabel}`
+          : `In play, kicked off ${kickoffLabel}`}
+      </span>
+      <span aria-hidden="true">{kickoffLabel}</span>
+    </>
+  );
+}
+
 export function LiveScoreSource({
   language,
   scores,

@@ -392,6 +392,7 @@ function MatchRow({
           className="fixture-row-mobile-state"
           toneClassName={stateTone}
           accessibleLabel={state.accessibleLabel}
+          hasStoredLiveScore={!!state.liveScore}
         >
           {stateContent(state)}
         </LiveMatchState>
@@ -405,6 +406,7 @@ function MatchRow({
           className="fixture-match-state"
           toneClassName={stateTone}
           accessibleLabel={state.accessibleLabel}
+          hasStoredLiveScore={!!state.liveScore}
         >
           {stateContent(state)}
         </LiveMatchState>

@@ -16,6 +16,7 @@ import { GameweekSelector } from "@/components/fantasy/gameweek-selector";
 import { useLanguage } from "@/components/fantasy/i18n";
 import { LiveMatchDialog } from "@/components/fantasy/live-match-dialog";
 import {
+  InPlayFallbackDisplay,
   LiveScoreDisplay,
   LiveScoreSource,
 } from "@/components/fantasy/live-score-display";
@@ -26,6 +27,7 @@ import {
   type CompetitionFixtureView,
 } from "@/lib/competition-types";
 import { useLiveScores } from "@/lib/live-scores/use-live-scores";
+import { useMatchesInPlay } from "@/lib/live-scores/use-matches-in-play";
 
 export type FixturesPageData = FixturesDataset;
 
@@ -106,6 +108,7 @@ export function FixturesBrowser({
     [weekFixtures, data.organizerTournamentId, aliases],
   );
   const scores = useLiveScores(scoreFixtures, "/fixtures", enabled);
+  const inPlay = useMatchesInPlay(scoreFixtures);
   const fixturesByDate = weekFixtures.reduce<Map<string, typeof weekFixtures>>(
     (groups, fixture) => {
       const label = formatMatchDate(fixture.kickoffAt, language);
@@ -148,8 +151,18 @@ export function FixturesBrowser({
                         away: fixture.awayScore,
                       }
                     : undefined);
+                const inPlayFallback = !score && inPlay.has(fixture.id);
+                const stateLabel =
+                  score || inPlayFallback
+                    ? undefined
+                    : fixtureState.accessibleLabel;
                 const stateContent = score ? (
                   <LiveScoreDisplay score={score} language={language} />
+                ) : inPlayFallback ? (
+                  <InPlayFallbackDisplay
+                    kickoffLabel={localize(fixture.timeLabel, language)}
+                    language={language}
+                  />
                 ) : (
                   fixtureState.label
                 );
@@ -157,9 +170,7 @@ export function FixturesBrowser({
                   <>
                     <span
                       className="fixture-row-mobile-state"
-                      aria-label={
-                        score ? undefined : fixtureState.accessibleLabel
-                      }
+                      aria-label={stateLabel}
                     >
                       {stateContent}
                     </span>
@@ -175,12 +186,7 @@ export function FixturesBrowser({
                         `${localize(fixture.home.name, language)} team colours`,
                       )}
                     />
-                    <b
-                      className="fixture-match-state"
-                      aria-label={
-                        score ? undefined : fixtureState.accessibleLabel
-                      }
-                    >
+                    <b className="fixture-match-state" aria-label={stateLabel}>
                       {stateContent}
                     </b>
                     <ClubColor

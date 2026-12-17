@@ -220,6 +220,19 @@ The Reference labels for Team and Points reflect the product owner's accepted
 baseline and their use as the source for `UI_PATTERNS.md`. This documentation
 change does not claim that every state has fresh screenshot evidence.
 
+### 2026-12-17 — In-play badge without a live score
+
+- **Route and task:** `/`, `/fixtures` and `/thai-football`; a match in play
+  with no running or stored score shows the blinking orange แข่ง / Live badge
+  above its kickoff time instead of the bare time.
+- **Evidence:** `npm run test:live-scores`, type check and lint. The local
+  browser pane moved the page clock into real kickoff windows (Gameweek 13 at
+  18:40 Bangkok time, and League Cup on 9 December). `/fixtures` at 1280px and
+  375px in Thai, and `/` and `/thai-football` at 375px in English, marked only
+  matches already kicked off. Later kickoffs kept their time. No console
+  errors. No provider was reporting a real match, so the switch from the
+  badge to an arriving score was not observed.
+
 ### 2026-12-17 — Team market and Points display cleanup
 
 - The local browser pane checked a Guest `/team` after the deadline at 375×812

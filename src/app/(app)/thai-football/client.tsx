@@ -25,6 +25,7 @@ import { FootballTeamMarker } from "@/components/fantasy/football-team-marker";
 import { useLanguage, type Language } from "@/components/fantasy/i18n";
 import { LiveMatchDialog } from "@/components/fantasy/live-match-dialog";
 import {
+  InPlayFallbackDisplay,
   LiveScoreDisplay,
   LiveScoreSource,
 } from "@/components/fantasy/live-score-display";
@@ -52,6 +53,7 @@ import {
   type LiveTeamAliasIndex,
 } from "@/lib/live-scores/team-identity";
 import { useLiveScores } from "@/lib/live-scores/use-live-scores";
+import { useMatchesInPlay } from "@/lib/live-scores/use-matches-in-play";
 import {
   adjacentThaiFootballMonth,
   BANGKOK_TIME_ZONE,
@@ -469,11 +471,14 @@ function MatchTeamName({
 function MatchRow({
   match,
   liveScore,
+  inPlay,
   providerFixture,
   enabled,
 }: {
   match: ThaiFootballMatch;
   liveScore?: LiveScore;
+  /** Being played now; shows a fallback pill while no score is known. */
+  inPlay: boolean;
   providerFixture?: ProviderFixture;
   enabled: readonly LiveProvider[];
 }) {
@@ -504,8 +509,20 @@ function MatchRow({
     match.awayScore !== null
       ? { phase: "live" as const, home: match.homeScore, away: match.awayScore }
       : null);
+  const inPlayFallback = !displayScore && inPlay;
+  const stateLabel =
+    displayScore || inPlayFallback ? undefined : state.accessibleLabel;
   const stateContent = displayScore ? (
     <LiveScoreDisplay score={displayScore} language={language} />
+  ) : inPlayFallback ? (
+    <InPlayFallbackDisplay
+      kickoffLabel={
+        match.kickoffAt
+          ? kickoffTime.format(new Date(match.kickoffAt))
+          : pickText("รอเวลา", "TBC", language)
+      }
+      language={language}
+    />
   ) : (
     <>
       {state.label}
@@ -524,10 +541,7 @@ function MatchRow({
     <>
       <span className={styles.competition}>{competition}</span>
       <span className="fixture-row">
-        <span
-          className="fixture-row-mobile-state"
-          aria-label={displayScore ? undefined : state.accessibleLabel}
-        >
+        <span className="fixture-row-mobile-state" aria-label={stateLabel}>
           {stateContent}
         </span>
         <span className="fixture-club home">
@@ -538,10 +552,7 @@ function MatchRow({
           name={home}
           className="fixture-club-color fixture-club-color--home"
         />
-        <span
-          className="fixture-match-state"
-          aria-label={displayScore ? undefined : state.accessibleLabel}
-        >
+        <span className="fixture-match-state" aria-label={stateLabel}>
           {stateContent}
         </span>
         <TeamMarker
@@ -639,6 +650,7 @@ function MonthMatches({
     [visibleMatches, pending, aliases],
   );
   const scores = useLiveScores(scoreFixtures, "/thai-football", enabled);
+  const inPlay = useMatchesInPlay(scoreFixtures);
   const eventFixtures = new Map(
     scoreFixtures.map((fixture) => [fixture.id, fixture]),
   );
@@ -707,6 +719,7 @@ function MonthMatches({
                   key={match.id}
                   match={match}
                   liveScore={scores.get(match.id)}
+                  inPlay={inPlay.has(match.id)}
                   providerFixture={eventFixtures.get(match.id)}
                   enabled={enabled}
                 />

@@ -120,6 +120,9 @@ It shows the current minute or match phase and blinks once per second. With
 reduced motion, it stays steady. At full time the score uses the same soft
 orange pill as a published result. Show the shootout tally beneath the score.
 Use the same compact shootout text during play and at full time.
+While a match is in play but no score is available, the same blinking badge
+reads แข่ง / Live above the kickoff time; screen readers hear that the match
+is in play and when it kicked off. The row stays static until a score arrives.
 The published result controls access to the result dialog. Center links to the
 sources currently supplying in-progress scores below the fixture list.
 

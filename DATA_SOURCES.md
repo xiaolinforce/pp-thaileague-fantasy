@@ -14,6 +14,13 @@ paused match clock or an unchanged score can span several checks.
 When the provider identifies the regulation half, show running minutes past
 its end as added time (for example, 45+6 or 90+3). Preserve a bare 45+ or 90+
 when no additional minute is reported.
+While a match is in play but no running or stored score is available, the
+calendars and home previews mark it as in play without a score. That window
+covers a stored live status, or a scheduled match from kickoff until two hours
+after it. This also covers disabled sources, the first pending check, failed
+providers and an expired running score. The two-hour window is shorter than
+the four-hour lookup window, so a match with no report does not stay marked
+for the full lookup period.
 
 - [SportScore](https://sportscore.com/developers/) publishes a credential-free
   JSON API. Its team fixture lists identify individual meetings. Its match
