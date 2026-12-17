@@ -15,6 +15,7 @@ import { isNewsUrl } from "@/lib/news";
 import { NewsImage } from "./news-image";
 import { useNewsMotionGroup } from "./news-motion-group";
 import styles from "./news.module.css";
+import { useDataSaver } from "./use-data-saver";
 
 const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
 // Load and play motion once a quarter of the cover stays in view briefly.
@@ -72,7 +73,9 @@ function MotionPlayer({
   const [inView, setInView] = useState(false);
   const [failed, setFailed] = useState(false);
   const [frameReady, setFrameReady] = useState(false);
-  const [userPaused, setUserPaused] = useState(false);
+  const dataSaver = useDataSaver();
+  // Until the reader chooses, data saving holds a standalone image still.
+  const [choice, setChoice] = useState<"play" | "pause" | null>(null);
   const [playBlocked, setPlayBlocked] = useState(false);
   const reducedMotion = useSyncExternalStore(
     subscribeToMotion,
@@ -85,6 +88,7 @@ function MotionPlayer({
     initialSnapshot,
   );
   const canPlay = active && !failed && !reducedMotion;
+  const userPaused = choice ? choice === "pause" : !group && dataSaver;
   const paused = userPaused || playBlocked;
   const visible = inView && pageVisible;
   const shouldPlay = canPlay && visible && !paused && !group?.paused;
@@ -160,11 +164,11 @@ function MotionPlayer({
     const element = video.current;
     if (!element || !canPlay) return;
     if (!paused) {
-      setUserPaused(true);
+      setChoice("pause");
       element.pause();
       return;
     }
-    setUserPaused(false);
+    setChoice("play");
     setPlayBlocked(false);
     // Browsers that block autoplay need this call during the user activation.
     playVideo();

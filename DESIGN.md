@@ -233,7 +233,10 @@ heading. Pausing freezes visible frames and keeps newly loaded cards still
 until the reader chooses Play. On the article and its preview, a click, tap,
 Enter or Space on the image controls that clip. Both controls have a visible
 keyboard focus indicator and a spoken action name in both languages. Failed
-video loads and reduced-motion preferences retain the still cover.
+video loads and reduced-motion preferences retain the still cover. When the
+browser reports Save-Data or a 2G-class connection, every listing and article
+starts paused on its still cover and loads no video until the reader chooses
+Play.
 
 News articles use a single reading column with a clear heading, publication
 date, linked team tags, and named source links. A legacy article without an

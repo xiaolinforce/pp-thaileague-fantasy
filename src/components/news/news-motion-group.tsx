@@ -12,6 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import type { InterfaceLanguage } from "@/lib/auth/preferences";
 import styles from "./news.module.css";
+import { useDataSaver } from "./use-data-saver";
 
 type MotionGroup = {
   paused: boolean;
@@ -23,9 +24,12 @@ type MotionGroup = {
 const NewsMotionContext = createContext<MotionGroup | null>(null);
 
 export function NewsMotionGroup({ children }: { children: ReactNode }) {
-  const [paused, setPaused] = useState(false);
+  const dataSaver = useDataSaver();
+  // Until the reader chooses, data saving holds every card on its cover.
+  const [choice, setChoice] = useState<"play" | "pause" | null>(null);
+  const paused = choice ? choice === "pause" : dataSaver;
   const players = useRef(new Set<() => void>());
-  const pause = useCallback(() => setPaused(true), []);
+  const pause = useCallback(() => setChoice("pause"), []);
   const onResume = useCallback((play: () => void) => {
     const current = players.current;
     current.add(play);
@@ -35,7 +39,7 @@ export function NewsMotionGroup({ children }: { children: ReactNode }) {
   }, []);
 
   function resume() {
-    setPaused(false);
+    setChoice("play");
     // Call play during the gesture for browsers that block autoplay.
     for (const play of players.current) play();
   }
