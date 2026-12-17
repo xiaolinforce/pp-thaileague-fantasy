@@ -203,7 +203,7 @@
 .page .fixtureDate {
   margin: 0;
   padding: 12px 18px 2px;
-  color: var(--orange);
+  color: var(--orange-deep);
   font-size: 12px;
   font-weight: 400;
 }
