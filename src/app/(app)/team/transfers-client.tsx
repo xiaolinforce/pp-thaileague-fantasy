@@ -9,7 +9,14 @@ import {
   UserMinus,
   X,
 } from "lucide-react";
-import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 
 import { ClubColor } from "@/components/fantasy/club-colors";
 import {
@@ -328,10 +335,23 @@ export default function TransfersClient({
       ? expandedResults.limit
       : marketBatchSize;
   const visiblePlayers = players.slice(0, limit);
-  const nextBatch = Math.min(
-    players.length - visiblePlayers.length,
-    marketBatchSize,
-  );
+  const hasMorePlayers = visiblePlayers.length < players.length;
+  const loadMoreRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const sentinel = loadMoreRef.current;
+    if (!sentinel || !hasMorePlayers) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        observer.disconnect();
+        setExpandedResults({ filters, limit: limit + marketBatchSize });
+      },
+      { rootMargin: "0px 0px 320px 0px" },
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [filters, hasMorePlayers, limit]);
 
   const squadPlayers = members.flatMap((member) => {
     const player = member.fantasyPlayerId
@@ -412,6 +432,19 @@ export default function TransfersClient({
     setNationality("all");
     setSort("points");
   }
+
+  const resetFiltersButton = (
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      className="compact-market-reset-filters"
+      onClick={clearMarketFilters}
+      disabled={!hasActiveFilters}
+    >
+      {translate("ล้างตัวกรอง")}
+    </Button>
+  );
 
   const renderFilterOptions = (
     group: string,
@@ -692,16 +725,7 @@ export default function TransfersClient({
           </SelectContent>
         </Select>
       </div>
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        className="compact-market-reset-filters"
-        onClick={clearMarketFilters}
-        disabled={!hasActiveFilters}
-      >
-        {translate("ล้างตัวกรอง")}
-      </Button>
+      {!isDialog && resetFiltersButton}
     </div>
   );
 
@@ -829,6 +853,7 @@ export default function TransfersClient({
               closeLabel={translate("ปิดตัวกรอง")}
               sheetFooter={
                 <DialogFooter className="compact-market-filter-dialog-footer">
+                  {resetFiltersButton}
                   <DialogClose render={<Button />}>
                     {translate("เสร็จสิ้น")}
                   </DialogClose>
@@ -862,11 +887,7 @@ export default function TransfersClient({
           role="region"
           aria-label={`${translate("ตลาดนักเตะ")} · ${position === "ALL" ? translate("ทุกตำแหน่ง") : getLocalizedPositionLabel(position, language)}`}
         >
-          <p
-            role="status"
-            className="px-3 py-2 text-sm text-muted-foreground"
-            data-localize="off"
-          >
+          <p role="status" className="sr-only" data-localize="off">
             {language === "th"
               ? `แสดง ${visiblePlayers.length} จาก ${players.length} คน`
               : `Showing ${visiblePlayers.length} of ${players.length} players`}
@@ -931,7 +952,7 @@ export default function TransfersClient({
                   type="button"
                   className={
                     isOwned
-                      ? "transfer-player-action transfer-player-action--owned size-11! text-accent-foreground!"
+                      ? "transfer-player-action transfer-player-action--owned"
                       : "transfer-player-action"
                   }
                   disabled={
@@ -961,15 +982,7 @@ export default function TransfersClient({
                   }
                 >
                   {isOwned ? (
-                    <>
-                      <UserMinus size={18} aria-hidden="true" />
-                      <span
-                        className="text-[11px] font-semibold"
-                        data-localize="off"
-                      >
-                        {language === "th" ? "นำออก" : "Remove"}
-                      </span>
-                    </>
+                    <UserMinus size={15} aria-hidden="true" />
                   ) : (
                     <Plus size={13} aria-hidden="true" />
                   )}
@@ -977,36 +990,12 @@ export default function TransfersClient({
               </article>
             );
           })}
-          {nextBatch > 0 && (
-            <div className="p-3">
-              <Button
-                type="button"
-                variant="outline"
-                className="w-full"
-                onClick={(event) => {
-                  const list = event.currentTarget.closest(
-                    ".compact-market-list",
-                  );
-                  setExpandedResults({
-                    filters,
-                    limit: limit + marketBatchSize,
-                  });
-                  window.requestAnimationFrame(() => {
-                    list
-                      ?.querySelectorAll<HTMLButtonElement>(
-                        ".compact-market-player-button",
-                      )
-                      [visiblePlayers.length]?.focus();
-                  });
-                }}
-              >
-                <span data-localize="off">
-                  {language === "th"
-                    ? `ดูเพิ่มอีก ${nextBatch} คน`
-                    : `Show ${nextBatch} more`}
-                </span>
-              </Button>
-            </div>
+          {hasMorePlayers && (
+            <div
+              ref={loadMoreRef}
+              className="compact-market-load-more"
+              aria-hidden="true"
+            />
           )}
           {players.length === 0 && (
             <div className="empty-state compact-market-empty">
