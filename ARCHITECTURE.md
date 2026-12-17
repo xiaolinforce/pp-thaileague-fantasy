@@ -819,8 +819,10 @@ staged asset. It records the upload method, duration, source frame count when
 applicable, and size. The same media reference checks and scheduled sweep
 cover motion assets. The public news feed and Home carry the optional video
 URL with the still cover. Cards, articles and admin previews request motion
-only after a quarter of the cover has stayed in view for 250 ms and playback
-is allowed. A Save-Data or 2G-class report from the browser's Network
+only after the page has loaded, the cover image has finished, a quarter of
+the cover has stayed in view for 250 ms and playback is allowed, so motion
+never competes with the largest image. A reader's Play skips the cover wait.
+A Save-Data or 2G-class report from the browser's Network
 Information API starts playback paused until the reader chooses Play; browsers
 without that API keep the default. Home and the news feed each share an
 in-memory playback state between the heading control and all of that listing's

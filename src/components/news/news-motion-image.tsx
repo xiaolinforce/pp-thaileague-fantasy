@@ -71,6 +71,7 @@ function MotionPlayer({
   const pauseGroup = group?.pause;
   const onGroupResume = group?.onResume;
   const [inView, setInView] = useState(false);
+  const [coverReady, setCoverReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const [frameReady, setFrameReady] = useState(false);
   const dataSaver = useDataSaver();
@@ -91,7 +92,31 @@ function MotionPlayer({
   const userPaused = choice ? choice === "pause" : !group && dataSaver;
   const paused = userPaused || playBlocked;
   const visible = inView && pageVisible;
-  const shouldPlay = canPlay && visible && !paused && !group?.paused;
+  const allowed = canPlay && visible && !paused && !group?.paused;
+  const shouldPlay = allowed && coverReady;
+
+  useEffect(() => {
+    const element = frame.current;
+    if (!element) return;
+    // Automatic motion waits for the page and its own cover, so a clip never
+    // competes with the largest image for bandwidth. A reader's Play does not.
+    function checkCover() {
+      const cover = element?.querySelector("img");
+      if (document.readyState === "complete" && (!cover || cover.complete)) {
+        setCoverReady(true);
+      }
+    }
+    checkCover();
+    window.addEventListener("load", checkCover);
+    // Image load and error events do not bubble; capture them from the frame.
+    element.addEventListener("load", checkCover, true);
+    element.addEventListener("error", checkCover, true);
+    return () => {
+      window.removeEventListener("load", checkCover);
+      element.removeEventListener("load", checkCover, true);
+      element.removeEventListener("error", checkCover, true);
+    };
+  }, []);
 
   useEffect(() => {
     const element = frame.current;
@@ -153,8 +178,9 @@ function MotionPlayer({
   useEffect(() => {
     // Keep the video out of the network queue until the image is in view.
     if (shouldPlay) playVideo();
-    else video.current?.pause();
-  }, [playVideo, shouldPlay]);
+    // Waiting for the cover never stops a clip the reader started with Play.
+    else if (!allowed) video.current?.pause();
+  }, [allowed, playVideo, shouldPlay]);
 
   useEffect(() => {
     if (canPlay && visible) return onGroupResume?.(playVideo);
