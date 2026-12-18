@@ -28,12 +28,18 @@ import {
   MailCheck,
   FileInput,
   House,
-  LoaderCircle,
 } from "lucide-react";
 import Image from "next/image";
 import Link, { useLinkStatus } from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Fragment, useRef, useState, type ReactNode } from "react";
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { useFormStatus } from "react-dom";
 import { DevelopmentLanguageTester } from "@/components/fantasy/development-language-tester";
 import { Localized, useLanguage } from "@/components/fantasy/i18n";
@@ -230,10 +236,12 @@ function ManagerMenu({
   identity,
   pathname,
   onNavigate,
+  onNavigationStart,
 }: {
   identity: NonNullable<AppIdentity>;
   pathname: string;
   onNavigate?: () => void;
+  onNavigationStart: (href: string) => void;
 }) {
   const router = useRouter();
   const { requestNavigation, isBlocked } = useNavigationBlocker();
@@ -252,6 +260,7 @@ function ManagerMenu({
   ) => {
     if (!requestNavigation(event, href)) return;
     setOpen(false);
+    onNavigationStart(href);
     onNavigate?.();
   };
 
@@ -450,15 +459,64 @@ function ManagerMenu({
 
 /**
  * Public data routes render without a route skeleton so their first paint is
- * the real content; the clicked sidebar link shows progress instead.
+ * the real content. While the next page loads, the clicked sidebar link takes
+ * the selected treatment with a pulsing edge marker. It is absolutely
+ * positioned, so long labels keep their full width.
  */
 function NavigationPendingHint() {
   const { pending } = useLinkStatus();
   return pending ? (
-    <span className={`spin ${styles.navigationPending}`} aria-hidden="true">
-      <LoaderCircle size={16} strokeWidth={2} />
-    </span>
+    <span
+      className={`nav-pip ${styles.navigationPendingPip}`}
+      aria-hidden="true"
+    />
   ) : null;
+}
+
+const NAVIGATION_PROGRESS_TIMEOUT_MS = 15_000;
+
+/**
+ * A thin bar across the top of the viewport while a shell navigation loads.
+ * It stays visible after the compact drawer closes. Its state clears when the
+ * pathname changes, with a timeout for navigations that end on the same path.
+ */
+function useNavigationProgress(pathname: string) {
+  const [pendingFrom, setPendingFrom] = useState<string | null>(null);
+  const [settledPathname, setSettledPathname] = useState(pathname);
+
+  if (settledPathname !== pathname) {
+    setSettledPathname(pathname);
+    setPendingFrom(null);
+  }
+
+  useEffect(() => {
+    if (pendingFrom === null) return;
+    const timeout = window.setTimeout(
+      () => setPendingFrom(null),
+      NAVIGATION_PROGRESS_TIMEOUT_MS,
+    );
+    return () => window.clearTimeout(timeout);
+  }, [pendingFrom]);
+
+  const start = useCallback(
+    (href: string) => {
+      if (href.split(/[?#]/, 1)[0] === pathname) return;
+      setPendingFrom(pathname);
+    },
+    [pathname],
+  );
+
+  return { loading: pendingFrom !== null, start };
+}
+
+function NavigationProgressBar({ loading }: { loading: boolean }) {
+  return (
+    <div
+      className={styles.navigationProgress}
+      data-state={loading ? "loading" : "idle"}
+      aria-hidden="true"
+    />
+  );
 }
 
 function SidebarContent({
@@ -466,11 +524,13 @@ function SidebarContent({
   identity,
   adminAccess,
   onNavigate,
+  onNavigationStart,
 }: {
   pathname: string;
   identity: AppIdentity;
   adminAccess?: AdminAccess;
   onNavigate?: () => void;
+  onNavigationStart: (href: string) => void;
 }) {
   const { requestNavigation } = useNavigationBlocker();
   const { pointsEnabled } = useNavigationAvailability();
@@ -498,7 +558,9 @@ function SidebarContent({
         className={className}
         aria-current={ariaCurrent}
         onNavigate={(event) => {
-          if (requestNavigation(event, href)) onNavigate?.();
+          if (!requestNavigation(event, href)) return;
+          onNavigationStart(href);
+          onNavigate?.();
         }}
       >
         {children}
@@ -616,6 +678,7 @@ function SidebarContent({
             identity={identity}
             pathname={pathname}
             onNavigate={onNavigate}
+            onNavigationStart={onNavigationStart}
           />
         ) : null}
       </div>
@@ -636,6 +699,7 @@ export function AppShell({
   const pathname = usePathname();
   const identity = useAppIdentity();
   const [menuOpen, setMenuOpen] = useState(false);
+  const navigationProgress = useNavigationProgress(pathname);
   const hasSidebar =
     Boolean(identity || adminAccess) ||
     pathname === START_FANTASY_PATH ||
@@ -665,12 +729,14 @@ export function AppShell({
           {message("skipContent")}
         </a>
         {showDevelopmentLanguageTester ? <DevelopmentLanguageTester /> : null}
+        <NavigationProgressBar loading={navigationProgress.loading} />
         {hasSidebar && (
           <aside className="sidebar">
             <SidebarContent
               pathname={pathname}
               identity={identity}
               adminAccess={adminAccess}
+              onNavigationStart={navigationProgress.start}
             />
           </aside>
         )}
@@ -704,6 +770,7 @@ export function AppShell({
                     identity={identity}
                     adminAccess={adminAccess}
                     onNavigate={() => setMenuOpen(false)}
+                    onNavigationStart={navigationProgress.start}
                   />
                 </aside>
               </SheetContent>

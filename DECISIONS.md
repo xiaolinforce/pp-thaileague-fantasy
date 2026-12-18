@@ -1,5 +1,15 @@
 # Decision log
 
+## 2026-12-18 — Navigation progress replaces the sidebar spinner
+
+The spinner that followed the clicked sidebar label took width from the label,
+so long Thai and English labels wrapped while a page loaded. The clicked link
+now takes the selected treatment with a pulsing edge marker, and a thin bar
+grows across the top of the viewport. Both are absolutely positioned. The bar
+is the only feedback that survives the compact drawer and manager menu closing
+on click. It waits 150ms before appearing so fast navigations stay quiet, and
+it clears when the next page mounts or after 15 seconds.
+
 ## 2026-12-17 — Buffer error replays for a tenth of Production sessions
 
 Error-only Session Replay still records every sampled session in memory so a

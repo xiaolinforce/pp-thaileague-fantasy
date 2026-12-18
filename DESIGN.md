@@ -145,6 +145,12 @@ Reuse `AppShell` and `PageHeader` for product routes.
 - Points remains directly below Team. While Gameweek 1 is `open`, the Points
   link is disabled for Guest and member sessions and their direct `/points`
   requests return to Team. Visitors can still open the sign-in choices.
+- While a navigation link's page loads, the clicked link takes the selected
+  treatment with a pulsing orange edge marker, and a 3px orange bar grows
+  across the top of the viewport after 150ms. Neither adds width to the link,
+  so long labels do not wrap. The bar also covers navigation from the compact
+  drawer and manager menu, which close on click. Reduced motion keeps both
+  indicators still.
 - Preserve visible keyboard focus in both white and navy contexts and provide a
   skip link to the main content.
 

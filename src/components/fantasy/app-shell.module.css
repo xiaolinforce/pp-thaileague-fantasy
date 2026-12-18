@@ -42,11 +42,79 @@
   background: transparent;
 }
 
-.navigationPending {
-  display: inline-flex;
-  margin-inline-start: auto;
-  flex: 0 0 auto;
+/* While its page loads, the clicked link takes the selected treatment. */
+:global(.side-nav) a:has(> .navigationPendingPip) {
+  color: #fff;
+  background: rgba(245, 102, 23, 0.14);
+}
+
+:global(.side-nav) a:has(> .navigationPendingPip) svg {
   color: var(--orange);
+}
+
+:global(.side-nav):has(.navigationPendingPip)
+  a:global(.active):not(:has(> .navigationPendingPip)) {
+  color: #aeb7bd;
+  background: transparent;
+}
+
+:global(.side-nav):has(.navigationPendingPip)
+  a:global(.active):not(:has(> .navigationPendingPip))
+  svg {
+  color: inherit;
+}
+
+:global(.side-nav):has(.navigationPendingPip)
+  a:global(.active):not(:has(> .navigationPendingPip))
+  :global(.nav-pip) {
+  display: none;
+}
+
+.navigationPendingPip {
+  animation: navigation-pending-pulse 700ms ease-in-out infinite alternate;
+}
+
+@keyframes navigation-pending-pulse {
+  to {
+    opacity: 0.25;
+  }
+}
+
+.navigationProgress {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline: 0;
+  z-index: 70;
+  height: 3px;
+  background: var(--orange);
+  opacity: 0;
+  pointer-events: none;
+  transform-origin: left center;
+  transition: opacity 240ms ease-out 120ms;
+}
+
+/* Fast navigations finish inside the fade-in delay and never show the bar. */
+.navigationProgress[data-state="loading"] {
+  opacity: 1;
+  transition: opacity 120ms ease-out 150ms;
+  animation: navigation-progress-trickle 12s cubic-bezier(0.08, 0.8, 0.2, 1)
+    forwards;
+}
+
+@keyframes navigation-progress-trickle {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(0.92);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .navigationPendingPip,
+  .navigationProgress[data-state="loading"] {
+    animation: none;
+  }
 }
 
 .disabledNavigationLock {
