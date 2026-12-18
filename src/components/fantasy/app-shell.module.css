@@ -110,10 +110,23 @@
   }
 }
 
+/*
+ * The outgoing page cannot be used while the next one loads. Dimming waits
+ * 300ms so fast navigations do not flash; the navigation stays available.
+ */
+.mainContent[data-navigating] {
+  opacity: 0.55;
+  transition: opacity 240ms ease-out 300ms;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .navigationPendingPip,
   .navigationProgress[data-state="loading"] {
     animation: none;
+  }
+
+  .mainContent[data-navigating] {
+    transition: opacity 0s linear 300ms;
   }
 }
 

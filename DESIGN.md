@@ -149,8 +149,10 @@ Reuse `AppShell` and `PageHeader` for product routes.
   treatment with a pulsing orange edge marker, and a 3px orange bar grows
   across the top of the viewport after 150ms. Neither adds width to the link,
   so long labels do not wrap. The bar also covers navigation from the compact
-  drawer and manager menu, which close on click. Reduced motion keeps both
-  indicators still.
+  drawer and manager menu, which close on click. The outgoing page content
+  becomes inert and busy at once and dims to 55% after 300ms; the navigation,
+  compact Top bar and page scrolling stay available. Reduced motion keeps both
+  indicators still and dims without a fade.
 - Preserve visible keyboard focus in both white and navy contexts and provide a
   skip link to the main content.
 

@@ -8,7 +8,11 @@ now takes the selected treatment with a pulsing edge marker, and a thin bar
 grows across the top of the viewport. Both are absolutely positioned. The bar
 is the only feedback that survives the compact drawer and manager menu closing
 on click. It waits 150ms before appearing so fast navigations stay quiet, and
-it clears when the next page mounts or after 15 seconds.
+it clears when the next page mounts or after 15 seconds. The same state makes
+the outgoing page content inert, so a slow navigation cannot be followed by a
+click or form change on a page that is about to be replaced. The content dims
+only after 300ms; blur was rejected for its mobile rendering cost and because
+blurred Thai text reads as broken.
 
 ## 2026-12-17 — Buffer error replays for a tenth of Production sessions
 

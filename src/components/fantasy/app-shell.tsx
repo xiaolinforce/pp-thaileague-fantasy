@@ -477,8 +477,10 @@ const NAVIGATION_PROGRESS_TIMEOUT_MS = 15_000;
 
 /**
  * A thin bar across the top of the viewport while a shell navigation loads.
- * It stays visible after the compact drawer closes. Its state clears when the
- * pathname changes, with a timeout for navigations that end on the same path.
+ * It stays visible after the compact drawer closes. The same state makes the
+ * outgoing page content inert and, after a short delay, dims it. It clears
+ * when the pathname changes, with a timeout for navigations that end on the
+ * same path.
  */
 function useNavigationProgress(pathname: string) {
   const [pendingFrom, setPendingFrom] = useState<string | null>(null);
@@ -778,7 +780,14 @@ export function AppShell({
           ) : (
             compactTopbar
           )}
-          {localizeContent ? <Localized>{children}</Localized> : children}
+          <div
+            className={styles.mainContent}
+            data-navigating={navigationProgress.loading ? "" : undefined}
+            inert={navigationProgress.loading}
+            aria-busy={navigationProgress.loading || undefined}
+          >
+            {localizeContent ? <Localized>{children}</Localized> : children}
+          </div>
         </div>
       </div>
     </>
