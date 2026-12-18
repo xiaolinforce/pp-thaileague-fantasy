@@ -220,6 +220,25 @@ The Reference labels for Team and Points reflect the product owner's accepted
 baseline and their use as the source for `UI_PATTERNS.md`. This documentation
 change does not claim that every state has fresh screenshot evidence.
 
+### 2026-12-18 — News motion across browsers and connections
+
+- Playwright drove the local development server in Thai, in headless Google
+  Chrome, Firefox and WebKit. As in the lookahead pass, two appended feed
+  cards reused the Development motion article's cover and clip.
+- Home in Chrome: at 1440 × 900 the latest-news clip sat 646 px below the
+  viewport on arrival and was buffered without playing. At 375 × 812 it sat
+  1,760 px below and loaded nothing until 300 px below. In view, it played.
+- News feed in Chrome and Firefox at 1280 × 800: a row 860 px below loaded
+  nothing, a row 651 px below buffered both clips, and the row played in view.
+  Firefox at 375 × 812 matched the Chrome lookahead and playback results.
+- A fresh Chrome load with Save-Data emulated, and one with 2G-class emulated
+  latency, held the feed and article covers with no video source and showed
+  Play. The article's Play then loaded and played the clip.
+- Firefox and WebKit expose no Network Information API, so they kept the
+  default. Playwright's Windows WebKit set each source at the expected
+  distance, but it also failed to loop the clip on a bare test page. Its
+  playback therefore does not stand in for Safari, which was not exercised.
+
 ### 2026-12-18 — News motion lookahead
 
 - The local development server ran the news feed in the in-app Chromium
