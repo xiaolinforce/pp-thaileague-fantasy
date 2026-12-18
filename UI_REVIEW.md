@@ -220,6 +220,22 @@ The Reference labels for Team and Points reflect the product owner's accepted
 baseline and their use as the source for `UI_PATTERNS.md`. This documentation
 change does not claim that every state has fresh screenshot evidence.
 
+### 2026-12-18 — News motion lookahead
+
+- The local development server ran the news feed in the in-app Chromium
+  browser at 375 × 812 in Thai. The Development feed has one motion article,
+  so the appended batch was intercepted in the page. Its two cards reused that
+  article's cover and clip, with distinct query strings.
+- With the cards 401 and 780 px below the viewport, both buffered their full
+  three-second clip without playing. At 701 and 1,080 px, only the nearer card
+  loaded. Scrolled into view, both played.
+- With the listing paused, a card 680 px below loaded nothing. Play then
+  buffered it. With simulated Save-Data and the reader's Play, cards 301 and
+  680 px below loaded nothing until they entered the viewport.
+- The browser pane ran in the background, so timings allowed for throttled
+  timers. Home, Desktop widths, a real slow connection, Safari and Firefox
+  were not exercised.
+
 ### 2026-12-18 — News motion loading limits
 
 - The local development server ran in the in-app Chromium browser at 1024px in
