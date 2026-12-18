@@ -224,9 +224,13 @@ motion is enabled.
 Home, the news feed, the article and its preview show the still cover while
 optional silent motion loads. Video requests begin after the page and that
 cover image have loaded and at least a quarter of the image has stayed in the
-viewport for 250 ms, so covers scrolled past quickly stay still. Playback
-loops in place once a decoded frame is ready and
-pauses when less than a quarter is visible or the tab is hidden. The full news card opens its article.
+viewport for 250 ms, so covers scrolled past quickly stay still. On Home and
+the news feed, a loaded cover within one screen below the viewport for 250 ms
+buffers its clip without playing, so the next cards (about two on a phone)
+move as soon as they arrive. Save-Data, a 2G-class connection, reduced motion,
+a paused listing or a hidden tab prevents that lookahead. Playback loops in
+place once a decoded frame is ready and pauses when less than a quarter is
+visible or the tab is hidden. The full news card opens its article.
 One Play/Pause icon button controls all news cards in each listing. In the news
 feed it sits at the right of the page heading on Desktop and immediately before
 Search on smaller screens. On Home it sits beside View all in the latest-news

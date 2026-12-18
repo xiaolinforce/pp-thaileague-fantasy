@@ -21,6 +21,9 @@ const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
 // Load and play motion once a quarter of the cover stays in view briefly.
 const visibleRatio = 0.25;
 const visibleDwellMs = 250;
+// Listings buffer clips up to one screen below the viewport, about two cards
+// on a phone, so motion is ready as the reader scrolls on.
+const lookaheadMargin = "0px 0px 100% 0px";
 
 function subscribeToMotion(update: () => void) {
   const query = window.matchMedia(reducedMotionQuery);
@@ -70,7 +73,9 @@ function MotionPlayer({
   const group = useNewsMotionGroup();
   const pauseGroup = group?.pause;
   const onGroupResume = group?.onResume;
+  const listing = group !== null;
   const [inView, setInView] = useState(false);
+  const [nearView, setNearView] = useState(false);
   const [coverReady, setCoverReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const [frameReady, setFrameReady] = useState(false);
@@ -94,6 +99,15 @@ function MotionPlayer({
   const visible = inView && pageVisible;
   const allowed = canPlay && visible && !paused && !group?.paused;
   const shouldPlay = allowed && coverReady;
+  const shouldPreload =
+    listing &&
+    canPlay &&
+    nearView &&
+    pageVisible &&
+    coverReady &&
+    !paused &&
+    !group.paused &&
+    !dataSaver;
 
   useEffect(() => {
     const element = frame.current;
@@ -146,6 +160,38 @@ function MotionPlayer({
   }, []);
 
   useEffect(() => {
+    const element = frame.current;
+    if (!listing || !element || typeof IntersectionObserver === "undefined")
+      return;
+    let dwell: number | undefined;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        window.clearTimeout(dwell);
+        if (entry.isIntersecting) {
+          dwell = window.setTimeout(() => setNearView(true), visibleDwellMs);
+        } else {
+          setNearView(false);
+        }
+      },
+      { rootMargin: lookaheadMargin },
+    );
+    observer.observe(element);
+    return () => {
+      window.clearTimeout(dwell);
+      observer.disconnect();
+    };
+  }, [listing]);
+
+  useEffect(() => {
+    const element = video.current;
+    if (!shouldPreload || !element || element.hasAttribute("src")) return;
+    // Buffer the whole clip without playing it. React leaves the rendered
+    // preload="none" alone, so the attribute only changes here.
+    element.preload = "auto";
+    element.src = videoUrl;
+  }, [shouldPreload, videoUrl]);
+
+  useEffect(() => {
     const element = video.current;
     if (!element) return;
     return () => {
@@ -176,7 +222,8 @@ function MotionPlayer({
   }, [pauseGroup, videoUrl]);
 
   useEffect(() => {
-    // Keep the video out of the network queue until the image is in view.
+    // Outside the listing lookahead, keep the video out of the network queue
+    // until the image is in view.
     if (shouldPlay) playVideo();
     // Waiting for the cover never stops a clip the reader started with Play.
     else if (!allowed) video.current?.pause();
