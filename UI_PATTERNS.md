@@ -379,8 +379,8 @@ proven behaviors unless a deliberate product decision replaces them:
   notice above the pitch with only the negative amount. Read the scored
   deduction when available, otherwise the selection's settled deduction; hide
   it for zero.
-- Label provisional and final scores using the selected Gameweek's completion
-  state. Explain why an empty historical squad cannot be filled retroactively.
+- Label the primary score `คะแนน` until the selected Gameweek is complete, then
+  `คะแนน Final`. Explain why an empty historical squad cannot be filled retroactively.
 - Show the captain's contribution with the applied ×2 or ×3 multiplier.
   The bonus row is the displayed contribution minus the unmultiplied score.
   Include counted status alongside automatic substitution details.

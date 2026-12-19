@@ -150,7 +150,7 @@ export default async function PointsPage({
                 {translate(
                   points.fantasy.gameweek.scoreComplete
                     ? "คะแนน Final"
-                    : "คะแนนชั่วคราว",
+                    : "คะแนน",
                 )}
               </span>
             </article>
