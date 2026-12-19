@@ -220,6 +220,22 @@ The Reference labels for Team and Points reflect the product owner's accepted
 baseline and their use as the source for `UI_PATTERNS.md`. This documentation
 change does not claim that every state has fresh screenshot evidence.
 
+### 2026-12-19 — News motion load order
+
+- Playwright drove the local development server's Thai news feed at 1280 × 665
+  in headless Google Chrome and Firefox. Nine appended cards in three rows
+  reused the Development motion article's cover. Their clips were a local
+  test file answered after 600 ms.
+- With the first row in view, its three clips loaded together. The six below
+  then loaded one at a time. The previous code requested all nine at once.
+- With one clip in view never answering, the other two played and nothing
+  below the viewport loaded. In Chrome, a failed clip in view did not hold the
+  others back.
+- Pausing the listing started no new request, and Play continued the queue. In
+  Chrome, rows scrolled into view early loaded at once instead of waiting.
+- Home, Mobile widths, Safari, the Production media host and a real slow
+  connection were not exercised.
+
 ### 2026-12-18 — News motion across browsers and connections
 
 - Playwright drove the local development server in Thai, in headless Google
