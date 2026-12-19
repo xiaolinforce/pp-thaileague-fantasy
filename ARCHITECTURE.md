@@ -824,7 +824,10 @@ the cover has stayed in view for 250 ms and playback is allowed, so motion
 never competes with the largest image. A reader's Play skips the cover wait.
 Home and the news feed also buffer, without playing, a clip whose loaded cover
 has stayed within one screen below the viewport for 250 ms, unless the listing
-is paused, the tab is hidden, or reduced motion or data saving applies.
+is paused, the tab is hidden, or reduced motion or data saving applies. Each
+listing shares one load queue: clips in view load at once, and clips below the
+viewport wait for them, then load one at a time. A clip that stalls in view
+holds the lookahead back; a failed one does not.
 A Save-Data or 2G-class report from the browser's Network
 Information API starts playback paused until the reader chooses Play; browsers
 without that API keep the default. Home and the news feed each share an

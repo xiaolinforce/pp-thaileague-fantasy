@@ -235,7 +235,8 @@ cover image have loaded and at least a quarter of the image has stayed in the
 viewport for 250 ms, so covers scrolled past quickly stay still. On Home and
 the news feed, a loaded cover within one screen below the viewport for 250 ms
 buffers its clip without playing, so the next cards (about two on a phone)
-move as soon as they arrive. Save-Data, a 2G-class connection, reduced motion,
+move as soon as they arrive. These clips wait until every clip in view has
+loaded, then load one at a time. Save-Data, a 2G-class connection, reduced motion,
 a paused listing or a hidden tab prevents that lookahead. Playback loops in
 place once a decoded frame is ready and pauses when less than a quarter is
 visible or the tab is hidden. The full news card opens its article.

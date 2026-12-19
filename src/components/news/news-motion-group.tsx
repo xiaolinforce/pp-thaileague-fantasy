@@ -11,6 +11,10 @@ import {
 } from "react";
 import { Button } from "@/components/ui/button";
 import type { InterfaceLanguage } from "@/lib/auth/preferences";
+import {
+  createNewsMotionQueue,
+  type NewsMotionQueue,
+} from "./news-motion-queue";
 import styles from "./news.module.css";
 import { useDataSaver } from "./use-data-saver";
 
@@ -19,6 +23,7 @@ type MotionGroup = {
   pause: () => void;
   resume: () => void;
   onResume: (play: () => void) => () => void;
+  queue: NewsMotionQueue;
 };
 
 const NewsMotionContext = createContext<MotionGroup | null>(null);
@@ -28,6 +33,7 @@ export function NewsMotionGroup({ children }: { children: ReactNode }) {
   // Until the reader chooses, data saving holds every card on its cover.
   const [choice, setChoice] = useState<"play" | "pause" | null>(null);
   const paused = choice ? choice === "pause" : dataSaver;
+  const [queue] = useState(createNewsMotionQueue);
   const players = useRef(new Set<() => void>());
   const pause = useCallback(() => setChoice("pause"), []);
   const onResume = useCallback((play: () => void) => {
@@ -45,7 +51,9 @@ export function NewsMotionGroup({ children }: { children: ReactNode }) {
   }
 
   return (
-    <NewsMotionContext.Provider value={{ paused, pause, resume, onResume }}>
+    <NewsMotionContext.Provider
+      value={{ paused, pause, resume, onResume, queue }}
+    >
       {children}
     </NewsMotionContext.Provider>
   );

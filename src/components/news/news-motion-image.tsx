@@ -73,12 +73,14 @@ function MotionPlayer({
   const group = useNewsMotionGroup();
   const pauseGroup = group?.pause;
   const onGroupResume = group?.onResume;
+  const queue = group?.queue;
   const listing = group !== null;
   const [inView, setInView] = useState(false);
   const [nearView, setNearView] = useState(false);
   const [coverReady, setCoverReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const [frameReady, setFrameReady] = useState(false);
+  const [clipLoaded, setClipLoaded] = useState(false);
   const dataSaver = useDataSaver();
   // Until the reader chooses, data saving holds a standalone image still.
   const [choice, setChoice] = useState<"play" | "pause" | null>(null);
@@ -183,13 +185,22 @@ function MotionPlayer({
   }, [listing]);
 
   useEffect(() => {
-    const element = video.current;
-    if (!shouldPreload || !element || element.hasAttribute("src")) return;
-    // Buffer the whole clip without playing it. React leaves the rendered
-    // preload="none" alone, so the attribute only changes here.
-    element.preload = "auto";
-    element.src = videoUrl;
-  }, [shouldPreload, videoUrl]);
+    // Claim the connection before the cover is ready, so lookahead clips never
+    // start ahead of a card the reader can already see.
+    if (allowed && !clipLoaded) return queue?.claimVisible();
+  }, [allowed, clipLoaded, queue]);
+
+  useEffect(() => {
+    if (!shouldPreload || clipLoaded) return;
+    return queue?.requestPreload(() => {
+      const element = video.current;
+      if (!element || element.hasAttribute("src")) return;
+      // Buffer the whole clip without playing it. React leaves the rendered
+      // preload="none" alone, so the attribute only changes here.
+      element.preload = "auto";
+      element.src = videoUrl;
+    });
+  }, [clipLoaded, queue, shouldPreload, videoUrl]);
 
   useEffect(() => {
     const element = video.current;
@@ -247,6 +258,17 @@ function MotionPlayer({
     playVideo();
   }
 
+  function noteLoaded(element: HTMLVideoElement) {
+    // Idle alone can mean the browser has only deferred the clip. The last
+    // fetch can also end before the first frame decodes, so both events check.
+    if (
+      element.networkState === HTMLMediaElement.NETWORK_IDLE &&
+      element.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA
+    ) {
+      setClipLoaded(true);
+    }
+  }
+
   function revealVideo(element: HTMLVideoElement) {
     if (frameReady || firstFrame.current !== null) return;
     if (typeof element.requestVideoFrameCallback === "function") {
@@ -284,6 +306,8 @@ function MotionPlayer({
         aria-hidden="true"
         tabIndex={-1}
         onPlaying={(event) => revealVideo(event.currentTarget)}
+        onSuspend={(event) => noteLoaded(event.currentTarget)}
+        onCanPlayThrough={(event) => noteLoaded(event.currentTarget)}
         onError={() => setFailed(true)}
       />
       {canPlay && !group && (
