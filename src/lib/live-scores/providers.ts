@@ -553,11 +553,34 @@ async function discoverMatch(
     const matches = data.matches.filter((row) =>
       isSportScoreFixture(row, fixture),
     );
+    let row = matches[0];
     if (matches.length > 1) {
-      diagnostics?.push({ stage: "team-lookup", reason: "ambiguous-match" });
-      return null;
+      // An unplayed listing can survive alongside the actual match.
+      // Select a sole playing report only when all other rows have no score
+      // and are explicitly unplayed. The detail reader rechecks its identity.
+      const played = matches.filter(
+        (candidate) =>
+          sportPhase(candidate) !== null &&
+          count(candidate.home_score) !== undefined &&
+          count(candidate.away_score) !== undefined,
+      );
+      if (
+        played.length !== 1 ||
+        !matches.every(
+          (candidate) =>
+            candidate === played[0] ||
+            ((candidate.status === "upcoming" ||
+              candidate.status === "scheduled") &&
+              slug(candidate.status_text) === "not-started" &&
+              candidate.home_score == null &&
+              candidate.away_score == null),
+        )
+      ) {
+        diagnostics?.push({ stage: "team-lookup", reason: "ambiguous-match" });
+        return null;
+      }
+      row = played[0];
     }
-    const row = matches[0];
     if (!record(row)) {
       if (inspect) {
         for (const candidate of data.matches) {

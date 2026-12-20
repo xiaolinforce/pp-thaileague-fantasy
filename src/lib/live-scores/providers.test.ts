@@ -407,6 +407,46 @@ test("fails closed on ambiguous identities, wrong competition, kickoff, sides, s
   }
 });
 
+test("SportScore resolves a duplicate only when every other match is explicitly unplayed", async (t) => {
+  const unplayed = {
+    ...row,
+    status: "upcoming",
+    status_text: "Not started",
+    home_score: null,
+    away_score: null,
+    url: row.url.replace("123abc", "placeholder"),
+  };
+  let matches = [unplayed, row];
+  let detailId = "123abc";
+  const detailLookups: (string | null)[] = [];
+  t.mock.method(globalThis, "fetch", (url: URL) => {
+    if (url.pathname.endsWith("/match/"))
+      detailLookups.push(url.searchParams.get("id"));
+    return Response.json({
+      sport: "football",
+      updated: published,
+      matches,
+      match: { ...row, id: detailId },
+    });
+  });
+  const read = () =>
+    readSportScore({ ...fixture }, new AbortController().signal);
+  assert.equal((await read())?.home, 1);
+  assert.deepEqual(detailLookups, ["123abc"]);
+  detailId = "placeholder";
+  assert.equal(await read(), null);
+  detailId = "123abc";
+  for (matches of [
+    [row, { ...row, url: unplayed.url }],
+    [row, { ...unplayed, home_score: "0", away_score: "0" }],
+    [row, { ...unplayed, status: "postponed" }],
+    [unplayed, { ...unplayed, url: row.url }],
+  ]) {
+    assert.equal(await read(), null);
+  }
+  assert.deepEqual(detailLookups, ["123abc", "123abc"]);
+});
+
 test("uses away team's schedule when the home lookup misses, and shares a lookup within the same poll", async (t) => {
   let calls = 0;
   t.mock.method(globalThis, "fetch", (url: URL) => {

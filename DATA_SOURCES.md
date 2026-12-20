@@ -27,6 +27,10 @@ for the full lookup period.
   endpoint supplies the score, phase, minute when available, update time and
   reported goals and cards. The match dialog lists the reported events and
   preserves a missing player name as unknown.
+  When duplicate listings exist, use the only matching row with a playing
+  phase and valid score if every other row is explicitly unplayed with no
+  reported score. Verify the selected match again through its detail endpoint.
+  Multiple playing rows remain ambiguous.
   During League Cup extra time, verify a nonzero headline against the latest
   cumulative goal incident before accepting it. SportScore can count the
   regulation goals twice when its extra-time phase starts.
