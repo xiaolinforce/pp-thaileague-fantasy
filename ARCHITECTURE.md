@@ -817,7 +817,20 @@ validates the file, stores it, and returns a short-lived token bound to the
 article and editor. The revision-checked article save verifies and adopts the
 staged asset. It records the upload method, duration, source frame count when
 applicable, and size. The same media reference checks and scheduled sweep
-cover motion assets. The public news feed and Home carry the optional video
+cover motion assets.
+
+The scheduled sweep first limits stored motion to the 200 newest files, ranked
+by `publishedAt`, or `createdAt` for drafts, then by ID. Upload time has no
+effect, and articles sharing a file count once. Under the same advisory lock,
+one transaction clears the five video fields on older articles, increments
+their revision so an open editor must reload, and writes an
+`expire_news_article_video` audit entry. `updatedAt` stays because the editorial
+content did not change. The route expires the public news cache, then the sweep
+deletes the released files without the one-hour grace period. It checks current
+references again and keeps a file that a source link or a newer save uses. The
+store can exceed the limit between runs.
+
+The public news feed and Home carry the optional video
 URL with the still cover. Cards, articles and admin previews request motion
 only after the page has loaded, the cover image has finished, a quarter of
 the cover has stayed in view for 250 ms and playback is allowed, so motion

@@ -1,8 +1,12 @@
 import "server-only";
 
 import { BlobNotFoundError, del, head, list } from "@vercel/blob";
-import { sql } from "drizzle-orm";
-import { newsArticles } from "@/db/schema";
+import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
+import {
+  fantasyAdminAuditLog,
+  newsArticleClubs,
+  newsArticles,
+} from "@/db/schema";
 import { transactionDb } from "@/db/transaction";
 import {
   managedNewsImagePath,
@@ -11,6 +15,10 @@ import {
   newsVideoPrefix,
   unreferencedNewsMediaPaths,
 } from "@/lib/media/news-image-path";
+import {
+  newsVideoRetentionLimit,
+  selectRetainedNewsVideos,
+} from "@/lib/media/news-video-retention";
 
 export { newsMediaStoreId } from "@/lib/media/news-image-path";
 
@@ -60,10 +68,98 @@ export async function deleteUnreferencedNewsMedia(
   });
 }
 
-export async function sweepUnusedNewsMedia(storeId: string) {
+/**
+ * Return articles beyond the video limit to their still cover. Files stay in
+ * the store until the caller has invalidated cached news and runs the sweep.
+ */
+export async function removeExcessNewsVideos(storeId: string) {
+  return transactionDb.transaction(async (tx) => {
+    await lockNewsMedia(tx);
+    // Unpublishing skips the media lock, so hold the rows while ranking them.
+    const articles = await tx
+      .select({
+        id: newsArticles.id,
+        videoUrl: newsArticles.videoUrl,
+        publishedAt: newsArticles.publishedAt,
+        createdAt: newsArticles.createdAt,
+      })
+      .from(newsArticles)
+      .where(isNotNull(newsArticles.videoUrl))
+      .for("update");
+    const { articlesWithVideo, retainedPaths, removed } =
+      selectRetainedNewsVideos(articles, storeId);
+    const ids = removed.map(({ article }) => article.id);
+    const slugs: string[] = [];
+    if (ids.length) {
+      const rows = await tx
+        .select()
+        .from(newsArticles)
+        .where(inArray(newsArticles.id, ids));
+      const clubs = await tx
+        .select({
+          articleId: newsArticleClubs.articleId,
+          clubId: newsArticleClubs.clubId,
+        })
+        .from(newsArticleClubs)
+        .where(inArray(newsArticleClubs.articleId, ids));
+      for (const before of rows) {
+        // updatedAt stays: the editorial content did not change, and readers,
+        // the sitemap and the admin list use it as the last edit time.
+        const [after] = await tx
+          .update(newsArticles)
+          .set({
+            videoUrl: null,
+            videoSource: null,
+            videoDurationMs: null,
+            videoFrameCount: null,
+            videoSizeBytes: null,
+            revision: before.revision + 1,
+          })
+          .where(
+            and(
+              eq(newsArticles.id, before.id),
+              eq(newsArticles.revision, before.revision),
+            ),
+          )
+          .returning();
+        if (!after) throw new Error("News changed during video retention.");
+        const clubIds = clubs
+          .filter(({ articleId }) => articleId === before.id)
+          .map(({ clubId }) => clubId);
+        await tx.insert(fantasyAdminAuditLog).values({
+          action: "expire_news_article_video",
+          entityType: "news_article",
+          entityId: before.id,
+          reason: `Kept motion for the latest ${newsVideoRetentionLimit} articles with video`,
+          changedBy: "system:news-media",
+          before: { ...before, clubIds },
+          after: { ...after, clubIds },
+        });
+        slugs.push(before.slug);
+      }
+    }
+    return {
+      articlesWithVideo,
+      retainedPaths,
+      removedPaths: new Set(removed.map(({ path }) => path)),
+      slugs,
+    };
+  });
+}
+
+type VideoRetention = Pick<
+  Awaited<ReturnType<typeof removeExcessNewsVideos>>,
+  "retainedPaths" | "removedPaths"
+>;
+
+export async function sweepUnusedNewsMedia(
+  storeId: string,
+  { retainedPaths, removedPaths }: VideoRetention,
+) {
   const cutoff = Date.now() - uploadGracePeriodMs;
   const signal = AbortSignal.timeout(20_000);
   const batches: Map<string, number>[] = [];
+  const videos = new Map<string, { size: number; pending: boolean }>();
   let inspected = 0;
   for (const [prefix, pathFor] of [
     [newsImagePrefix, managedNewsImagePath],
@@ -77,15 +173,18 @@ export async function sweepUnusedNewsMedia(storeId: string) {
         cursor,
         abortSignal: signal,
       });
-      const candidates = new Map(
-        page.blobs
-          .filter(
-            (blob) =>
-              blob.uploadedAt.getTime() < cutoff &&
-              pathFor(blob.url, storeId) === blob.pathname,
-          )
-          .map((blob) => [blob.pathname, blob.size]),
-      );
+      const candidates = new Map<string, number>();
+      for (const { url, pathname, size, uploadedAt } of page.blobs) {
+        const managed = pathFor(url, storeId) === pathname;
+        // The grace period protects uploads awaiting a save, not files that
+        // the video limit has just taken off an article.
+        const pending =
+          uploadedAt.getTime() >= cutoff && !removedPaths.has(pathname);
+        if (managed && !pending) candidates.set(pathname, size);
+        if (prefix === newsVideoPrefix) {
+          videos.set(pathname, { size, pending: managed && pending });
+        }
+      }
       inspected += page.blobs.length;
       if (candidates.size) batches.push(candidates);
       if (page.hasMore && (!page.cursor || page.cursor === cursor)) {
@@ -95,14 +194,48 @@ export async function sweepUnusedNewsMedia(storeId: string) {
     } while (cursor);
   }
 
+  const videosBefore = videos.size;
   let deleted = 0;
   let deletedBytes = 0;
+  let videosDeleted = 0;
+  let videoBytesDeleted = 0;
   for (const candidates of batches) {
     const removed = await deleteUnreferencedNewsMedia(storeId, [
       ...candidates.keys(),
     ]);
-    deleted += removed.length;
-    for (const path of removed) deletedBytes += candidates.get(path) ?? 0;
+    for (const path of removed) {
+      const size = candidates.get(path) ?? 0;
+      deleted += 1;
+      deletedBytes += size;
+      if (videos.delete(path)) {
+        videosDeleted += 1;
+        videoBytesDeleted += size;
+      }
+    }
   }
-  return { inspected, deleted, deletedBytes };
+
+  let videoBytesRemaining = 0;
+  let videosPending = 0;
+  let videosBlocked = 0;
+  for (const [path, { size, pending }] of videos) {
+    videoBytesRemaining += size;
+    if (retainedPaths.has(path)) continue;
+    if (pending) videosPending += 1;
+    else videosBlocked += 1;
+  }
+  return {
+    inspected,
+    deleted,
+    deletedBytes,
+    videosBefore,
+    videosDeleted,
+    videoBytesDeleted,
+    /** Recent uploads that no ranked article uses yet. */
+    videosPending,
+    /** Files kept for another reference, or not generated by the app. */
+    videosBlocked,
+    videosRemaining: videos.size,
+    videoBytesRemaining,
+    videoLimitMet: videos.size <= newsVideoRetentionLimit,
+  };
 }

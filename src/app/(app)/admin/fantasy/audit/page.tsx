@@ -63,6 +63,7 @@ const actions: Record<string, string> = {
   update_news_article: "แก้ไขข่าว",
   publish_news_article: "เผยแพร่ข่าว",
   unpublish_news_article: "นำข่าวกลับเป็นฉบับร่าง",
+  expire_news_article_video: "นำวิดีโอเก่าออกจากข่าว",
 };
 
 const entityLabels: Record<string, string> = {

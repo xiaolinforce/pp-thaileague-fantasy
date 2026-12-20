@@ -62,6 +62,21 @@ upload. Saving a new article requires the linked store even for a still cover.
 `npm run dev` after linking a store. Without one, uploaded images load at their
 original size instead of through the image optimizer.
 
+`scripts/tests/news-media-maintenance.test.ts` runs the `news-media` route, its
+queries, and the Blob SDK against an in-memory database and a local Blob API.
+It covers the 200-video limit, recovery after failures, and route
+authorization. Run it after changing news media storage or cleanup:
+
+```bash
+node --conditions react-server --require ./scripts/windows-node-user-info-shim.cjs --import tsx --test scripts/tests/news-media-maintenance.test.ts
+```
+
+The route rejects requests outside Production. To rehearse cleanup on real
+files, call the functions in `src/data/news-media.ts` from a task-scoped script
+against the development branch and its Blob store. The sweep removes every
+unreferenced news file in the linked store, so the database and store must
+belong to the same environment.
+
 Better Auth 1.7.3 and later look up accounts by provider ID and account ID.
 Migration `0025_auth_account_provider_identity` makes the legacy `issuer`
 column optional and adds a unique provider/account index. It retains the

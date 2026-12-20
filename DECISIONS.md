@@ -38,6 +38,14 @@ navigation shows a spinner while the next page loads. Team, Points, Leagues,
 Profile, Settings and admin keep their skeletons because their reads are slower
 and per account.
 
+## 2026-12-20 — Keep motion for the 200 newest news articles
+
+The daily `news-media` schedule limits stored motion to 200 files, about 400 MiB
+at the 2 MiB upload limit. Article date decides the order so that editing an
+old story cannot displace a current one. Older articles keep their text, tags,
+sources and still cover. Restoring motion on one needs a new upload, and the
+next run removes it again while the article ranks outside the limit.
+
 ## 2026-12-17 — Store one motion video per news article
 
 The editorial form accepts a finished MP4 or converts an ordered image

@@ -1,4 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
+import { revalidatePath, revalidateTag } from "next/cache";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -26,8 +27,9 @@ export async function POST(request: Request) {
     return failure("unauthorized", 401);
   }
 
+  let articleVideosRemoved = 0;
   try {
-    const { newsMediaStoreId, sweepUnusedNewsMedia } =
+    const { newsMediaStoreId, removeExcessNewsVideos, sweepUnusedNewsMedia } =
       await import("@/data/news-media");
     const storeId = newsMediaStoreId();
     if (!storeId) {
@@ -35,15 +37,36 @@ export async function POST(request: Request) {
       return failure("maintenance_not_configured", 503);
     }
 
-    const { inspected, deleted, deletedBytes } =
-      await sweepUnusedNewsMedia(storeId);
-    const counts = { inspected, deleted, deletedBytes };
-    console.info(
-      JSON.stringify({ event: "news_media_maintenance_completed", ...counts }),
-    );
+    const retention = await removeExcessNewsVideos(storeId);
+    articleVideosRemoved = retention.slugs.length;
+    if (articleVideosRemoved) {
+      const { PUBLIC_NEWS_CACHE_TAG } = await import("@/data/news");
+      // Queue this before deleting files so a failed sweep still refreshes news.
+      revalidateTag(PUBLIC_NEWS_CACHE_TAG, { expire: 0 });
+      revalidatePath("/");
+      revalidatePath("/news");
+      for (const slug of retention.slugs) revalidatePath(`/news/${slug}`);
+    }
+
+    const counts = {
+      articlesWithVideo: retention.articlesWithVideo,
+      articleVideosRemoved,
+      ...(await sweepUnusedNewsMedia(storeId, retention)),
+    };
+    const log = JSON.stringify({
+      event: "news_media_maintenance_completed",
+      ...counts,
+    });
+    if (counts.videoLimitMet) console.info(log);
+    else console.warn(log);
     return Response.json({ ok: true, ...counts }, { headers });
   } catch {
-    console.error("News media maintenance failed.");
+    console.error(
+      JSON.stringify({
+        event: "news_media_maintenance_failed",
+        articleVideosRemoved,
+      }),
+    );
     return failure("maintenance_failed", 500);
   }
 }

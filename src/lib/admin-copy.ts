@@ -411,6 +411,7 @@ export const adminTranslations: Record<string, string> = {
   แก้ไขข่าว: "Edit news article",
   เผยแพร่ข่าว: "Publish news article",
   นำข่าวกลับเป็นฉบับร่าง: "Return news article to draft",
+  นำวิดีโอเก่าออกจากข่าว: "Remove older news video",
   บทความข่าว: "News article",
   เพิ่มรายการตารางคะแนน: "Add standings competition",
   แก้ไขรายการตารางคะแนน: "Edit standings competition",

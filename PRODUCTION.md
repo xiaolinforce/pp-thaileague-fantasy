@@ -55,11 +55,25 @@ news upload and cleanup paths stay under `images/news/`.
 News edits remove replaced files from the linked store after saving and
 checking current image and source links on all news articles, including
 drafts. The `news-media` schedule retries cleanup each day at 03:13 Bangkok time.
-It checks files under `images/news/` that were uploaded more than an hour ago.
+It checks files under `images/news/` and `videos/news/` that were uploaded more
+than an hour ago. It also keeps motion for only the 200 newest articles with
+video and returns older articles to their still cover.
 Run the Production schedule on demand from Vercel's Schedules dashboard and
-verify the `news_media_maintenance_completed` runtime log for inspected,
-deleted, and deleted-byte counts. Historical audit URLs may refer to a deleted
-file.
+verify the `news_media_maintenance_completed` runtime log. Besides inspected,
+deleted, and deleted-byte counts, it reports:
+
+- `articlesWithVideo` before the run and `articleVideosRemoved`;
+- `videosBefore`, `videosDeleted`, `videoBytesDeleted`, `videosRemaining`, and
+  `videoBytesRemaining`, counted from the Blob listing;
+- `videosPending` for recent uploads no ranked article uses, and
+  `videosBlocked` for files another reference still needs or the app did not
+  generate; and
+- `videoLimitMet`, which is false with a warning-level log while more than 200
+  files remain.
+
+A `news_media_maintenance_failed` log may follow a committed removal. Those
+articles already show their still cover, and the next run deletes the leftover
+files. Historical audit URLs may refer to a deleted file.
 
 ## 2026-11-05 — Sentry incident follow-up
 
