@@ -344,6 +344,13 @@
       "when": 1797445092669,
       "tag": "0048_news_motion",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1797768972988,
+      "tag": "0049_flashscore_police_tero_alias",
+      "breakpoints": true
     }
   ]
 }

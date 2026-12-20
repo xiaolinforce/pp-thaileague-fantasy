@@ -126,5 +126,9 @@
   "0048_news_motion": {
     "sha256": "c455c19f18e4e8605aa17b868e1b304c43fe747de1a4e6a9ddc7fa694fb53d86",
     "compatibility": "compatible"
+  },
+  "0049_flashscore_police_tero_alias": {
+    "sha256": "5720d5e678dfb0f487ac7596ce63020964a27567546bcf9f50c63bdd4cf70820",
+    "compatibility": "compatible"
   }
 }
