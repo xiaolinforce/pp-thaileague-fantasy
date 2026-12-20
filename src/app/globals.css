@@ -1636,6 +1636,22 @@ textarea:focus-visible {
   overflow-wrap: anywhere;
 }
 
+.team-player-detail-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.team-player-detail-grid > div {
+  min-width: 0;
+  padding-inline: 10px;
+  overflow-wrap: anywhere;
+}
+
+@media (width < 24rem) {
+  .team-player-detail-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .player-match-sections {
   display: grid;
   gap: 16px;
@@ -3046,7 +3062,7 @@ textarea:focus-visible {
   margin-bottom: 14px;
 }
 
-@media (width < 48rem) {
+@media (width < 80rem) {
   .compact-transfer-market .compact-transfer-stats {
     margin-bottom: 0;
   }
@@ -3069,7 +3085,7 @@ textarea:focus-visible {
   pointer-events: none;
 }
 
-@media (width >= 48rem) {
+@media (width >= 80rem) {
   .compact-position-quota-stats {
     display: none;
   }
@@ -3086,8 +3102,8 @@ textarea:focus-visible {
   text-align: center;
 }
 
-@media (width < 48rem) {
-  .compact-transfer-stats {
+@media (width < 80rem) {
+  .compact-transfer-market .compact-transfer-stats {
     border-radius: 14px 14px 0 0;
   }
 }
@@ -3646,6 +3662,63 @@ textarea:focus-visible {
   margin-top: 8px;
 }
 
+.team-draft-status {
+  margin: 14px 14px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--ink);
+  background: var(--warm);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.team-draft-status > :first-child {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.team-draft-status__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.team-draft-status__actions > button {
+  min-width: 0;
+  padding: 4px 10px;
+  min-height: 32px;
+  white-space: normal;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.compact-transfer-market .team-draft-status {
+  margin-bottom: 10px;
+}
+
+.team-draft-status__actions .team-captain-choice {
+  max-width: 100%;
+  min-width: 0;
+  background: var(--paper);
+  font-size: 13px;
+}
+
+@media (width >= 80rem) {
+  .team-draft-status--market {
+    display: none;
+  }
+}
+
 .squad-revert-button svg {
   flex: 0 0 auto;
 }
@@ -3845,6 +3918,14 @@ textarea:focus-visible {
 }
 
 @media (width < 80rem) {
+  .market-detail-lineup-action {
+    display: none;
+  }
+
+  .modal-actions:has(> .market-detail-lineup-action) {
+    grid-template-columns: 1fr;
+  }
+
   .squad-token-shell:not(.vacant-squad-token-shell):hover {
     transform: none;
   }
@@ -4051,7 +4132,15 @@ textarea:focus-visible {
 
 @media (width >= 80rem) {
   .squad-token-actions {
+    left: calc(50% + 34px);
+    padding-inline-start: 2px;
     display: flex;
+  }
+
+  .squad-token-actions .squad-token-action {
+    width: 24px;
+    height: 24px;
+    flex-basis: 24px;
   }
 
   .squad-token-shell:not(.vacant-squad-token-shell) .squad-token-action {
@@ -9727,7 +9816,10 @@ body {
   }
 
   .compact-market-filter-dialog-trigger {
-    width: 160px;
+    width: max-content;
+    min-width: 160px;
+    max-width: calc(100% - 20px);
+    white-space: nowrap;
     margin: 8px auto 4px;
     padding: 0 12px;
     min-height: 32px;
@@ -9842,7 +9934,10 @@ body {
   }
 
   .compact-market-filter-dialog-trigger {
-    width: 160px;
+    width: max-content;
+    min-width: 160px;
+    max-width: calc(100% - 20px);
+    white-space: nowrap;
     margin: 8px auto 4px;
     padding: 0 12px;
     min-height: 32px;

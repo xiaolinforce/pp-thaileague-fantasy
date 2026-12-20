@@ -242,12 +242,16 @@ proven behaviors unless a deliberate product decision replaces them:
 - After the final Gameweek closes, keep the latest squad available read-only,
   replace the countdown with an explicit completed-season label, and keep
   transfers, chips, swaps, removals, auto-fill, and saving unavailable.
+  When the deadline passes during editing, display the latest confirmed
+  selection and chip, clear unsaved navigation protection, and refresh the
+  server state. Explain that the saved team is in use or that an unsaved
+  opening team will score zero.
 - Keep lineup management and player discovery in one workspace. Desktop shows
   pitch and market side by side; Tablet and Mobile use state-preserving tabs
   that remain available below the compact Top bar after the manager scrolls
   past their original position. Each compact workspace remembers its own
   document scroll position so returning to a previously visited tab restores
-  the manager's place.
+  the manager's place. Reset the market position when its filters change.
 - Place the label above the squad's player-name display selector below 24rem
   so both languages have the full width available.
 - A new team presents 15 visible position-locked vacancies. An untouched empty
@@ -283,15 +287,18 @@ proven behaviors unless a deliberate product decision replaces them:
   remain distinguishable without relying only on color.
 - Keep the save action on the pitch near validation. Disable it while pending,
   after the deadline, when no change exists, or while the draft is invalid, and
-  make the reason understandable.
-- Show the destructive start-of-Gameweek restore action in the pitch's
-  secondary-action stack only while an editable saved or local change can be
-  reverted, placing it below Auto-fill when both actions are visible. Run it
-  immediately without confirmation as a local draft change; it must not write
+  make the reason understandable. Show the squad count, saved/unsaved status,
+  captaincy and active chip in the workspace. When a complete draft needs a
+  captain or vice-captain, show the missing role and a selector of eligible
+  starters on both compact tabs before enabling Save.
+- Show the labeled destructive start-of-Gameweek restore action in the squad
+  status area only while an editable saved or local change can be reverted.
+  Run it immediately without confirmation as a local draft change; it must not write
   a selection, revision, or ownership update. In a team's opening Gameweek,
-  label the action as clearing all 15 slots. In every Gameweek, leave the
-  restored draft visibly unsaved and require the manager to use Save before
-  any database state changes.
+  label the action as clearing the entire draft. Offer Undo to recover the
+  previous draft until the manager changes the restored draft or saves. In
+  every Gameweek, leave the restored draft visibly unsaved and require the
+  manager to use Save before any database state changes.
 - Auto-fill is secondary, fills vacancies only, preserves selected players,
   ignores visible market filters, leaves the result unsaved, and communicates
   pending and failure states.
@@ -299,9 +306,14 @@ proven behaviors unless a deliberate product decision replaces them:
   disclosed in compact modes. Wildcard remains unavailable in Gameweek 1.
 - Order market filters by the user's narrowing task. Keep exact two-tier
   limits visible with a written over-limit state and an accessible explanation.
+  Show club and nationality violations in the market as well as on the squad
+  so the manager can resolve them while choosing players. Distinguish a full
+  Level 1 quota from a squad exceeding its quota.
 - On Mobile and Tablet, keep the market quota and filter-action group sticky
   below the compact workspace tabs. Open filters in the shared dialog from the
-  `กรองนักเตะ` action, preserving the current filter selections.
+  `กรองนักเตะ (X)` action, preserving the current filter selections. Count active
+  query, club, position, nationality, and tier filters, excluding sort order.
+  Provide Clear filters directly in the empty results state.
 - In the filter dialog, show the exact typed query as the first search option,
   followed by up to ten distinct player names from the current filtered market
   results. Search matches Thai and English names and short names, and suggestions
@@ -320,13 +332,17 @@ proven behaviors unless a deliberate product decision replaces them:
 - Present market quotas as a navy scoreboard with a narrow orange edge, muted
   light labels, white counts, and an orange free-transfer count. Preserve the
   red points-deduction badge when free transfers are exceeded.
-- On Mobile, join the current goalkeeper, defender, midfielder, and forward
-  quotas beneath the free-transfer and foreign-player row in the same scoreboard.
+- On Mobile and Tablet, join the current goalkeeper, defender, midfielder, and
+  forward quotas beneath the free-transfer and foreign-player row in the same scoreboard.
   Use fine light dividers and rounded outer corners rather than separate cells.
 - Show unlimited transfers throughout each team's first playing Gameweek,
   including teams joining after Gameweek 1, with an infinity symbol plus an
   accessible written label.
 - Player detail opens in the shared dialog so selection context is not lost.
+  Identify season total points separately from the latest match's points and
+  its Gameweek. On Mobile and Tablet, the dialog opened from a market row
+  offers Remove for an owned player. Lineup and captaincy actions remain
+  available from the pitch and in the Desktop market dialog.
 - On Mobile and Tablet (below 1280px), tapping an occupied pitch or bench token first
   opens a modal spotlight around that token with a vertical column of 44px
   icon buttons: Remove, Swap, Captain, Vice-captain, and More information.
@@ -340,8 +356,8 @@ proven behaviors unless a deliberate product decision replaces them:
   vacancy. Tablet keeps its established token geometry while adopting this
   compact action behavior.
 - On Desktop (1280px and above), editable occupied-token actions appear in a
-  vertical column to the right of the player. Hovering over the token or the
-  column area reveals the actions, as does focusing the token or an action
+  vertical column of 24px buttons to the right of the player. Hovering over the
+  token or the column area reveals the actions, as does focusing the token or an action
   with the keyboard. Starter tokens add compact captain and vice-captain
   controls alongside the persistent role badge:
   an unassigned starter exposes both controls, the captain exposes only the
@@ -352,6 +368,7 @@ proven behaviors unless a deliberate product decision replaces them:
 - While selecting a swap target, activating an eligible occupied or vacant
   slot completes the swap. Clicking or tapping anywhere else cancels the swap
   without changing the draft or activating another control on that click.
+  On Desktop, Escape also cancels the swap and returns focus to the source.
 
 The exact pitch geometry, player-token placement, tier meter, and market-row
 layout are Team-specific patterns. Reuse their underlying identity and

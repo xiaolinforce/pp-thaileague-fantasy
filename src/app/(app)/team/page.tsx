@@ -21,6 +21,7 @@ export default async function TeamPage() {
   ]);
   return (
     <TeamClient
+      key={fantasy.gameweek.id}
       data={await getTeamPlayerData(data, fantasy)}
       fantasy={fantasy}
       showSquadGuidance={

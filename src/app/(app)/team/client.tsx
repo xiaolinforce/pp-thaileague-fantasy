@@ -82,6 +82,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { toast } from "@/components/ui/sonner";
+import { Button } from "@/components/ui/button";
 import type { FantasyState } from "@/data/fantasy";
 import {
   saveFantasySelectionAction,
@@ -844,6 +845,7 @@ export default function TeamClient({
   const { setNavigationBlocked } = useNavigationBlocker();
   const [selected, setSelected] = useState<CompetitionPlayerView | null>(null);
   const [playerDetailsOpen, setPlayerDetailsOpen] = useState(false);
+  const [detailsFromMarket, setDetailsFromMarket] = useState(false);
   const [mobileSelection, setMobileSelection] =
     useState<MobilePlayerSelection | null>(null);
   const playerDetailsTrigger = useRef<HTMLButtonElement | null>(null);
@@ -858,12 +860,17 @@ export default function TeamClient({
   const [preferredVacancySlotId, setPreferredVacancySlotId] = useState<
     string | null
   >(null);
-  const [activeChip, setActiveChip] = useState<FantasyChip | null>(
+  const initialChip =
     fantasy.gameweek.number < THAI_LEAGUE_FANTASY_RULES.wildcardStartGameweek &&
-      fantasy.selection.activeChip === "wildcard"
+    fantasy.selection.activeChip === "wildcard"
       ? null
-      : fantasy.selection.activeChip,
-  );
+      : fantasy.selection.activeChip;
+  const [draftChip, setActiveChip] = useState(initialChip);
+  const [remainingMs, setRemainingMs] = useState<number | null>(null);
+  const isEditable =
+    fantasy.gameweek.status === "open" &&
+    (remainingMs === null || remainingMs > 0);
+  const deadline = Date.parse(fantasy.gameweek.deadlineAt);
   const playersByFantasyId = useMemo(
     () =>
       new Map(
@@ -885,9 +892,41 @@ export default function TeamClient({
       ),
     [playersByFantasyId],
   );
-  const [members, setMembers] = useState<DraftLineupMember[]>(() =>
+  const [draftMembers, setMembers] = useState<DraftLineupMember[]>(() =>
     createSelectionDraft(fantasy.selection.members),
   );
+  const [acknowledgedSelection, setAcknowledgedSelection] = useState<{
+    revision: number;
+    members: readonly SelectionDraftSource[];
+    activeChip: FantasyChip | null;
+  }>(() => ({
+    revision: fantasy.selection.revision,
+    members: fantasy.selection.members,
+    activeChip: initialChip,
+  }));
+  // A successful save can arrive before router.refresh() returns newer props.
+  // Once locked, always show the most recent confirmed selection we know about.
+  const savedSelection =
+    fantasy.selection.revision >= acknowledgedSelection.revision
+      ? {
+          members: fantasy.selection.members,
+          activeChip: initialChip,
+        }
+      : acknowledgedSelection;
+  const savedMembers = savedSelection.members;
+  const savedChip = savedSelection.activeChip;
+  const lockedMembers = useMemo(
+    () => createSelectionDraft(savedMembers),
+    [savedMembers],
+  );
+  const members = isEditable ? draftMembers : lockedMembers;
+  const activeChip = isEditable ? draftChip : savedChip;
+  const [undoRevert, setUndoRevert] = useState<{
+    members: DraftLineupMember[];
+    activeChip: FantasyChip | null;
+    resetMembers: DraftLineupMember[];
+    resetChip: FantasyChip | null;
+  } | null>(null);
   const [savedPlayersBySlot, setSavedPlayersBySlot] =
     useState<SavedDraftPlayersBySlot>(() =>
       captureSavedDraftPlayers(members, playerPositionsById),
@@ -895,9 +934,11 @@ export default function TeamClient({
   const [isPending, startTransition] = useTransition();
   const [, startAutoFillTransition] = useTransition();
   const [isAutoFilling, setIsAutoFilling] = useState(false);
-  const [remainingMs, setRemainingMs] = useState<number | null>(null);
   const [workspaceView, setWorkspaceView] =
     useState<TeamWorkspaceView>("squad");
+  const workspaceScrollPositions = useRef<
+    Partial<Record<TeamWorkspaceView, number>>
+  >({});
   const [squadSecondaryDisplay, setSquadSecondaryDisplay] =
     useState<SquadSecondaryDisplay>("club");
   const [marketPosition, setMarketPosition] = useState("ALL");
@@ -916,6 +957,11 @@ export default function TeamClient({
     }
   };
 
+  const scrollToWorkspace = () =>
+    document
+      .querySelector(".unified-team-workspace")
+      ?.scrollIntoView({ block: "start" });
+
   const changeWorkspaceView = (nextView: TeamWorkspaceView) => {
     if (nextView === workspaceView) {
       return;
@@ -933,15 +979,40 @@ export default function TeamClient({
           topbar.getBoundingClientRect().bottom,
       ) <= 1;
 
+    const isCompact = window.matchMedia("(width < 80rem)").matches;
+    if (isCompact)
+      workspaceScrollPositions.current[workspaceView] = window.scrollY;
     setWorkspaceView(nextView);
-    if (window.matchMedia("(width < 80rem)").matches && tabsArePinned) {
+    if (isCompact) {
       window.requestAnimationFrame(() => {
-        document
-          .querySelector(".unified-team-workspace")
-          ?.scrollIntoView({ block: "start" });
+        const previousScroll = workspaceScrollPositions.current[nextView];
+        if (previousScroll !== undefined) {
+          window.scrollTo({ top: previousScroll, behavior: "instant" });
+        } else if (tabsArePinned) {
+          scrollToWorkspace();
+        }
       });
     }
   };
+
+  const resetMarketScroll = useCallback(() => {
+    delete workspaceScrollPositions.current.market;
+    if (!window.matchMedia("(width < 80rem)").matches) return;
+    const market = document.querySelector(".team-workspace--market");
+    const tabs = document.querySelector(".team-workspace-tabs-sticky");
+    const topbar = document.querySelector(".compact-topbar");
+    if (
+      market &&
+      tabs &&
+      topbar &&
+      tabs.getBoundingClientRect().top <=
+        topbar.getBoundingClientRect().bottom + 1
+    ) {
+      window.requestAnimationFrame(() =>
+        market.scrollIntoView({ block: "start" }),
+      );
+    }
+  }, []);
 
   const replaceDraftMembers = (nextMembers: DraftLineupMember[]) => {
     if (!canEditNow()) return;
@@ -1189,13 +1260,9 @@ export default function TeamClient({
   const selectedPlayerName = selected
     ? translate(localize(selected.name, language))
     : "";
-  const isEditable =
-    fantasy.gameweek.status === "open" &&
-    (remainingMs === null || remainingMs > 0);
   const showPurchaseGuidance =
     (showSquadGuidance || isGuest) && isEditable && vacancies.length > 0;
   const interactionsDisabled = !isEditable || isAutoFilling;
-  const deadline = Date.parse(fantasy.gameweek.deadlineAt);
   // Background tabs can delay the countdown callback until after the deadline.
   function canEditNow() {
     return !interactionsDisabled && Date.now() < deadline;
@@ -1204,16 +1271,6 @@ export default function TeamClient({
   const remainingDays = Math.floor(remaining / 86_400_000);
   const remainingHours = Math.floor((remaining % 86_400_000) / 3_600_000);
   const remainingMinutes = Math.floor((remaining % 3_600_000) / 60_000);
-  const savedMembers = useMemo(
-    () =>
-      fantasy.selection.members.map((member) => ({
-        fantasyPlayerId: member.fantasyPlayerId,
-        lineupRole: member.lineupRole,
-        benchOrder: member.benchOrder,
-        captainRole: member.captainRole,
-      })),
-    [fantasy.selection.members],
-  );
   const completeSelectionMembers = useMemo(
     () => getCompleteSelectionMembers(members),
     [members],
@@ -1351,19 +1408,25 @@ export default function TeamClient({
     [members],
   );
   const hasUnsavedChanges =
-    !haveSameSelectionMembers(draftSelectionMembers, savedMembers) ||
-    activeChip !== fantasy.selection.activeChip;
+    isEditable &&
+    (!haveSameSelectionMembers(draftSelectionMembers, savedMembers) ||
+      activeChip !== savedChip);
   const hasSavedChanges =
     fantasy.selection.baselineMembers !== null &&
     (!haveSameSelectionMembers(
       savedMembers,
       fantasy.selection.baselineMembers,
     ) ||
-      fantasy.selection.activeChip !== fantasy.selection.baselineActiveChip);
+      savedChip !== fantasy.selection.baselineActiveChip);
   const canRevertTeam =
     isEditable &&
     (hasUnsavedChanges || hasSavedChanges) &&
     fantasy.selection.baselineMembers !== null;
+  const canUndoRevert =
+    isEditable &&
+    undoRevert !== null &&
+    draftMembers === undoRevert.resetMembers &&
+    draftChip === undoRevert.resetChip;
 
   const getSwapState = (slotId: string): PlayerSwapState | undefined => {
     if (!swapFrom) return undefined;
@@ -1396,12 +1459,20 @@ export default function TeamClient({
 
   useEffect(() => {
     let timer: number | undefined;
+    let refreshed = false;
     const updateRemaining = () => {
       window.clearTimeout(timer);
       const remaining = Math.max(0, deadline - Date.now());
       setRemainingMs(remaining);
       if (!remaining || fantasy.gameweek.status !== "open") {
         setSwapFrom(null);
+        if (!refreshed) {
+          refreshed = true;
+          setMobileSelection(null);
+          setMobileVacancy(null);
+          setPlayerDetailsOpen(false);
+          if (fantasy.gameweek.status === "open") router.refresh();
+        }
         return;
       }
       timer = window.setTimeout(updateRemaining, Math.min(30_000, remaining));
@@ -1412,7 +1483,7 @@ export default function TeamClient({
       window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", updateRemaining);
     };
-  }, [deadline, fantasy.gameweek.status]);
+  }, [deadline, fantasy.gameweek.status, router]);
 
   useEffect(() => {
     setNavigationBlocked(hasUnsavedChanges);
@@ -1432,6 +1503,30 @@ export default function TeamClient({
   useEffect(() => {
     if (!swapFrom) return;
 
+    const source = document.querySelector<HTMLElement>(".swap-source");
+    if (window.matchMedia("(width >= 80rem)").matches) {
+      source?.querySelector<HTMLButtonElement>(":scope > button")?.focus({
+        preventScroll: true,
+      });
+    }
+
+    const cancelSwapOnEscape = (event: KeyboardEvent) => {
+      if (
+        event.key !== "Escape" ||
+        !window.matchMedia("(width >= 80rem)").matches
+      )
+        return;
+      event.preventDefault();
+      setSwapFrom(null);
+      window.requestAnimationFrame(() => {
+        source
+          ?.querySelector<HTMLButtonElement>(
+            ":scope > .squad-token, :scope > .vacant-squad-slot",
+          )
+          ?.focus({ preventScroll: true });
+      });
+    };
+
     const cancelSwapOnOutsideClick = (event: MouseEvent) => {
       if (
         event.target instanceof Element &&
@@ -1448,8 +1543,11 @@ export default function TeamClient({
     };
 
     document.addEventListener("click", cancelSwapOnOutsideClick, true);
-    return () =>
+    document.addEventListener("keydown", cancelSwapOnEscape);
+    return () => {
       document.removeEventListener("click", cancelSwapOnOutsideClick, true);
+      document.removeEventListener("keydown", cancelSwapOnEscape);
+    };
   }, [swapFrom]);
 
   const saveTeam = () => {
@@ -1476,6 +1574,12 @@ export default function TeamClient({
         if (result.ok) {
           if (result.firstSquadSaved) trackEvent("first_squad_saved");
           selectionRevision.current = result.revision;
+          setAcknowledgedSelection({
+            revision: result.revision,
+            members: completeSelectionMembers,
+            activeChip,
+          });
+          setUndoRevert(null);
           setSavedPlayersBySlot(
             captureSavedDraftPlayers(submittedMembers, playerPositionsById),
           );
@@ -1512,10 +1616,10 @@ export default function TeamClient({
   };
 
   const applyRevertedTeam = (
-    restoredMembers: readonly SelectionDraftSource[],
+    restoredMembers: DraftLineupMember[],
     restoredChip: FantasyChip | null,
   ) => {
-    setMembers(createSelectionDraft(restoredMembers));
+    setMembers(restoredMembers);
     setActiveChip(restoredChip);
     setSwapFrom(null);
     setPlayerDetailsOpen(false);
@@ -1527,7 +1631,16 @@ export default function TeamClient({
     if (!canRevertTeam || !baselineMembers || isPending || !canEditNow()) {
       return;
     }
-    applyRevertedTeam(baselineMembers, fantasy.selection.baselineActiveChip);
+    const resetMembers = createSelectionDraft(baselineMembers);
+    const resetChip = fantasy.selection.baselineActiveChip;
+    setUndoRevert({ members, activeChip, resetMembers, resetChip });
+    applyRevertedTeam(resetMembers, resetChip);
+  };
+
+  const undoRevertedTeam = () => {
+    if (!undoRevert || !canUndoRevert || isPending || !canEditNow()) return;
+    applyRevertedTeam(undoRevert.members, undoRevert.activeChip);
+    setUndoRevert(null);
   };
 
   const autoFillVacancies = () => {
@@ -1568,7 +1681,8 @@ export default function TeamClient({
         !isEditable ||
         !hasUnsavedChanges ||
         hasVacancies ||
-        hasClientValidationErrors
+        hasClientValidationErrors ||
+        captaincyValidationMessages.length > 0
       }
       aria-busy={isPending}
       title={
@@ -1576,9 +1690,11 @@ export default function TeamClient({
           ? "ปิดรับการจัดทีมแล้ว"
           : hasClientValidationErrors
             ? clientValidationMessages[0]
-            : !hasUnsavedChanges
-              ? "ยังไม่มีการเปลี่ยนแปลง"
-              : undefined
+            : captaincyValidationMessages.length > 0
+              ? captaincyValidationMessages[0]
+              : !hasUnsavedChanges
+                ? "ยังไม่มีการเปลี่ยนแปลง"
+                : undefined
       }
     >
       {isPending ? (
@@ -1698,7 +1814,11 @@ export default function TeamClient({
     setPlayerDetailsOpen(false);
   };
 
-  const openPlayerDetails = (player: CompetitionPlayerView) => {
+  const openPlayerDetails = (
+    player: CompetitionPlayerView,
+    fromMarket = false,
+  ) => {
+    setDetailsFromMarket(fromMarket);
     setSelected(player);
     setPlayerDetailsOpen(true);
   };
@@ -1746,6 +1866,7 @@ export default function TeamClient({
     setPreferredVacancySlotId(slotId);
     setMarketPosition(position);
     if (window.matchMedia("(width < 80rem)").matches) {
+      resetMarketScroll();
       changeWorkspaceView("market");
       window.requestAnimationFrame(() => {
         document
@@ -1753,6 +1874,140 @@ export default function TeamClient({
           ?.focus({ preventScroll: true });
       });
     }
+  };
+
+  const renderCaptainChoice = (role: "captain" | "vice_captain") => {
+    const playerId = role === "captain" ? captainId : viceCaptainId;
+    const otherId = role === "captain" ? viceCaptainId : captainId;
+    const label = translate(role === "captain" ? "กัปตัน" : "รองกัปตัน");
+    const player = playerId ? playersByFantasyId.get(playerId) : null;
+    if (player) {
+      return (
+        <span>
+          {label} · {localize(player.shortName, language)}
+        </span>
+      );
+    }
+    if (hasVacancies || !isEditable) return null;
+    const placeholder = translate(
+      role === "captain" ? "เลือกกัปตัน" : "เลือกรองกัปตัน",
+    );
+    return (
+      <Select<string>
+        value={null}
+        disabled={interactionsDisabled || isPending}
+        onValueChange={(value) => {
+          const chosen = value ? playersByFantasyId.get(value) : null;
+          if (chosen) assignCaptain(chosen, role);
+        }}
+      >
+        <SelectTrigger
+          className="team-captain-choice max-w-full"
+          aria-label={placeholder}
+        >
+          <SelectValue placeholder={placeholder} />
+        </SelectTrigger>
+        <SelectContent>
+          {starterSlots.flatMap(({ player: starter }) =>
+            starter?.fantasyPlayerId && starter.fantasyPlayerId !== otherId
+              ? [
+                  <SelectItem
+                    key={starter.fantasyPlayerId}
+                    value={starter.fantasyPlayerId}
+                  >
+                    {localize(starter.name, language)}
+                  </SelectItem>,
+                ]
+              : [],
+          )}
+        </SelectContent>
+      </Select>
+    );
+  };
+
+  const renderDraftStatus = (inMarket = false) => {
+    const chipLabel = activeChip
+      ? translate(
+          {
+            triple_captain: "กัปตัน ×3",
+            bench_boost: "นับตัวสำรอง",
+            wildcard: "ซื้อขายตัวอิสระ",
+          }[activeChip],
+        )
+      : null;
+    return (
+      <div
+        className={`team-draft-status${inMarket ? " team-draft-status--market" : ""}`}
+        data-localize="off"
+      >
+        <div role="status">
+          <strong>
+            {isEditable
+              ? translate("นักเตะ {count}/15 คน").replace(
+                  "{count}",
+                  String(squadPlayers.length),
+                )
+              : translate(
+                  fantasy.gameweek.status === "planned"
+                    ? "ยังไม่เปิดรับการจัดทีม"
+                    : savedMembers.length === 15
+                      ? "หมดเวลาแล้ว ระบบใช้ทีมที่บันทึกล่าสุด"
+                      : "หมดเวลาแล้ว ยังไม่ได้บันทึกทีมครบ 15 คน เกมวีคนี้จะไม่ได้คะแนน",
+                )}
+          </strong>
+          {isEditable && (
+            <div>
+              {hasUnsavedChanges
+                ? translate("ยังไม่ได้บันทึกการเปลี่ยนแปลง")
+                : savedMembers.length === 15
+                  ? translate("บันทึกทีมแล้ว")
+                  : translate("ยังไม่ได้บันทึกทีม")}
+            </div>
+          )}
+          {isEditable &&
+            captaincyValidationMessages.map((message) => (
+              <div key={message}>{message}</div>
+            ))}
+          {chipLabel && (
+            <div>
+              {translate("ตัวช่วยพิเศษที่ใช้งาน")} · {chipLabel}
+            </div>
+          )}
+        </div>
+        <div className="team-draft-status__actions">
+          {renderCaptainChoice("captain")}
+          {renderCaptainChoice("vice_captain")}
+          {!inMarket && canRevertTeam && (
+            <Button
+              type="button"
+              variant="destructive"
+              className="squad-revert-button"
+              disabled={isPending || isAutoFilling}
+              onClick={revertTeam}
+            >
+              <RotateCcw size={15} aria-hidden="true" />
+              {translate(
+                fantasy.team.openingGameweek
+                  ? "ล้างร่างทั้งทีม"
+                  : "คืนทีมต้นเกมวีค",
+              )}
+            </Button>
+          )}
+          {canUndoRevert && (
+            <Button
+              type="button"
+              variant="outline"
+              className="squad-undo-revert-button"
+              disabled={isPending || isAutoFilling}
+              onClick={undoRevertedTeam}
+            >
+              <Undo2 size={15} aria-hidden="true" />
+              {translate("เลิกทำ")}
+            </Button>
+          )}
+        </div>
+      </div>
+    );
   };
 
   const selectVacancy = (
@@ -2116,58 +2371,37 @@ export default function TeamClient({
                 <span>{transferWarningMessage}</span>
               </div>
             ) : null}
+            {renderDraftStatus()}
             <div className="squad-pitch">
               <div className="squad-pitch-actions">
                 {saveButton}
-                {(vacancies.length > 0 || canRevertTeam) && (
+                {vacancies.length > 0 && (
                   <div className="squad-pitch-secondary-actions">
-                    {vacancies.length > 0 && (
-                      <button
-                        type="button"
-                        className="secondary-button compact-auto-fill-button squad-pitch-action squad-auto-fill-button"
-                        disabled={!isEditable || isAutoFilling}
-                        onClick={autoFillVacancies}
-                        aria-busy={isAutoFilling}
-                        title={
-                          !isEditable
-                            ? translate("ปิดรับการจัดทีมแล้ว")
-                            : undefined
-                        }
-                      >
-                        {isAutoFilling ? (
-                          <LoaderCircle
-                            className="spin"
-                            size={15}
-                            aria-hidden="true"
-                          />
-                        ) : (
-                          <WandSparkles size={15} aria-hidden="true" />
-                        )}
-                        {isAutoFilling
-                          ? translate("กำลังเติม…")
-                          : translate("จัดตัวอัตโนมัติ")}
-                      </button>
-                    )}
-                    {canRevertTeam && (
-                      <button
-                        type="button"
-                        className="secondary-button compact-auto-fill-button danger-button squad-pitch-action squad-revert-button"
-                        disabled={isPending || isAutoFilling}
-                        onClick={revertTeam}
-                        aria-label={translate(
-                          fantasy.team.openingGameweek
-                            ? "ล้างทีม"
-                            : "คืนทีมต้นเกมวีค",
-                        )}
-                        title={translate(
-                          fantasy.team.openingGameweek
-                            ? "ล้างทีม"
-                            : "ย้อนคืนนักเตะเป็นตอนเริ่มเกมวีค",
-                        )}
-                      >
-                        <RotateCcw size={15} aria-hidden="true" />
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      className="secondary-button compact-auto-fill-button squad-pitch-action squad-auto-fill-button"
+                      disabled={!isEditable || isAutoFilling}
+                      onClick={autoFillVacancies}
+                      aria-busy={isAutoFilling}
+                      title={
+                        !isEditable
+                          ? translate("ปิดรับการจัดทีมแล้ว")
+                          : undefined
+                      }
+                    >
+                      {isAutoFilling ? (
+                        <LoaderCircle
+                          className="spin"
+                          size={15}
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <WandSparkles size={15} aria-hidden="true" />
+                      )}
+                      {isAutoFilling
+                        ? translate("กำลังเติม…")
+                        : translate("จัดตัวอัตโนมัติ")}
+                    </button>
                   </div>
                 )}
               </div>
@@ -2317,13 +2551,16 @@ export default function TeamClient({
             onMembersChange={replaceDraftMembers}
             onPlayerSelect={(player) => {
               playerDetailsTrigger.current = null;
-              openPlayerDetails(player);
+              openPlayerDetails(player, true);
             }}
             onPlayerRemove={removePlayer}
             isAutoFilling={isAutoFilling}
             preferredVacancySlotId={preferredVacancySlotId}
             position={marketPosition}
             onPositionChange={setMarketPosition}
+            onFiltersChange={resetMarketScroll}
+            validationMessages={isEditable ? clientValidationMessages : []}
+            draftStatus={renderDraftStatus(true)}
           />
         </div>
       </main>
@@ -2390,10 +2627,21 @@ export default function TeamClient({
                 </div>
               </div>
             </div>
-            <div className="player-detail-grid">
+            <div className="player-detail-grid team-player-detail-grid">
               <div>
-                <span>คะแนนล่าสุด</span>
+                <span>คะแนนรวมฤดูกาล</span>
                 <strong>{selected.points}</strong>
+              </div>
+              <div>
+                <span>
+                  {translate("คะแนนนัดล่าสุด")}
+                  {selected.recentMatches[0] &&
+                    ` · GW${selected.recentMatches[0].matchweek}`}
+                </span>
+                <strong>{selected.recentMatches[0]?.points ?? "—"}</strong>
+                {!selected.recentMatches[0] && (
+                  <span>{translate("ยังไม่มีผลการแข่งขัน")}</span>
+                )}
               </div>
               <div>
                 <span>ฟอร์ม</span>
@@ -2484,7 +2732,7 @@ export default function TeamClient({
                   </button>
                   <button
                     type="button"
-                    className="secondary-button"
+                    className={`secondary-button${detailsFromMarket ? " market-detail-lineup-action" : ""}`}
                     disabled={
                       interactionsDisabled ||
                       !selectedMember ||
@@ -2496,7 +2744,7 @@ export default function TeamClient({
                   </button>
                   <button
                     type="button"
-                    className="secondary-button"
+                    className={`secondary-button${detailsFromMarket ? " market-detail-lineup-action" : ""}`}
                     disabled={
                       interactionsDisabled ||
                       selectedMember.lineupRole !== "starter"
@@ -2513,7 +2761,7 @@ export default function TeamClient({
                   </button>
                   <button
                     type="button"
-                    className="secondary-button"
+                    className={`secondary-button${detailsFromMarket ? " market-detail-lineup-action" : ""}`}
                     disabled={
                       interactionsDisabled ||
                       selectedMember.lineupRole !== "starter"

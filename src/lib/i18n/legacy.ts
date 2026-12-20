@@ -216,6 +216,23 @@ const translations: Record<string, string> = {
   คงเหลือ: "Remaining",
   จัดทีมอัตโนมัติ: "Auto Pick",
   คะแนนล่าสุด: "Latest Points",
+  คะแนนรวมฤดูกาล: "Season total points",
+  คะแนนนัดล่าสุด: "Last match points",
+  "นักเตะ {count}/15 คน": "{count}/15 players",
+  บันทึกทีมแล้ว: "Team saved",
+  ยังไม่ได้บันทึกทีม: "Team not saved yet",
+  ยังไม่เปิดรับการจัดทีม: "Team selection has not opened yet",
+  "หมดเวลาแล้ว ระบบใช้ทีมที่บันทึกล่าสุด":
+    "Deadline passed. Your last saved team is in use.",
+  "หมดเวลาแล้ว ยังไม่ได้บันทึกทีมครบ 15 คน เกมวีคนี้จะไม่ได้คะแนน":
+    "Deadline passed. No complete squad was saved, so you will score zero this Gameweek.",
+  เลือกกัปตัน: "Choose captain",
+  เลือกรองกัปตัน: "Choose vice-captain",
+  ตัวช่วยพิเศษที่ใช้งาน: "Active chip",
+  ล้างร่างทั้งทีม: "Clear entire draft",
+  เลิกทำ: "Undo",
+  "ระดับ 1 ครบ {count} คนแล้ว กรุณาเลือกระดับ 2 หรือเปลี่ยนผู้เล่นระดับ 1 ออก":
+    "You already have {count} Level 1 players. Choose a Level 2 player or remove a Level 1 player first.",
   "5 นัดล่าสุด": "Last 5 Matches",
   "5 โปรแกรมถัดไป": "Next 5 Fixtures",
   เหย้า: "Home",

@@ -6,6 +6,7 @@ import {
   CircleHelp,
   Plus,
   Search,
+  TriangleAlert,
   UserMinus,
   X,
 } from "lucide-react";
@@ -202,6 +203,9 @@ export default function TransfersClient({
   preferredVacancySlotId,
   position,
   onPositionChange,
+  onFiltersChange,
+  validationMessages = [],
+  draftStatus,
 }: {
   data: CompetitionDataset;
   fantasy: FantasyState;
@@ -215,6 +219,9 @@ export default function TransfersClient({
   preferredVacancySlotId: string | null;
   position: string;
   onPositionChange: (position: string) => void;
+  onFiltersChange?: () => void;
+  validationMessages?: readonly string[];
+  draftStatus?: ReactNode;
 }) {
   const { language, message, translate } = useLanguage();
   const filterGroupId = useId();
@@ -330,6 +337,13 @@ export default function TransfersClient({
     nationality,
     sort,
   ]);
+  const previousFilters = useRef(filters);
+  const filtersAtDialogOpen = useRef(filters);
+  useEffect(() => {
+    if (previousFilters.current === filters) return;
+    previousFilters.current = filters;
+    onFiltersChange?.();
+  }, [filters, onFiltersChange]);
   const limit =
     expandedResults.filters === filters
       ? expandedResults.limit
@@ -378,6 +392,11 @@ export default function TransfersClient({
   const tierQuotaSummary = translate("ระดับ 1: {count}/{limit} คน")
     .replace("{count}", String(levelOne))
     .replace("{limit}", String(tierOneLimit));
+  const tierPurchaseBlockedMessage = isTierQuotaOver
+    ? translate("ซื้อระดับ 1 คนใหม่ไม่ได้ขณะยังเกินโควตา")
+    : translate(
+        "ระดับ 1 ครบ {count} คนแล้ว กรุณาเลือกระดับ 2 หรือเปลี่ยนผู้เล่นระดับ 1 ออก",
+      ).replace("{count}", String(tierOneLimit));
   function choosePlayer(player: CompetitionPlayerView) {
     if (isAutoFilling) return;
     if (!isEditable) {
@@ -387,7 +406,7 @@ export default function TransfersClient({
     if (!player.fantasyPlayerId || player.isAvailable === false) return;
     if (ownedIds.has(player.fantasyPlayerId)) return;
     if (isTierPurchaseBlocked(player)) {
-      toast.error(translate("ซื้อระดับ 1 คนใหม่ไม่ได้ขณะยังเกินโควตา"));
+      toast.error(tierPurchaseBlockedMessage);
       return;
     }
     const nextMembers = fillPreferredOrFirstMatchingDraftVacancy(
@@ -398,6 +417,29 @@ export default function TransfersClient({
     );
     if (!nextMembers) return;
     onMembersChange(nextMembers);
+
+    const clubLimit = THAI_LEAGUE_FANTASY_RULES.sameClubLimit;
+    const foreignLimit = THAI_LEAGUE_FANTASY_RULES.foreignPlayerLimit;
+    const clubCount = squadPlayers.filter(
+      (selected) => selected.clubId === player.clubId,
+    ).length;
+    const warnings: string[] = [];
+    if (clubCount >= clubLimit) {
+      warnings.push(
+        translate("คุณเลือกผู้เล่นจากสโมสร {club} เกิน {count} คน")
+          .replace("{club}", localize(player.club, language))
+          .replace("{count}", String(clubLimit)),
+      );
+    }
+    if (!player.isThai && foreignPlayers >= foreignLimit) {
+      warnings.push(
+        translate("คุณเลือกผู้เล่นต่างชาติเกิน {count} คน").replace(
+          "{count}",
+          String(foreignLimit),
+        ),
+      );
+    }
+    for (const warning of warnings) toast.warning(warning);
   }
 
   function isTierPurchaseBlocked(player: CompetitionPlayerView) {
@@ -416,13 +458,15 @@ export default function TransfersClient({
     );
   }
 
-  const hasActiveFilters =
-    query !== "" ||
-    clubId !== "all" ||
-    position !== "ALL" ||
-    tier !== "all" ||
-    nationality !== "all" ||
-    sort !== "points";
+  const activeFilterCount = [
+    query !== "",
+    clubId !== "all",
+    position !== "ALL",
+    tier !== "all",
+    nationality !== "all",
+  ].filter(Boolean).length;
+  const hasActiveFilters = activeFilterCount > 0 || sort !== "points";
+  const filterButtonLabel = `${translate("กรองนักเตะ")} (${activeFilterCount})`;
 
   function clearMarketFilters() {
     setQuery("");
@@ -843,9 +887,17 @@ export default function TransfersClient({
               </div>
             ))}
           </div>
-          <Dialog>
+          <Dialog
+            onOpenChange={(open) => {
+              if (open) filtersAtDialogOpen.current = filters;
+            }}
+            onOpenChangeComplete={(open) => {
+              if (!open && filtersAtDialogOpen.current !== filters)
+                onFiltersChange?.();
+            }}
+          >
             <DialogTrigger className="compact-market-filter-dialog-trigger">
-              {translate("กรองนักเตะ")}
+              {filterButtonLabel}
             </DialogTrigger>
             <DialogContent
               mobileLayout="sheet"
@@ -871,7 +923,7 @@ export default function TransfersClient({
           >
             <AccordionItem value="filters">
               <AccordionTrigger className="compact-market-filter-trigger">
-                {translate("กรองนักเตะ")}
+                {filterButtonLabel}
               </AccordionTrigger>
               <AccordionContent className="compact-market-filter-content">
                 {renderMarketFilters()}
@@ -879,6 +931,21 @@ export default function TransfersClient({
             </AccordionItem>
           </Accordion>
         </div>
+        {draftStatus}
+        {validationMessages.length > 0 && (
+          <div className="pb-3">
+            {validationMessages.map((validationMessage) => (
+              <div
+                key={validationMessage}
+                className="squad-validation-alert"
+                role="alert"
+              >
+                <TriangleAlert size={18} aria-hidden="true" />
+                <span>{validationMessage}</span>
+              </div>
+            ))}
+          </div>
+        )}
         <div
           className="compact-market-list"
           tabIndex={-1}
@@ -971,7 +1038,7 @@ export default function TransfersClient({
                   }
                   title={
                     tierBlocked
-                      ? translate("ซื้อระดับ 1 คนใหม่ไม่ได้ขณะยังเกินโควตา")
+                      ? tierPurchaseBlockedMessage
                       : isOwned
                         ? language === "th"
                           ? `ลบ ${localize(player.name, language)} ออกจากทีม`
@@ -1000,6 +1067,17 @@ export default function TransfersClient({
               <Search size={24} />
               <h3>ไม่พบนักเตะ</h3>
               <p>ลองเปลี่ยนคำค้นหาหรือตัวกรอง</p>
+              {hasActiveFilters && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="mt-3"
+                  onClick={clearMarketFilters}
+                >
+                  {translate("ล้างตัวกรอง")}
+                </Button>
+              )}
             </div>
           )}
         </div>

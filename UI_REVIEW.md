@@ -302,6 +302,27 @@ change does not claim that every state has fresh screenshot evidence.
   errors. No provider was reporting a real match, so the switch from the
   badge to an arriving score was not observed.
 
+### 2026-12-20 — Team draft and market interactions
+
+- Localhost Chromium used the real Team components and current CSS with
+  isolated account, squad, clock, and server-action fixtures. The compact
+  market dialog offered Remove only for owned players, while the pitch detail
+  and Desktop market dialog retained lineup and captaincy actions.
+- Both languages showed separate season and last-match points, including the
+  no-recent-match state. Completing 15 slots without captaincy left Save
+  disabled. Selecting the missing roles from starters enabled it.
+- The deadline restored the acknowledged squad, captaincy, and chip, removed
+  the dirty-state guard, and explained the unsaved opening-team case. Local
+  reset and Undo recovered the previous draft without a server write.
+- Tablet displayed position quotas and restored independent tab scroll
+  positions. Changing a market filter reset the market scroll position.
+  The filter count, direct empty-state reset, club and nationality warnings,
+  and full Level 1 message were exercised. Desktop 24px token controls fit a
+  five-player row at 1280px, and Escape ended a keyboard swap.
+- Document widths fit at 320, 360, 768, 1280, and 1920px in both languages.
+  These checks used simulated save and refresh responses; no authenticated
+  account or database selection was modified.
+
 ### 2026-12-17 — Team market and Points display cleanup
 
 - The local browser pane checked a Guest `/team` after the deadline at 375×812
