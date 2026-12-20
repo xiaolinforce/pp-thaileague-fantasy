@@ -8,6 +8,7 @@ import {
   newsArticles,
 } from "@/db/schema";
 import { transactionDb } from "@/db/transaction";
+import { withBlobDeadline } from "@/lib/media/blob-deadline";
 import {
   managedNewsImagePath,
   managedNewsVideoPath,
@@ -37,7 +38,7 @@ export async function lockNewsMedia(tx: Transaction) {
 // Call while holding the same lock as cleanup to prevent adopting a deleted URL.
 export async function newsMediaExists(path: string) {
   try {
-    await head(path, { abortSignal: AbortSignal.timeout(5_000) });
+    await withBlobDeadline(5_000, (abortSignal) => head(path, { abortSignal }));
     return true;
   } catch (error) {
     if (error instanceof BlobNotFoundError) return false;
@@ -62,7 +63,9 @@ export async function deleteUnreferencedNewsMedia(
       .from(newsArticles);
     const unused = unreferencedNewsMediaPaths(candidates, articles, storeId);
     if (unused.length) {
-      await del(unused, { abortSignal: AbortSignal.timeout(8_000) });
+      await withBlobDeadline(8_000, (abortSignal) =>
+        del(unused, { abortSignal }),
+      );
     }
     return unused;
   });
@@ -157,7 +160,7 @@ export async function sweepUnusedNewsMedia(
   { retainedPaths, removedPaths }: VideoRetention,
 ) {
   const cutoff = Date.now() - uploadGracePeriodMs;
-  const signal = AbortSignal.timeout(20_000);
+  const listingEnds = Date.now() + 20_000;
   const batches: Map<string, number>[] = [];
   const videos = new Map<string, { size: number; pending: boolean }>();
   let inspected = 0;
@@ -167,12 +170,10 @@ export async function sweepUnusedNewsMedia(
   ] as const) {
     let cursor: string | undefined;
     do {
-      const page = await list({
-        prefix,
-        limit: 100,
-        cursor,
-        abortSignal: signal,
-      });
+      const page = await withBlobDeadline(
+        Math.max(0, listingEnds - Date.now()),
+        (abortSignal) => list({ prefix, limit: 100, cursor, abortSignal }),
+      );
       const candidates = new Map<string, number>();
       for (const { url, pathname, size, uploadedAt } of page.blobs) {
         const managed = pathFor(url, storeId) === pathname;

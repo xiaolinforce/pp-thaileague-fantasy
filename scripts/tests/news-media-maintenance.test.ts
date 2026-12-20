@@ -423,6 +423,24 @@ test("a Blob failure leaves no article pointing at a removed file", async () => 
   assert.equal(withVideo().length, 200);
 });
 
+test("an unreachable Blob API releases the cleanup at its deadline", async () => {
+  seed(1);
+  const api = process.env.VERCEL_BLOB_API_URL;
+  process.env.VERCEL_BLOB_API_URL = "http://127.0.0.1:9";
+  process.env.VERCEL_BLOB_RETRIES = "10";
+  const started = Date.now();
+  try {
+    await assert.rejects(
+      media.deleteUnreferencedNewsMedia(storeId, [clip(1, "Stale")]),
+      /timed out/,
+    );
+    assert.ok(Date.now() - started < 10_000);
+  } finally {
+    process.env.VERCEL_BLOB_API_URL = api;
+    process.env.VERCEL_BLOB_RETRIES = "0";
+  }
+});
+
 test("a save during the run keeps the file it adopted", async () => {
   seed(201);
   beforeDelete = () => {

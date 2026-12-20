@@ -828,7 +828,9 @@ their revision so an open editor must reload, and writes an
 content did not change. The route expires the public news cache, then the sweep
 deletes the released files without the one-hour grace period. It checks current
 references again and keeps a file that a source link or a newer save uses. The
-store can exceed the limit between runs.
+store can exceed the limit between runs. Blob calls made while holding the
+lock end at a fixed deadline, because the SDK retries through a timeout signal
+and would otherwise block news saves.
 
 The public news feed and Home carry the optional video
 URL with the still cover. Cards, articles and admin previews request motion
