@@ -3684,7 +3684,7 @@ textarea:focus-visible {
   min-width: 0;
 }
 
-.team-draft-status__actions {
+.team-captain-choices {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -3693,20 +3693,11 @@ textarea:focus-visible {
   max-width: 100%;
 }
 
-.team-draft-status__actions > button {
-  min-width: 0;
-  padding: 4px 10px;
-  min-height: 32px;
-  white-space: normal;
-  font-size: 13px;
-  line-height: 1.4;
-}
-
 .compact-transfer-market .team-draft-status {
   margin-bottom: 10px;
 }
 
-.team-draft-status__actions .team-captain-choice {
+.team-captain-choices .team-captain-choice {
   max-width: 100%;
   min-width: 0;
   background: var(--paper);
@@ -3719,8 +3710,18 @@ textarea:focus-visible {
   }
 }
 
-.squad-revert-button svg {
-  flex: 0 0 auto;
+.squad-deadline-status,
+.squad-captain-validation {
+  margin: 14px 14px 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.squad-captain-validation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
 }
 
 .squad-pitch {

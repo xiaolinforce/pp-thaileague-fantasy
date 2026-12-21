@@ -229,7 +229,6 @@ const translations: Record<string, string> = {
   เลือกกัปตัน: "Choose captain",
   เลือกรองกัปตัน: "Choose vice-captain",
   ตัวช่วยพิเศษที่ใช้งาน: "Active chip",
-  ล้างร่างทั้งทีม: "Clear entire draft",
   เลิกทำ: "Undo",
   "ระดับ 1 ครบ {count} คนแล้ว กรุณาเลือกระดับ 2 หรือเปลี่ยนผู้เล่นระดับ 1 ออก":
     "You already have {count} Level 1 players. Choose a Level 2 player or remove a Level 1 player first.",
@@ -285,7 +284,6 @@ const translations: Record<string, string> = {
   คืนทีมต้นเกมวีคไม่สำเร็จ: "Unable to restore the start-of-Gameweek squad",
   "ยังไม่ได้คืนทีม กรุณาตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง":
     "Your squad was not restored. Check your connection and try again.",
-  คืนทีมต้นเกมวีค: "Restore opening squad",
   ย้อนคืนนักเตะเป็นตอนเริ่มเกมวีค:
     "Restore players to their start-of-Gameweek state",
   ล้างทีม: "Clear squad",

@@ -287,18 +287,13 @@ proven behaviors unless a deliberate product decision replaces them:
   remain distinguishable without relying only on color.
 - Keep the save action on the pitch near validation. Disable it while pending,
   after the deadline, when no change exists, or while the draft is invalid, and
-  make the reason understandable. Show the squad count, saved/unsaved status,
-  captaincy and active chip in the workspace. When a complete draft needs a
-  captain or vice-captain, show the missing role and a selector of eligible
-  starters on both compact tabs before enabling Save.
-- Show the labeled destructive start-of-Gameweek restore action in the squad
-  status area only while an editable saved or local change can be reverted.
-  Run it immediately without confirmation as a local draft change; it must not write
-  a selection, revision, or ownership update. In a team's opening Gameweek,
-  label the action as clearing the entire draft. Offer Undo to recover the
-  previous draft until the manager changes the restored draft or saves. In
-  every Gameweek, leave the restored draft visibly unsaved and require the
-  manager to use Save before any database state changes.
+  make the reason understandable. On the squad tab, the player-name display
+  selector leads into the pitch, with contextual validation or deadline notices
+  when needed. Captaincy is visible on the pitch and chip selection in the chip
+  toolbar. Retain the squad count, saved/unsaved status, captaincy and active
+  chip summary on the compact market tab. When a complete draft needs a captain
+  or vice-captain, show the missing role and a selector of eligible starters on
+  both compact tabs before enabling Save.
 - Auto-fill is secondary, fills vacancies only, preserves selected players,
   ignores visible market filters, leaves the result unsaved, and communicates
   pending and failure states.

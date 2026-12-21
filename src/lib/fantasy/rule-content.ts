@@ -218,23 +218,11 @@ export function buildFantasyRuleSections(
           `เปลี่ยนเกินสิทธิ์ฟรีได้อีกไม่เกิน ${rules.maximumChargeableTransfers} คนต่อรอบ (หักสูงสุด ${rules.maximumChargeableTransfers * rules.transferPointCost} คะแนน) ถ้าเกิน ต้องลดจำนวนคนที่เปลี่ยนหรือใช้ Wildcard หากยังมีสิทธิ์ จึงจะบันทึกได้`,
           `You can make up to ${rules.maximumChargeableTransfers} extra transfers per round, costing at most ${rules.maximumChargeableTransfers * rules.transferPointCost} points. To save more changes, use Wildcard if available or reduce your transfers.`,
         ),
-      ],
-      details: {
-        title: copy(
-          "กดรีเซ็ตแล้วเกิดอะไรขึ้น",
-          "What happens when I select Reset?",
+        copy(
+          "ทีมที่ยืนยันไว้และสิทธิ์เปลี่ยนฟรีจะเปลี่ยนเมื่อคุณบันทึกทีมที่ถูกกติกาอีกครั้งเท่านั้น",
+          "Your confirmed team and free transfers change only when you save a valid squad again.",
         ),
-        points: [
-          copy(
-            "รีเซ็ตจะนำทีมต้นรอบกลับมาให้แก้ไข ทั้งรายชื่อ ตัวจริง ลำดับตัวสำรอง กัปตัน รองกัปตัน และตัวช่วย ถ้าเป็นรอบแรกของคุณ ทั้ง 15 ช่องจะว่างให้เลือกใหม่",
-            "Reset restores your squad, lineup, bench order, captain, vice-captain and chip from the start of the round. In your opening round, it clears all 15 slots.",
-          ),
-          copy(
-            "ทีมที่ยืนยันไว้และสิทธิ์เปลี่ยนฟรีจะเปลี่ยนเมื่อคุณบันทึกทีมที่ถูกกติกาอีกครั้งเท่านั้น",
-            "Your confirmed team and free transfers change only when you save a valid squad again.",
-          ),
-        ],
-      },
+      ],
     },
     {
       id: "chips",

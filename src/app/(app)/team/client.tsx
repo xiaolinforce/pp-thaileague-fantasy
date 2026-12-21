@@ -10,7 +10,6 @@ import {
   Save,
   Search,
   Shirt,
-  RotateCcw,
   TriangleAlert,
   Trash2,
   Undo2,
@@ -82,7 +81,6 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { toast } from "@/components/ui/sonner";
-import { Button } from "@/components/ui/button";
 import type { FantasyState } from "@/data/fantasy";
 import {
   saveFantasySelectionAction,
@@ -921,12 +919,6 @@ export default function TeamClient({
   );
   const members = isEditable ? draftMembers : lockedMembers;
   const activeChip = isEditable ? draftChip : savedChip;
-  const [undoRevert, setUndoRevert] = useState<{
-    members: DraftLineupMember[];
-    activeChip: FantasyChip | null;
-    resetMembers: DraftLineupMember[];
-    resetChip: FantasyChip | null;
-  } | null>(null);
   const [savedPlayersBySlot, setSavedPlayersBySlot] =
     useState<SavedDraftPlayersBySlot>(() =>
       captureSavedDraftPlayers(members, playerPositionsById),
@@ -1411,22 +1403,15 @@ export default function TeamClient({
     isEditable &&
     (!haveSameSelectionMembers(draftSelectionMembers, savedMembers) ||
       activeChip !== savedChip);
-  const hasSavedChanges =
-    fantasy.selection.baselineMembers !== null &&
-    (!haveSameSelectionMembers(
-      savedMembers,
-      fantasy.selection.baselineMembers,
-    ) ||
-      savedChip !== fantasy.selection.baselineActiveChip);
-  const canRevertTeam =
-    isEditable &&
-    (hasUnsavedChanges || hasSavedChanges) &&
-    fantasy.selection.baselineMembers !== null;
-  const canUndoRevert =
-    isEditable &&
-    undoRevert !== null &&
-    draftMembers === undoRevert.resetMembers &&
-    draftChip === undoRevert.resetChip;
+  const lockedStatus = !isEditable
+    ? translate(
+        fantasy.gameweek.status === "planned"
+          ? "ยังไม่เปิดรับการจัดทีม"
+          : savedMembers.length === 15
+            ? "หมดเวลาแล้ว ระบบใช้ทีมที่บันทึกล่าสุด"
+            : "หมดเวลาแล้ว ยังไม่ได้บันทึกทีมครบ 15 คน เกมวีคนี้จะไม่ได้คะแนน",
+      )
+    : null;
 
   const getSwapState = (slotId: string): PlayerSwapState | undefined => {
     if (!swapFrom) return undefined;
@@ -1579,7 +1564,6 @@ export default function TeamClient({
             members: completeSelectionMembers,
             activeChip,
           });
-          setUndoRevert(null);
           setSavedPlayersBySlot(
             captureSavedDraftPlayers(submittedMembers, playerPositionsById),
           );
@@ -1613,34 +1597,6 @@ export default function TeamClient({
         });
       }
     });
-  };
-
-  const applyRevertedTeam = (
-    restoredMembers: DraftLineupMember[],
-    restoredChip: FantasyChip | null,
-  ) => {
-    setMembers(restoredMembers);
-    setActiveChip(restoredChip);
-    setSwapFrom(null);
-    setPlayerDetailsOpen(false);
-    setPreferredVacancySlotId(null);
-  };
-
-  const revertTeam = () => {
-    const baselineMembers = fantasy.selection.baselineMembers;
-    if (!canRevertTeam || !baselineMembers || isPending || !canEditNow()) {
-      return;
-    }
-    const resetMembers = createSelectionDraft(baselineMembers);
-    const resetChip = fantasy.selection.baselineActiveChip;
-    setUndoRevert({ members, activeChip, resetMembers, resetChip });
-    applyRevertedTeam(resetMembers, resetChip);
-  };
-
-  const undoRevertedTeam = () => {
-    if (!undoRevert || !canUndoRevert || isPending || !canEditNow()) return;
-    applyRevertedTeam(undoRevert.members, undoRevert.activeChip);
-    setUndoRevert(null);
   };
 
   const autoFillVacancies = () => {
@@ -1925,7 +1881,7 @@ export default function TeamClient({
     );
   };
 
-  const renderDraftStatus = (inMarket = false) => {
+  const renderMarketDraftStatus = () => {
     const chipLabel = activeChip
       ? translate(
           {
@@ -1937,7 +1893,7 @@ export default function TeamClient({
       : null;
     return (
       <div
-        className={`team-draft-status${inMarket ? " team-draft-status--market" : ""}`}
+        className="team-draft-status team-draft-status--market"
         data-localize="off"
       >
         <div role="status">
@@ -1947,13 +1903,7 @@ export default function TeamClient({
                   "{count}",
                   String(squadPlayers.length),
                 )
-              : translate(
-                  fantasy.gameweek.status === "planned"
-                    ? "ยังไม่เปิดรับการจัดทีม"
-                    : savedMembers.length === 15
-                      ? "หมดเวลาแล้ว ระบบใช้ทีมที่บันทึกล่าสุด"
-                      : "หมดเวลาแล้ว ยังไม่ได้บันทึกทีมครบ 15 คน เกมวีคนี้จะไม่ได้คะแนน",
-                )}
+              : lockedStatus}
           </strong>
           {isEditable && (
             <div>
@@ -1974,37 +1924,9 @@ export default function TeamClient({
             </div>
           )}
         </div>
-        <div className="team-draft-status__actions">
+        <div className="team-captain-choices">
           {renderCaptainChoice("captain")}
           {renderCaptainChoice("vice_captain")}
-          {!inMarket && canRevertTeam && (
-            <Button
-              type="button"
-              variant="destructive"
-              className="squad-revert-button"
-              disabled={isPending || isAutoFilling}
-              onClick={revertTeam}
-            >
-              <RotateCcw size={15} aria-hidden="true" />
-              {translate(
-                fantasy.team.openingGameweek
-                  ? "ล้างร่างทั้งทีม"
-                  : "คืนทีมต้นเกมวีค",
-              )}
-            </Button>
-          )}
-          {canUndoRevert && (
-            <Button
-              type="button"
-              variant="outline"
-              className="squad-undo-revert-button"
-              disabled={isPending || isAutoFilling}
-              onClick={undoRevertedTeam}
-            >
-              <Undo2 size={15} aria-hidden="true" />
-              {translate("เลิกทำ")}
-            </Button>
-          )}
         </div>
       </div>
     );
@@ -2371,7 +2293,28 @@ export default function TeamClient({
                 <span>{transferWarningMessage}</span>
               </div>
             ) : null}
-            {renderDraftStatus()}
+            {lockedStatus && (
+              <p
+                className="squad-deadline-status"
+                role="status"
+                data-localize="off"
+              >
+                {lockedStatus}
+              </p>
+            )}
+            {isEditable && captaincyValidationMessages.length > 0 && (
+              <div className="squad-captain-validation" data-localize="off">
+                <div role="status">
+                  {captaincyValidationMessages.map((message) => (
+                    <div key={message}>{message}</div>
+                  ))}
+                </div>
+                <div className="team-captain-choices">
+                  {!captainId && renderCaptainChoice("captain")}
+                  {!viceCaptainId && renderCaptainChoice("vice_captain")}
+                </div>
+              </div>
+            )}
             <div className="squad-pitch">
               <div className="squad-pitch-actions">
                 {saveButton}
@@ -2560,7 +2503,7 @@ export default function TeamClient({
             onPositionChange={setMarketPosition}
             onFiltersChange={resetMarketScroll}
             validationMessages={isEditable ? clientValidationMessages : []}
-            draftStatus={renderDraftStatus(true)}
+            draftStatus={renderMarketDraftStatus()}
           />
         </div>
       </main>
