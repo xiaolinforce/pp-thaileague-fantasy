@@ -226,13 +226,16 @@ change does not claim that every state has fresh screenshot evidence.
   1.49 MB 720p clip to a 0.27 MB 640 × 360 copy, and a 0.46 MB clip to
   0.18 MB. An image sequence also produced a copy. Skipping kept the original
   ready to save, and a 640-pixel original needed no copy.
-- The panel ran in a temporary local page, in Thai at desktop and 375 px widths
-  without horizontal overflow. The signed-in editor page was not exercised.
-- With a temporary Development article, `/news` loaded only the 640-pixel file
-  and the article loaded only the 1280-pixel file. Home and `/api/news`
-  returned the small URL. The article and its files were removed afterwards.
-- Real football footage, Firefox, Safari and the English panel were not
-  exercised.
+- The signed-in editor published a Development article with a 1.34 MB clip and
+  its 0.26 MB copy at a 404 px pane width without horizontal overflow. A text
+  edit kept both files. In English, a replacement whose small upload was made
+  to fail still saved with the original and showed the notice. Replacing the
+  video and choosing the still cover each removed the previous files.
+- `/news` and Home loaded only the 640-pixel file for that article, and the
+  article loaded only the 1280-pixel file. On a 2× display the card stayed
+  legible at 363 px wide. The article and its files were removed afterwards.
+- The clips were generated from project artwork. Real football footage,
+  Firefox and Safari were not exercised.
 
 ### 2026-12-19 — News motion load order
 
