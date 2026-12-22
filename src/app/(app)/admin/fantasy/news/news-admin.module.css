@@ -245,7 +245,7 @@
   justify-self: start;
 }
 
-.sequence progress {
+.motionActions progress {
   max-width: 100%;
   accent-color: var(--orange-deep);
 }

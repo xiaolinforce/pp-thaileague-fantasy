@@ -1,11 +1,19 @@
-import { managedNewsVideoPath } from "./news-image-path";
+import {
+  managedNewsSmallVideoPath,
+  managedNewsVideoPath,
+  pairedNewsSmallVideoUrl,
+} from "./news-image-path";
 
-/** Motion covers kept in the linked store after each scheduled cleanup. */
+/**
+ * Motion covers kept in the linked store after each scheduled cleanup. An
+ * original and its generated card copy count as one.
+ */
 export const newsVideoRetentionLimit = 200;
 
 type NewsVideoCandidate = {
   id: string;
   videoUrl: string | null;
+  videoSmallUrl: string | null;
   publishedAt: Date | null;
   createdAt: Date;
 };
@@ -23,7 +31,11 @@ export function selectRetainedNewsVideos<Article extends NewsVideoCandidate>(
     .flatMap((article) => {
       const path = managedNewsVideoPath(article.videoUrl, storeId);
       const date = (article.publishedAt ?? article.createdAt).getTime();
-      return path ? [{ article, path, date }] : [];
+      const smallPath = managedNewsSmallVideoPath(
+        pairedNewsSmallVideoUrl(article.videoUrl, article.videoSmallUrl),
+        storeId,
+      );
+      return path ? [{ article, path, smallPath, date }] : [];
     })
     .sort(
       (a, b) =>
@@ -34,12 +46,17 @@ export function selectRetainedNewsVideos<Article extends NewsVideoCandidate>(
             ? -1
             : 0),
     );
+  const originals = new Set<string>();
   const retainedPaths = new Set<string>();
-  const removed: { article: Article; path: string }[] = [];
-  for (const { article, path } of ranked) {
-    if (retainedPaths.has(path)) continue;
-    if (retainedPaths.size < limit) retainedPaths.add(path);
-    else removed.push({ article, path });
+  const removed: { article: Article; paths: string[] }[] = [];
+  for (const { article, path, smallPath } of ranked) {
+    const paths = smallPath ? [path, smallPath] : [path];
+    if (originals.has(path) || originals.size < limit) {
+      originals.add(path);
+      for (const kept of paths) retainedPaths.add(kept);
+    } else {
+      removed.push({ article, paths });
+    }
   }
   return { articlesWithVideo: ranked.length, retainedPaths, removed };
 }

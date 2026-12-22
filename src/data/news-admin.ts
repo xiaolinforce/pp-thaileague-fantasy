@@ -138,6 +138,14 @@ export async function saveNews(
         video === undefined
           ? (before?.videoSizeBytes ?? null)
           : (video?.sizeBytes ?? null),
+      videoSmallUrl:
+        video === undefined
+          ? (before?.videoSmallUrl ?? null)
+          : (video?.small?.url ?? null),
+      videoSmallSizeBytes:
+        video === undefined
+          ? (before?.videoSmallSizeBytes ?? null)
+          : (video?.small?.sizeBytes ?? null),
     };
 
     const clubKeys = tagKeys.filter((tag) => !isNewsTeamCategory(tag));

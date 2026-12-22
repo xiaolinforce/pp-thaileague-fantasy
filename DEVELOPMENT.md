@@ -64,11 +64,13 @@ original size instead of through the image optimizer.
 
 `scripts/tests/news-media-maintenance.test.ts` runs the `news-media` route, its
 queries, and the Blob SDK against an in-memory database and a local Blob API.
-It covers the 200-video limit, recovery after failures, and route
-authorization. Run it after changing news media storage or cleanup:
+It covers the 200-video limit, card copies, recovery after failures, and route
+authorization. `scripts/tests/news-video-upload.test.ts` stages real clips and
+checks that a card copy stays with its original. Run both after changing news
+media storage or cleanup:
 
 ```bash
-node --conditions react-server --require ./scripts/windows-node-user-info-shim.cjs --import tsx --test scripts/tests/news-media-maintenance.test.ts
+node --conditions react-server --require ./scripts/windows-node-user-info-shim.cjs --import tsx --test scripts/tests/news-media-maintenance.test.ts scripts/tests/news-video-upload.test.ts
 ```
 
 The route rejects requests outside Production. To rehearse cleanup on real

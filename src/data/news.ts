@@ -18,6 +18,7 @@ import { cache } from "react";
 import { db } from "@/db";
 import { clubs, newsArticleClubs, newsArticles } from "@/db/schema";
 import type { InterfaceLanguage } from "@/lib/auth/preferences";
+import { pairedNewsSmallVideoUrl } from "@/lib/media/news-image-path";
 import {
   isNewsId,
   isNewsSlug,
@@ -52,6 +53,8 @@ const articleColumns = {
   videoDurationMs: newsArticles.videoDurationMs,
   videoFrameCount: newsArticles.videoFrameCount,
   videoSizeBytes: newsArticles.videoSizeBytes,
+  videoSmallUrl: newsArticles.videoSmallUrl,
+  videoSmallSizeBytes: newsArticles.videoSmallSizeBytes,
   teamCategories: newsArticles.teamCategories,
   sources: newsArticles.sources,
   publishedAt: newsArticles.publishedAt,
@@ -210,6 +213,7 @@ async function readNewsFeed(
       imageAltTh: newsArticles.imageAltTh,
       imageAltEn: newsArticles.imageAltEn,
       videoUrl: newsArticles.videoUrl,
+      videoSmallUrl: newsArticles.videoSmallUrl,
       teamCategories: newsArticles.teamCategories,
       // Keep database precision so articles sharing a JavaScript millisecond
       // can still be paged in the correct order.
@@ -224,8 +228,12 @@ async function readNewsFeed(
   const articles = await addTags(rows.slice(0, newsBatchSize));
   const last = articles.at(-1);
   return {
-    articles: articles.map(({ publishedAt, ...article }) => ({
+    articles: articles.map(({ publishedAt, videoSmallUrl, ...article }) => ({
       ...article,
+      // Cards load one file, so choose it before the browser sees a URL.
+      videoUrl:
+        pairedNewsSmallVideoUrl(article.videoUrl, videoSmallUrl) ??
+        article.videoUrl,
       publishedAt: `${publishedAt.slice(0, 23)}Z`,
     })),
     nextCursor:
@@ -292,8 +300,11 @@ async function findNews(where: SQL): Promise<NewsArticle | null> {
     videoDurationMs,
     videoFrameCount,
     videoSizeBytes,
+    videoSmallUrl,
+    videoSmallSizeBytes,
     ...article
   } = row;
+  const smallUrl = pairedNewsSmallVideoUrl(videoUrl, videoSmallUrl);
   return {
     ...article,
     video:
@@ -304,6 +315,10 @@ async function findNews(where: SQL): Promise<NewsArticle | null> {
             durationMs: videoDurationMs,
             frameCount: videoFrameCount,
             sizeBytes: videoSizeBytes,
+            small:
+              smallUrl && videoSmallSizeBytes
+                ? { url: smallUrl, sizeBytes: videoSmallSizeBytes }
+                : null,
           }
         : null,
   };

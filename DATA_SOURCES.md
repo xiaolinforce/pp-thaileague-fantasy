@@ -186,7 +186,8 @@ applies. Saving an article requires an uploaded JPEG, PNG, WebP, or AVIF
 cover up to 3 MiB. Uploads are stored as public WebP files in Vercel Blob.
 Previously published covers from external sources remain readable. The editor
 accepts a silent MP4 (H.264) up to 4 seconds and 2 MiB or 2–90 ordered still
-images that it converts into a 3-second MP4. Keep the source frames locally
+images that it converts into a 3-second MP4. The browser also creates a smaller
+copy for news cards when one would save data. Keep the source frames locally
 if they may need to be edited later. Use media the project has permission
 to publish. Check generated frames for continuity and ensure the motion
 does not imply an event that did not occur. Avoid flashing imagery, including

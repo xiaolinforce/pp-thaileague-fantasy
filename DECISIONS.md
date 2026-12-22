@@ -1,5 +1,14 @@
 # Decision log
 
+## 2026-12-22 — Give news cards a generated small video
+
+Cards downloaded the same 720p clip as the article. The editor's browser now
+creates a 640 × 360 copy from the one uploaded file, so the editorial workflow
+stays a single upload and needs no transcoding service. The copy is optional:
+when it cannot be made, cards use the original. This replaces the single-file
+part of the 2026-12-17 storage decision. The 2026-12-20 limit now counts 200
+originals, and each may keep one smaller copy that is deleted with it.
+
 ## 2026-12-18 — Navigation progress replaces the sidebar spinner
 
 The spinner that followed the clicked sidebar label took width from the label,

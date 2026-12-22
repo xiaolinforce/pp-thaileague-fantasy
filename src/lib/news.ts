@@ -5,6 +5,8 @@ export type NewsVideo = {
   durationMs: number;
   frameCount: number | null;
   sizeBytes: number;
+  /** Generated from this video for news cards. */
+  small: { url: string; sizeBytes: number } | null;
 };
 export type NewsTag = {
   key: string;

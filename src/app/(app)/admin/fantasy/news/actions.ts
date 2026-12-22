@@ -13,6 +13,7 @@ import {
 } from "@/lib/media/image-storage";
 import {
   NewsVideoError,
+  stageNewsSmallVideo,
   stageNewsVideo,
   verifyNewsVideoUpload,
 } from "@/lib/media/news-video-storage";
@@ -32,6 +33,24 @@ export async function uploadNewsArticleVideo(
   }
   try {
     return await stageNewsVideo(id, user.id, source, frameCount, file);
+  } catch (error) {
+    if (error instanceof NewsVideoError) return { error: error.code };
+    throw error;
+  }
+}
+
+export async function uploadNewsArticleSmallVideo(
+  id: string,
+  uploadToken: string,
+  data: FormData,
+) {
+  const { user } = await requireAdmin();
+  const file = data instanceof FormData && data.get("videoFile");
+  if (!isNewsId(id) || !(file instanceof File)) {
+    return { error: "videoInvalid" } as const;
+  }
+  try {
+    return await stageNewsSmallVideo(id, user.id, uploadToken, file);
   } catch (error) {
     if (error instanceof NewsVideoError) return { error: error.code };
     throw error;

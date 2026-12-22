@@ -27,6 +27,14 @@ export const newsMotionCopy = {
     encoding: "กำลังสร้างวิดีโอ",
     cancel: "ยกเลิกการสร้าง",
     ready: "วิดีโอพร้อมบันทึก",
+    creatingSmall: "กำลังสร้างไฟล์เล็กสำหรับการ์ดข่าว",
+    skipSmall: "ข้ามไฟล์เล็ก",
+    smallReady: "ไฟล์เล็กสำหรับการ์ดข่าว",
+    smallNotNeeded: "วิดีโอนี้เล็กพออยู่แล้ว การ์ดข่าวจะใช้ไฟล์เดียวกัน",
+    smallFailed:
+      "ไม่ได้สร้างไฟล์เล็ก บันทึกข่าวได้ตามปกติ และการ์ดข่าวจะใช้วิดีโอนี้",
+    smallMissing: "ไม่มีไฟล์เล็กสำหรับการ์ดข่าว การ์ดข่าวจะใช้วิดีโอหลัก",
+    uploading: "กำลังอัปโหลดวิดีโอ…",
     changed: "ชุดภาพเปลี่ยนแล้ว กรุณาสร้างวิดีโออีกครั้ง",
     videoRequired: "กรุณาเลือกวิดีโอหรือสร้างวิดีโอจากชุดภาพก่อนบันทึก",
     invalidCount: "เลือกชุดภาพจำนวน 2–90 ภาพ",
@@ -70,6 +78,16 @@ export const newsMotionCopy = {
     encoding: "Creating video",
     cancel: "Cancel conversion",
     ready: "Video ready to save",
+    creatingSmall: "Creating the small file for news cards",
+    skipSmall: "Skip small file",
+    smallReady: "Small file for news cards",
+    smallNotNeeded:
+      "This video is already small enough. News cards will use the same file.",
+    smallFailed:
+      "The small file was not created. You can still save, and news cards will use this video.",
+    smallMissing:
+      "There is no small file for news cards. They will use the main video.",
+    uploading: "Uploading video…",
     changed: "The image order or selection changed. Create the video again.",
     videoRequired: "Choose a video or create one from images before saving.",
     invalidCount: "Select 2–90 images.",

@@ -809,8 +809,8 @@ deleted. The authorized Production sweep retries failed deletions and removes
 unreferenced app-generated news objects older than one hour, including uploads
 left by an uncertain write.
 
-The optional motion asset is one silent 16:9 H.264 MP4 in
-`videos/news/<article-id>/`. The admin editor can use an existing file or
+The optional motion asset is a silent 16:9 H.264 MP4 in
+`videos/news/<article-id>/`, with a generated 640 × 360 copy for cards. The admin editor can use an existing file or
 encode 2–90 ordered images into a three-second MP4 in a browser worker.
 Source frames stay in the editor session. A separate authorized upload
 validates the file, stores it, and returns a short-lived token bound to the
@@ -819,10 +819,23 @@ staged asset. It records the upload method, duration, source frame count when
 applicable, and size. The same media reference checks and scheduled sweep
 cover motion assets.
 
-The scheduled sweep first limits stored motion to the 200 newest files, ranked
+After the editor accepts the original, a browser worker transcodes the card
+copy with Mediabunny. It is skipped when the original is at most 640 pixels
+wide or the copy would not be smaller, and it stops after 60 seconds or when
+the editor skips it. The copy uploads separately against the original's token.
+The server checks its codec, size, dimensions and duration, stores it as
+`motion-<original suffix>-small-<suffix>.mp4`, and returns one token for the
+pair with the original's expiry. If any of this fails, the article saves with
+the original alone. `video_small_url` and `video_small_size_bytes` are written
+in the article's transaction. Readers and cleanup accept a copy only when its
+name matches the current original, so a copy left by an older app version is
+never shown with a replaced video.
+
+The scheduled sweep first limits stored motion to the 200 newest originals, ranked
 by `publishedAt`, or `createdAt` for drafts, then by ID. Upload time has no
-effect, and articles sharing a file count once. Under the same advisory lock,
-one transaction clears the five video fields on older articles, increments
+effect, articles sharing a file count once, and a card copy belongs to its
+original instead of taking a place. Under the same advisory lock,
+one transaction clears all video fields on older articles, increments
 their revision so an open editor must reload, and writes an
 `expire_news_article_video` audit entry. `updatedAt` stays because the editorial
 content did not change. The route expires the public news cache, then the sweep
@@ -832,8 +845,9 @@ store can exceed the limit between runs. Blob calls made while holding the
 lock end at a fixed deadline, because the SDK retries through a timeout signal
 and would otherwise block news saves.
 
-The public news feed and Home carry the optional video
-URL with the still cover. Cards, articles and admin previews request motion
+The public news feed and Home carry one optional video URL with the still
+cover. The server picks the card copy, or the original when there is none, for
+the first page and appended batches. Articles use the original. Cards, articles and admin previews request motion
 only after the page has loaded, the cover image has finished, a quarter of
 the cover has stayed in view for 250 ms and playback is allowed, so motion
 never competes with the largest image. A reader's Play skips the cover wait.

@@ -16,6 +16,7 @@ import {
   newsSequenceMaxFrames,
   newsSequenceMinFrames,
 } from "@/lib/media/news-sequence-encoder";
+import { encodeNewsSmallVideo } from "@/lib/media/news-small-video-encoder";
 import { newsVideoMaxBytes } from "@/lib/media/news-video-limits";
 import type { NewsVideo } from "@/lib/news";
 import admin from "../admin.module.css";
@@ -29,6 +30,8 @@ export type MotionSelection = {
     file: File;
     url: string;
     frameCount: number | null;
+    /** The card copy, or why the cards will use the main video. */
+    small?: File | "notNeeded" | "failed";
     metadata?: {
       width: number;
       height: number;
@@ -37,6 +40,7 @@ export type MotionSelection = {
     };
   };
 };
+type MotionOutput = NonNullable<MotionSelection["output"]>;
 type Frame = { id: number; file: File; url: string };
 
 function sortFrames(frames: Frame[]) {
@@ -75,19 +79,31 @@ export function NewsMotionEditor({
   const copy = newsMotionCopy[language];
   const [frames, setFrames] = useState<Frame[]>([]);
   const [processed, setProcessed] = useState<number | null>(null);
+  const [smallProgress, setSmallProgress] = useState<number | null>(null);
   const [validating, setValidating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [changed, setChanged] = useState(false);
   const nextFrame = useRef(0);
   const thumbnails = useRef(new Set<string>());
   const encoder = useRef<AbortController | null>(null);
+  const smallEncoder = useRef<AbortController | null>(null);
   const dragged = useRef<number | null>(null);
   const { mode, output } = selection;
   const videoUrl = mode === "keep" ? saved?.url : output?.url;
-  const encoding = processed !== null;
+  const encoding = processed !== null || smallProgress !== null;
   const count = frames.length;
   const targetSeconds = newsSequenceDurationMs / 1000;
   const number = new Intl.NumberFormat(language, { maximumFractionDigits: 2 });
+
+  const small = mode === "keep" ? (saved?.small ?? "missing") : output?.small;
+  let smallNote: string | null = null;
+  if (small === "failed") smallNote = copy.smallFailed;
+  else if (small === "missing") smallNote = copy.smallMissing;
+  else if (small === "notNeeded") smallNote = copy.smallNotNeeded;
+  else if (small) {
+    const bytes = "sizeBytes" in small ? small.sizeBytes : small.size;
+    smallNote = `${copy.smallReady} · ${fileSize(bytes, language)}`;
+  }
 
   useEffect(() => {
     const urls = thumbnails.current;
@@ -95,6 +111,7 @@ export function NewsMotionEditor({
       const task = encoder.current;
       encoder.current = null;
       task?.abort();
+      smallEncoder.current?.abort();
       for (const url of urls) URL.revokeObjectURL(url);
       urls.clear();
     };
@@ -148,6 +165,31 @@ export function NewsMotionEditor({
     addFrames(event.dataTransfer.files);
   }
 
+  /** Select the main video at once, then add its card copy when it is ready. */
+  async function selectOutput(
+    mode: NewsVideo["source"],
+    output: MotionOutput,
+    { signal }: AbortController,
+  ) {
+    onSelection({ mode, output });
+    const controller = new AbortController();
+    smallEncoder.current = controller;
+    setSmallProgress(0);
+    let small: MotionOutput["small"];
+    try {
+      small =
+        (await encodeNewsSmallVideo(output.file, {
+          signal: controller.signal,
+          onProgress: setSmallProgress,
+        })) ?? "notNeeded";
+    } catch {
+      small = "failed";
+    }
+    if (signal.aborted) return;
+    setSmallProgress(null);
+    onSelection({ mode, output: { ...output, small } });
+  }
+
   async function chooseVideo(file: File) {
     onSelection({ mode: "upload" });
     setError(null);
@@ -164,15 +206,12 @@ export function NewsMotionEditor({
         await import("@/lib/media/news-video-validation");
       const metadata = await inspectNewsVideo(file, "upload", null);
       if (controller.signal.aborted) return;
-      onSelection({
-        mode: "upload",
-        output: {
-          file,
-          url: URL.createObjectURL(file),
-          frameCount: null,
-          metadata,
-        },
-      });
+      setValidating(false);
+      await selectOutput(
+        "upload",
+        { file, url: URL.createObjectURL(file), frameCount: null, metadata },
+        controller,
+      );
     } catch {
       if (!controller.signal.aborted) setError(copy.videoInvalid);
     } finally {
@@ -197,10 +236,12 @@ export function NewsMotionEditor({
       );
       if (controller.signal.aborted) return;
       setChanged(false);
-      onSelection({
-        mode: "frames",
-        output: { file, url: URL.createObjectURL(file), frameCount: count },
-      });
+      setProcessed(null);
+      await selectOutput(
+        "frames",
+        { file, url: URL.createObjectURL(file), frameCount: count },
+        controller,
+      );
     } catch (failure) {
       if (controller.signal.aborted) return;
       if (failure instanceof NewsSequenceEncodingError) {
@@ -266,7 +307,7 @@ export function NewsMotionEditor({
               className={styles.imageFileInput}
               type="file"
               accept="video/mp4,.mp4"
-              disabled={validating}
+              disabled={validating || encoding}
               aria-describedby="news-video-note"
               aria-invalid={!!error}
               onChange={(event) => {
@@ -441,7 +482,7 @@ export function NewsMotionEditor({
               </div>
             </>
           ) : null}
-          {encoding ? (
+          {processed !== null ? (
             <div className={styles.motionActions}>
               <progress
                 value={processed}
@@ -463,7 +504,7 @@ export function NewsMotionEditor({
             <Button
               type="button"
               className={styles.motionGenerate}
-              disabled={count < newsSequenceMinFrames}
+              disabled={encoding || count < newsSequenceMinFrames}
               onClick={generate}
             >
               {output ? copy.regenerate : copy.generate}
@@ -507,6 +548,23 @@ export function NewsMotionEditor({
                 )}`
               : ""}
           </p>
+          {smallProgress !== null ? (
+            <div className={styles.motionActions}>
+              <progress value={smallProgress} aria-label={copy.creatingSmall} />
+              <span role="status">{copy.creatingSmall}</span>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => smallEncoder.current?.abort()}
+              >
+                {copy.skipSmall}
+              </Button>
+            </div>
+          ) : smallNote ? (
+            <p className={styles.note} role="status">
+              {smallNote}
+            </p>
+          ) : null}
         </div>
       ) : null}
     </section>

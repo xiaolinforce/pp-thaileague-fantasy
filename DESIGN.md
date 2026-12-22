@@ -236,8 +236,8 @@ viewport for 250 ms, so covers scrolled past quickly stay still. On Home and
 the news feed, a loaded cover within one screen below the viewport for 250 ms
 buffers its clip without playing, so the next cards (about two on a phone)
 move as soon as they arrive. These clips wait until every clip in view has
-loaded, then load one at a time. Save-Data, a 2G-class connection, reduced motion,
-a paused listing or a hidden tab prevents that lookahead. Playback loops in
+loaded, then load one at a time. Cards play the small video when an article has one, and the article plays the
+original. Save-Data, a 2G-class connection, reduced motion, a paused listing or a hidden tab prevents that lookahead. Playback loops in
 place once a decoded frame is ready and pauses when less than a quarter is
 visible or the tab is hidden. The full news card opens its article.
 One Play/Pause icon button controls all news cards in each listing. In the news

@@ -130,5 +130,9 @@
   "0049_flashscore_police_tero_alias": {
     "sha256": "5720d5e678dfb0f487ac7596ce63020964a27567546bcf9f50c63bdd4cf70820",
     "compatibility": "compatible"
+  },
+  "0050_news_small_video": {
+    "sha256": "543e1d96256c7611c0e5463795d6aacfa8261b81946c419720fc80ca7ce90395",
+    "compatibility": "compatible"
   }
 }

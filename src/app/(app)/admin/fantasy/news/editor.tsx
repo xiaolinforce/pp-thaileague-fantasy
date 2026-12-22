@@ -42,11 +42,16 @@ import {
   type NewsArticle,
   type NewsInput,
   type NewsTag,
+  type NewsVideo,
 } from "@/lib/news";
 import { AdminActionButton } from "../admin-action-button";
 import { AdminHeading, AdminNotice } from "../components";
 import admin from "../admin.module.css";
-import { saveNewsArticle, uploadNewsArticleVideo } from "./actions";
+import {
+  saveNewsArticle,
+  uploadNewsArticleSmallVideo,
+  uploadNewsArticleVideo,
+} from "./actions";
 import { adminNewsPath, newsEditorCopy } from "./copy";
 import { newsMotionCopy } from "./motion-copy";
 import { NewsMotionEditor, type MotionSelection } from "./motion-editor";
@@ -159,6 +164,7 @@ export function NewsEditor({
     mode: article?.video ? "keep" : "none",
   }));
   const [encoding, setEncoding] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [sources, setSources] = useState(() =>
     (article?.sources.length ? article.sources : [blankSource]).map(
       (source, key) => ({ source, key }),
@@ -232,6 +238,29 @@ export function NewsEditor({
     };
   }
 
+  async function stageVideo(
+    source: NewsVideo["source"],
+    { file, frameCount, small }: NonNullable<MotionSelection["output"]>,
+  ) {
+    const data = new FormData();
+    data.set("videoFile", file);
+    const staged = await uploadNewsArticleVideo(id, source, frameCount, data);
+    if ("error" in staged || !(small instanceof File)) return staged;
+    // The main video is enough to save, so its token survives any failure here.
+    try {
+      const smallData = new FormData();
+      smallData.set("videoFile", small);
+      const pair = await uploadNewsArticleSmallVideo(
+        id,
+        staged.uploadToken,
+        smallData,
+      );
+      return "error" in pair ? staged : pair;
+    } catch {
+      return staged;
+    }
+  }
+
   function submit(intent: NewsInput["intent"]) {
     const element = form.current;
     const unpublish = intent === "unpublish";
@@ -266,26 +295,25 @@ export function NewsEditor({
       image = new FormData();
       image.set("imageFile", imageUpload.file);
     }
+    const { mode, output } = motion;
+    const upload =
+      !unpublish && (mode === "upload" || mode === "frames") && output
+        ? { mode, output }
+        : null;
     setError(undefined);
+    setUploading(!!upload);
     startTransition(async () => {
-      if (
-        !unpublish &&
-        (motion.mode === "upload" || motion.mode === "frames") &&
-        motion.output
-      ) {
-        const data = new FormData();
-        data.set("videoFile", motion.output.file);
-        const staged = await uploadNewsArticleVideo(
-          id,
-          motion.mode,
-          motion.output.frameCount,
-          data,
-        );
-        if ("error" in staged) {
-          setError(staged.error);
-          return;
+      if (upload) {
+        try {
+          const staged = await stageVideo(upload.mode, upload.output);
+          if ("error" in staged) {
+            setError(staged.error);
+            return;
+          }
+          input.video = { uploadToken: staged.uploadToken };
+        } finally {
+          setUploading(false);
         }
-        input.video = { uploadToken: staged.uploadToken };
       } else if (!unpublish && motion.mode === "none") {
         input.video = "remove";
       }
@@ -394,7 +422,11 @@ export function NewsEditor({
       </AdminHeading>
       {saved && !dirty ? (
         <div className={styles.feedback} role="status">
-          <AdminNotice tone="success" title={copy.saved} />
+          <AdminNotice tone="success" title={copy.saved}>
+            {article?.video && !article.video.small
+              ? newsMotionCopy[language].smallMissing
+              : null}
+          </AdminNotice>
         </div>
       ) : null}
       <form
@@ -719,7 +751,9 @@ export function NewsEditor({
               <AdminActionButton
                 disabled={encoding}
                 pending={pending}
-                pendingLabel={copy.pending}
+                pendingLabel={
+                  uploading ? newsMotionCopy[language].uploading : copy.pending
+                }
               >
                 <>{published ? copy.save : copy.saveDraft}</>
               </AdminActionButton>

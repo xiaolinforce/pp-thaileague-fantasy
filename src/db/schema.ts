@@ -456,6 +456,8 @@ export const newsArticles = pgTable(
     videoDurationMs: integer("video_duration_ms"),
     videoFrameCount: integer("video_frame_count"),
     videoSizeBytes: integer("video_size_bytes"),
+    videoSmallUrl: text("video_small_url"),
+    videoSmallSizeBytes: integer("video_small_size_bytes"),
     sources: jsonb("sources").$type<NewsSource[]>().notNull(),
     includesThailand: boolean("includes_thailand").notNull().default(false),
     teamCategories: text("team_categories")

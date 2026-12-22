@@ -27,6 +27,8 @@ const uuid = (index: number) =>
   `00000000-0000-4000-8000-${String(index).padStart(12, "0")}`;
 const clip = (index: number, name = "Clip") =>
   `videos/news/${uuid(index)}/motion-${name}.mp4`;
+const smallClip = (index: number, original = "Clip", name = "Card") =>
+  clip(index, `${original}-small-${name}`);
 const cover = (index: number) => `images/news/${uuid(index)}/image-Cover.webp`;
 
 let articles: Article[] = [];
@@ -56,6 +58,8 @@ function addArticle(index: number, values: Partial<Article> = {}) {
     videoDurationMs: 3000,
     videoFrameCount: null,
     videoSizeBytes: 10,
+    videoSmallUrl: null,
+    videoSmallSizeBytes: null,
     sources: [],
     includesThailand: false,
     teamCategories: ["other-teams"],
@@ -67,17 +71,27 @@ function addArticle(index: number, values: Partial<Article> = {}) {
   };
   articles.push(article);
   blobs.set(cover(index), { size: 5, uploadedAt: old() });
-  if (article.videoUrl?.startsWith(origin)) {
-    blobs.set(article.videoUrl.slice(origin.length + 1), {
-      size: 10,
-      uploadedAt: old(),
-    });
+  for (const [url, size] of [
+    [article.videoUrl, 10],
+    [article.videoSmallUrl, 3],
+  ] as const) {
+    if (url?.startsWith(origin)) {
+      blobs.set(url.slice(origin.length + 1), { size, uploadedAt: old() });
+    }
   }
   return article;
 }
 
 const seed = (count: number) => {
   for (let index = 1; index <= count; index++) addArticle(index);
+};
+
+const small = (index: number) => ({
+  videoSmallUrl: `${origin}/${smallClip(index)}`,
+  videoSmallSizeBytes: 3,
+});
+const seedPairs = (count: number) => {
+  for (let index = 1; index <= count; index++) addArticle(index, small(index));
 };
 
 const columns = Object.entries(getTableColumns(newsArticles));
@@ -264,6 +278,8 @@ for (const count of [201, 250]) {
               videoDurationMs: null,
               videoFrameCount: null,
               videoSizeBytes: null,
+              videoSmallUrl: null,
+              videoSmallSizeBytes: null,
               revision: 5,
             }
           : original[index],
@@ -337,6 +353,7 @@ test("drafts use their creation date and equal dates use the ID", () => {
   const item = (index: number, publishedAt: Date | null, createdAt = date) => ({
     id: uuid(index),
     videoUrl: `${origin}/${clip(index)}`,
+    videoSmallUrl: null,
     publishedAt,
     createdAt,
   });
@@ -396,6 +413,62 @@ test("recent uploads, covers and unknown files are left alone", async () => {
   assert.equal(result.videosPending, 1);
   assert.equal(result.videosBlocked, 1);
   assert.equal(result.videoLimitMet, false);
+});
+
+test("an article past the limit loses both of its video files", async () => {
+  seedPairs(201);
+  // A copy added long after its article must not wait for the grace period.
+  blobs.get(smallClip(1))!.uploadedAt = new Date();
+  const result = await maintain();
+  assert.equal(articles[0].videoUrl, null);
+  assert.equal(articles[0].videoSmallUrl, null);
+  assert.equal(articles[0].videoSmallSizeBytes, null);
+  assert.equal(articles[0].revision, 5);
+  assert.ok(!blobs.has(clip(1)));
+  assert.ok(!blobs.has(smallClip(1)));
+  for (let index = 2; index <= 201; index++) {
+    assert.ok(blobs.has(clip(index)));
+    assert.ok(blobs.has(smallClip(index)));
+  }
+  assert.equal(result.videosDeleted, 2);
+  assert.equal(result.videoBytesDeleted, 13);
+  assert.equal(result.videosRemaining, 400);
+  assert.equal(result.videoSetsRemaining, 200);
+  assert.equal(result.videosPending, 0);
+  assert.equal(result.videosBlocked, 0);
+  assert.equal(result.videoLimitMet, true);
+  assert.equal((await maintain()).deleted, 0);
+});
+
+test("a failed delete leaves both files for the next run", async () => {
+  seedPairs(201);
+  failDelete = true;
+  await assert.rejects(maintain());
+  assert.equal(articles[0].videoSmallUrl, null);
+  assert.equal(storedVideos().length, 402);
+  failDelete = false;
+  await maintain();
+  assert.equal(storedVideos().length, 400);
+});
+
+test("card copies that no article uses are removed after an hour", async () => {
+  addArticle(1, small(1));
+  addArticle(2);
+  const abandoned = smallClip(1, "Clip", "Abandoned");
+  const recent = smallClip(2, "Clip", "Recent");
+  const replaced = smallClip(2, "Replaced");
+  blobs.set(abandoned, { size: 3, uploadedAt: old() });
+  blobs.set(recent, { size: 3, uploadedAt: new Date() });
+  blobs.set(replaced, { size: 3, uploadedAt: old() });
+  // An older app version can replace the video and leave the old copy's URL.
+  articles[1].videoSmallUrl = `${origin}/${replaced}`;
+  const result = await maintain();
+  assert.deepEqual(
+    storedVideos().sort(),
+    [clip(1), smallClip(1), clip(2), recent].sort(),
+  );
+  assert.equal(result.videosPending, 1);
+  assert.equal(result.videoSetsRemaining, 2);
 });
 
 test("a database failure changes nothing and a rerun recovers", async () => {

@@ -7,6 +7,9 @@ const newsImagePath =
   /^images\/news\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\/image-[a-z0-9]+\.webp$/i;
 const newsVideoPath =
   /^videos\/news\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\/motion-[a-z0-9]+\.mp4$/i;
+// The name carries the original's suffix so a copy cannot outlive its pair.
+const newsSmallVideoPath =
+  /^(videos\/news\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\/motion-[a-z0-9]+)-small-[a-z0-9]+\.mp4$/i;
 
 export function newsMediaStoreId(
   env: Record<string, string | undefined> = process.env,
@@ -57,6 +60,33 @@ export function managedNewsVideoPath(value: string | null, storeId: string) {
   return managedBlobPath(value, storeId, newsVideoPath);
 }
 
+export function managedNewsSmallVideoPath(
+  value: string | null,
+  storeId: string,
+) {
+  return managedBlobPath(value, storeId, newsSmallVideoPath);
+}
+
+/** The original's path for a generated copy, or the path itself. */
+export function newsVideoSetPath(path: string) {
+  const original = newsSmallVideoPath.exec(path)?.[1];
+  return original ? `${original}.mp4` : path;
+}
+
+/**
+ * Return the copy only while it belongs to the article's current video. An
+ * older app version can replace the video without clearing the copy's columns.
+ */
+export function pairedNewsSmallVideoUrl(
+  videoUrl: string | null | undefined,
+  smallUrl: string | null | undefined,
+) {
+  return videoUrl?.endsWith(".mp4") &&
+    smallUrl?.startsWith(`${videoUrl.slice(0, -4)}-small-`)
+    ? smallUrl
+    : null;
+}
+
 export function isManagedNewsCover(
   url: string | null,
   articleId: string,
@@ -74,6 +104,7 @@ export function isManagedNewsCover(
 type NewsMediaReferences = {
   imageUrl: string | null;
   videoUrl?: string | null;
+  videoSmallUrl?: string | null;
   sources: NewsSource[];
 };
 
@@ -82,10 +113,13 @@ export function newsMediaPaths(article: NewsMediaReferences, storeId: string) {
   for (const url of [
     article.imageUrl,
     article.videoUrl ?? null,
+    pairedNewsSmallVideoUrl(article.videoUrl, article.videoSmallUrl),
     ...article.sources.map(({ url }) => url),
   ]) {
     const path =
-      managedNewsImagePath(url, storeId) ?? managedNewsVideoPath(url, storeId);
+      managedNewsImagePath(url, storeId) ??
+      managedNewsVideoPath(url, storeId) ??
+      managedNewsSmallVideoPath(url, storeId);
     if (path) paths.add(path);
   }
   return paths;

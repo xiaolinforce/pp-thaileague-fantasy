@@ -220,6 +220,20 @@ The Reference labels for Team and Points reflect the product owner's accepted
 baseline and their use as the source for `UI_PATTERNS.md`. This documentation
 change does not claim that every state has fresh screenshot evidence.
 
+### 2026-12-22 — Small videos for news cards
+
+- In the desktop app's Chromium browser, the admin motion panel converted a
+  1.49 MB 720p clip to a 0.27 MB 640 × 360 copy, and a 0.46 MB clip to
+  0.18 MB. An image sequence also produced a copy. Skipping kept the original
+  ready to save, and a 640-pixel original needed no copy.
+- The panel ran in a temporary local page, in Thai at desktop and 375 px widths
+  without horizontal overflow. The signed-in editor page was not exercised.
+- With a temporary Development article, `/news` loaded only the 640-pixel file
+  and the article loaded only the 1280-pixel file. Home and `/api/news`
+  returned the small URL. The article and its files were removed afterwards.
+- Real football footage, Firefox, Safari and the English panel were not
+  exercised.
+
 ### 2026-12-19 — News motion load order
 
 - Playwright drove the local development server's Thai news feed at 1280 × 665
