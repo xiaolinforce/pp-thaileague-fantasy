@@ -474,6 +474,15 @@ textarea:focus-visible {
   min-height: 100vh;
   display: flex;
 }
+/* Keep the rail navy beyond the fixed sidebar's own viewport-tall box: past the
+   scroll bounds, below the shell, and in full-page captures or print. */
+@media (width >= 80rem) {
+  body:has(.app-shell > .sidebar) {
+    background: linear-gradient(var(--navy), var(--navy)) repeat-y left top /
+      238px 100% var(--warm);
+  }
+}
+
 .sidebar {
   position: fixed;
   inset: 0 auto 0 0;
