@@ -233,7 +233,7 @@ textarea:focus-visible {
   border-color: var(--orange);
   background: #ffe2cc;
 }
-.google-sign-in-icon {
+.auth-choice-stack .auth-button > .google-sign-in-icon {
   width: 24px;
   height: 24px;
   flex: 0 0 auto;
@@ -345,6 +345,8 @@ textarea:focus-visible {
   color: var(--muted);
   font-size: 12px;
   line-height: 1.6;
+  text-align: center;
+  text-wrap: balance;
 }
 
 .auth-email-status {
@@ -362,6 +364,14 @@ textarea:focus-visible {
   display: block;
   min-height: 44px;
   text-align: start;
+}
+.auth-choice-stack .auth-email-status {
+  text-align: center;
+  text-wrap: balance;
+}
+.auth-choice-stack .auth-email-status .auth-text-button {
+  margin-inline: auto;
+  text-align: center;
 }
 
 .auth-legal-notice {
@@ -452,6 +462,11 @@ textarea:focus-visible {
 }
 
 @media (width < 48rem) {
+  /* The page canvas already insets the panel. */
+  .fantasy-sign-in {
+    padding-inline: 0;
+  }
+
   .member-card {
     padding: 16px;
   }

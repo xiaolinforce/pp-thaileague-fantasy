@@ -8,13 +8,13 @@ import {
   Mail,
   UserRound,
 } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { completeAuthenticationAction } from "@/app/auth-actions";
 import { checkEmailAvailabilityAction } from "@/app/auth-email-actions";
+import { GoogleIcon } from "@/components/fantasy/google-icon";
 import { useSetAppIdentity } from "@/components/fantasy/identity";
 import { Localized, useLanguage } from "@/components/fantasy/i18n";
 import { Button } from "@/components/ui/button";
@@ -596,14 +596,7 @@ export default function OnboardingClient({
                   {busyAction === "google" ? (
                     <LoaderCircle className="spin" aria-hidden="true" />
                   ) : (
-                    <Image
-                      className="google-sign-in-icon"
-                      src="/google-sign-in-icon.svg"
-                      width={40}
-                      height={40}
-                      alt=""
-                      unoptimized
-                    />
+                    <GoogleIcon />
                   )}
                   {busyAction === "google" ? (
                     "กำลังเปิด Google…"
@@ -715,14 +708,7 @@ export default function OnboardingClient({
                     {busyAction === "google" ? (
                       <LoaderCircle className="spin" aria-hidden="true" />
                     ) : (
-                      <Image
-                        className="google-sign-in-icon"
-                        src="/google-sign-in-icon.svg"
-                        width={40}
-                        height={40}
-                        alt=""
-                        unoptimized
-                      />
+                      <GoogleIcon />
                     )}
                     {busyAction === "google" ? (
                       translate("กำลังเปิด Google…")
