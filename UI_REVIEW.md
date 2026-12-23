@@ -220,6 +220,31 @@ The Reference labels for Team and Points reflect the product owner's accepted
 baseline and their use as the source for `UI_PATTERNS.md`. This documentation
 change does not claim that every state has fresh screenshot evidence.
 
+### 2026-12-23 — Reviewer feedback fixes
+
+The fixes cover the sidebar, consent bar, sign-in, Team deadline feedback,
+Private League management and not-found pages. Playwright Chromium rendered them
+from local development in Thai and English. League and Team states used
+temporary fixture routes with synthetic data, which were removed afterwards.
+
+- Sign-in kept 16px side margins on Mobile at 320 and 390px without horizontal
+  overflow, and also rendered at 768 and 1440px. The Google mark is now inline,
+  so it no longer waits for a lazy image request.
+- Both consent buttons stayed inside the viewport at 320, 1440, a 195px
+  viewport and 390px at 2× CSS zoom.
+- The sidebar was already viewport-tall. The navy rail now also continues past
+  it in full-page captures, checked on `/rules` in Firefox and WebKit.
+- Team showed no notice for a saved team after the deadline. The not-yet-open
+  and no-complete-squad notices remained. Pressing Save with a simulated
+  deadline rejection raised the warning toast 16 to 24px above the consent bar
+  at 412 and 1440px.
+- On a 195 × 422px viewport the toast overlaps the consent copy, because both
+  cannot fit, but leaves its buttons clear.
+- Owner, member, completed-season, single-member and missing-league states
+  rendered at 360 and 1440px. The English heading kept the Thai league name.
+- Not exercised: a signed-in league with real members, a real deadline passing
+  during a save, a screen reader, and a physical phone.
+
 ### 2026-12-22 — Small videos for news cards
 
 - In the desktop app's Chromium browser, the admin motion panel converted a

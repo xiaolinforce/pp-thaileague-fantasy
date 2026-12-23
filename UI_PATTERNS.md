@@ -178,7 +178,16 @@ a new tab.
 - Confirm a consequential action with the affected object, consequence, and
   escape path.
 - Do not use an icon-only action unless space and repetition justify it; it
-  still requires an accessible name and visible focus.
+  still requires an accessible name and visible focus. A repeated row action
+  such as removing a league member is an outlined 36px icon button.
+- Stack unrelated settings actions on separate full-width rows, so a routine
+  save never shares a row with a destructive action.
+- Report the result of an action with the shared toast. It sits above the
+  analytics consent bar through `--consent-height`; do not add a second offset.
+- Keep names that members choose, such as leagues and teams, out of the
+  dictionary with `data-localize="off"`, including screen-reader headings.
+- Use `NotFoundState` from `src/components/fantasy/not-found-state.tsx` for a
+  missing page or record, with one action back to the relevant list.
 
 ## Responsive transformation pattern
 
