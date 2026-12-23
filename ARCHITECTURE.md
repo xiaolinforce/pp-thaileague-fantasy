@@ -171,7 +171,8 @@ session before querying Points availability for signed-in navigation.
 
 Unmatched paths bypass the route group via Next.js `globalNotFound`.
 `src/app/global-not-found.tsx` uses the shared root document and the language
-cookie for a localized HTTP 404 with a home link.
+cookie for a localized HTTP 404 with a home link. It shares `NotFoundState`
+with the missing-article and missing-league pages.
 
 The `(app)` root layout resolves identity, language and navigation for game and
 document routes, and provides Mitr, shared tooltips and toast feedback. The
