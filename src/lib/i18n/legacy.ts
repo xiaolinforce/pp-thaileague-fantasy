@@ -685,7 +685,6 @@ const translations: Record<string, string> = {
     "Ranked by total points, then by fewer transfers",
   จัดการสมาชิก: "Manage member",
   เจ้าของ: "Owner",
-  นำออก: "Remove",
   หน้าตารางอันดับ: "Standings pages",
   ก่อนหน้า: "Previous",
   หน้า: "Page",

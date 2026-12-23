@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 
 import { FantasySignIn } from "@/app/fantasy-sign-in";
-import { AppShell, PageHeader } from "@/components/fantasy/app-shell";
+import { AppShell } from "@/components/fantasy/app-shell";
 import { getLeagueDetail } from "@/data/leagues";
 import { getAuthSession } from "@/lib/auth/context";
 import { LeagueDetail } from "../client";
@@ -30,7 +30,10 @@ export default async function LeagueDetailPage({
   return (
     <AppShell>
       <main id="main-content" className="content product-content league-page">
-        <PageHeader title={league.name} />
+        {/* A manager-written name: never pass it through UI translation. */}
+        <h1 className="sr-only" data-localize="off">
+          {league.name}
+        </h1>
         <LeagueDetail
           key={`${league.id}:${league.name}:${league.inviteCode ?? ""}`}
           league={league}

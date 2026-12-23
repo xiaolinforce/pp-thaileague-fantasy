@@ -46,6 +46,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/sonner";
 import {
   createPrivateLeagueAction,
@@ -1124,10 +1125,6 @@ export function LeagueDetail({ league }: { league: LeagueDetailState }) {
                         <span className="max-[769px]:sr-only">
                           จัดการสมาชิก
                         </span>
-                        <UsersRound
-                          className="ml-auto size-4 min-[769px]:hidden"
-                          aria-hidden="true"
-                        />
                       </th>
                     ) : null}
                   </tr>
@@ -1159,14 +1156,16 @@ export function LeagueDetail({ league }: { league: LeagueDetailState }) {
                         <td>
                           {standing.owner ? (
                             <span
-                              className="league-row-action"
+                              className="inline-block w-9 text-center"
                               aria-hidden="true"
                             >
                               —
                             </span>
                           ) : (
-                            <button
+                            <Button
                               type="button"
+                              variant="outline"
+                              size="icon-lg"
                               className="league-row-action"
                               onClick={() =>
                                 setConfirmAction({
@@ -1192,10 +1191,14 @@ export function LeagueDetail({ league }: { league: LeagueDetailState }) {
                                   ? `นำ ${standing.teamName} ออกจากลีก`
                                   : `Remove ${standing.teamName} from this league`
                               }
+                              title={
+                                th
+                                  ? `นำ ${standing.teamName} ออกจากลีก`
+                                  : `Remove ${standing.teamName} from this league`
+                              }
                             >
-                              <UserMinus aria-hidden="true" />{" "}
-                              {translate("นำออก")}
-                            </button>
+                              <UserMinus aria-hidden="true" />
+                            </Button>
                           )}
                         </td>
                       ) : null}
@@ -1241,164 +1244,161 @@ export function LeagueDetail({ league }: { league: LeagueDetailState }) {
             ) : null}
           </section>
 
-          <aside
-            className="league-management"
-            aria-label="ข้อมูลและการจัดการลีก"
-          >
-            {league.type === "overall" ? (
-              <section className="league-management-section">
-                <span className="league-management-icon" aria-hidden="true">
-                  <Trophy />
-                </span>
-                <h2>ลีกของผู้เล่นทุกคน</h2>
-                <p>
-                  ทุกทีมเข้าร่วม Overall อัตโนมัติและไม่สามารถออกจากลีกนี้ได้
-                </p>
-              </section>
-            ) : league.readOnly ? (
-              <section className="league-management-section">
-                <h2>ฤดูกาลสิ้นสุดแล้ว</h2>
-                <p>อันดับนี้เห็นได้เฉพาะสมาชิกของลีกเท่านั้น</p>
-              </section>
-            ) : league.isOwner ? (
-              <>
+          {isPrivateLeague && league.readOnly ? null : (
+            <aside
+              className="league-management"
+              aria-label="ข้อมูลและการจัดการลีก"
+            >
+              {league.type === "overall" ? (
                 <section className="league-management-section">
-                  <div className="league-management-title">
-                    <KeyRound aria-hidden="true" />
-                    <h2>เชิญสมาชิก</h2>
-                  </div>
-                  <p className="league-invite-description">
-                    แชร์รหัสนี้กับสมาชิกที่เข้าสู่ระบบแล้ว
+                  <span className="league-management-icon" aria-hidden="true">
+                    <Trophy />
+                  </span>
+                  <h2>ลีกของผู้เล่นทุกคน</h2>
+                  <p>
+                    ทุกทีมเข้าร่วม Overall อัตโนมัติและไม่สามารถออกจากลีกนี้ได้
                   </p>
-                  <output
-                    className="league-invite-code"
-                    aria-label={`รหัสเชิญ ${inviteCode}`}
-                  >
-                    {inviteCode}
-                  </output>
-                  <div className="league-invite-actions">
-                    <button
-                      type="button"
-                      className="primary-button"
-                      onClick={copyInviteCode}
-                    >
-                      <Clipboard aria-hidden="true" /> คัดลอกรหัส
-                    </button>
-                    <button
-                      type="button"
-                      className="secondary-button"
-                      onClick={() => {
-                        setRegenerateError("");
-                        setRegenerateOpen(true);
-                      }}
-                      disabled={Boolean(pendingTask)}
-                    >
-                      <RefreshCw aria-hidden="true" /> สร้างรหัสใหม่
-                    </button>
-                  </div>
                 </section>
-
-                <section className="league-management-section">
-                  <div className="league-management-title">
-                    <Settings2 aria-hidden="true" />
-                    <h2>ตั้งค่าลีก</h2>
-                  </div>
-                  <form onSubmit={rename}>
-                    <label className="league-field compact">
-                      <span>ชื่อลีก</span>
-                      <input
-                        value={name}
-                        onChange={(event) => setName(event.target.value)}
-                        minLength={3}
-                        maxLength={40}
-                        disabled={Boolean(pendingTask)}
-                        required
-                      />
-                    </label>
-                    <div className="league-settings-actions">
+              ) : league.isOwner ? (
+                <>
+                  <section className="league-management-section">
+                    <div className="league-management-title">
+                      <KeyRound aria-hidden="true" />
+                      <h2>เชิญสมาชิก</h2>
+                    </div>
+                    <p className="league-invite-description">
+                      แชร์รหัสนี้กับสมาชิกที่เข้าสู่ระบบแล้ว
+                    </p>
+                    <output
+                      className="league-invite-code"
+                      aria-label={`รหัสเชิญ ${inviteCode}`}
+                    >
+                      {inviteCode}
+                    </output>
+                    <div className="league-invite-actions">
                       <button
-                        type="submit"
-                        className="secondary-button"
-                        disabled={
-                          Boolean(pendingTask) || name.trim() === league.name
-                        }
+                        type="button"
+                        className="primary-button"
+                        onClick={copyInviteCode}
                       >
-                        {pendingTask === "rename" ? (
-                          <PendingIcon />
-                        ) : (
-                          <Check aria-hidden="true" />
-                        )}
-                        บันทึกชื่อ
+                        <Clipboard aria-hidden="true" /> คัดลอกรหัส
                       </button>
                       <button
                         type="button"
-                        className="league-danger-action"
-                        onClick={() =>
-                          setConfirmAction({
-                            title: th
-                              ? `ลบ ${league.name}?`
-                              : `Delete ${league.name}?`,
-                            description: th
-                              ? "ลีกและสมาชิกภาพจะถูกลบถาวร แต่ทีม คะแนน และประวัติ Fantasy ของทุกคนจะไม่เปลี่ยนแปลง"
-                              : "This will permanently delete the league and its memberships. Everyone will keep their team, points and Fantasy history.",
-                            label: "ลบลีกถาวร",
-                            run: () =>
-                              runConfirmed(
-                                "delete",
-                                () =>
-                                  deletePrivateLeagueAction({
-                                    leagueId: league.id,
-                                  }),
-                                "/leagues",
-                              ),
-                          })
-                        }
+                        className="secondary-button"
+                        onClick={() => {
+                          setRegenerateError("");
+                          setRegenerateOpen(true);
+                        }}
+                        disabled={Boolean(pendingTask)}
                       >
-                        <Trash2 aria-hidden="true" /> ลบลีก
+                        <RefreshCw aria-hidden="true" /> สร้างรหัสใหม่
                       </button>
                     </div>
-                  </form>
+                  </section>
+
+                  <section className="league-management-section">
+                    <div className="league-management-title">
+                      <Settings2 aria-hidden="true" />
+                      <h2>ตั้งค่าลีก</h2>
+                    </div>
+                    <form onSubmit={rename}>
+                      <label className="league-field compact">
+                        <span>ชื่อลีก</span>
+                        <input
+                          value={name}
+                          onChange={(event) => setName(event.target.value)}
+                          minLength={3}
+                          maxLength={40}
+                          disabled={Boolean(pendingTask)}
+                          required
+                        />
+                      </label>
+                      <div className="league-settings-actions">
+                        <button
+                          type="submit"
+                          className="secondary-button"
+                          disabled={
+                            Boolean(pendingTask) || name.trim() === league.name
+                          }
+                        >
+                          {pendingTask === "rename" ? (
+                            <PendingIcon />
+                          ) : (
+                            <Check aria-hidden="true" />
+                          )}
+                          บันทึกชื่อ
+                        </button>
+                        <button
+                          type="button"
+                          className="league-danger-action"
+                          onClick={() =>
+                            setConfirmAction({
+                              title: th
+                                ? `ลบ ${league.name}?`
+                                : `Delete ${league.name}?`,
+                              description: th
+                                ? "ลีกและสมาชิกภาพจะถูกลบถาวร แต่ทีม คะแนน และประวัติ Fantasy ของทุกคนจะไม่เปลี่ยนแปลง"
+                                : "This will permanently delete the league and its memberships. Everyone will keep their team, points and Fantasy history.",
+                              label: "ลบลีกถาวร",
+                              run: () =>
+                                runConfirmed(
+                                  "delete",
+                                  () =>
+                                    deletePrivateLeagueAction({
+                                      leagueId: league.id,
+                                    }),
+                                  "/leagues",
+                                ),
+                            })
+                          }
+                        >
+                          <Trash2 aria-hidden="true" /> ลบลีก
+                        </button>
+                      </div>
+                    </form>
+                  </section>
+                </>
+              ) : (
+                <section className="league-management-section">
+                  <span className="league-management-icon" aria-hidden="true">
+                    <UsersRound />
+                  </span>
+                  <h2>สมาชิก Private League</h2>
+                  <p>อันดับนี้เห็นได้เฉพาะสมาชิกของลีกเท่านั้น</p>
+                  <button
+                    type="button"
+                    className="secondary-button danger-button"
+                    onClick={() =>
+                      setConfirmAction({
+                        title: th
+                          ? `ออกจาก ${league.name}?`
+                          : `Leave ${league.name}?`,
+                        description: th
+                          ? "ทีมของคุณจะหายจากตารางอันดับลีกนี้ หากต้องการกลับมาต้องใช้รหัสเชิญที่ยังใช้งานได้"
+                          : "Your team will leave this league’s standings. You will need a valid invite code to rejoin.",
+                        label: "ออกจากลีก",
+                        run: () =>
+                          runConfirmed(
+                            "leave",
+                            () =>
+                              leavePrivateLeagueAction({ leagueId: league.id }),
+                            "/leagues",
+                          ),
+                      })
+                    }
+                  >
+                    <DoorOpen aria-hidden="true" /> ออกจากลีก
+                  </button>
                 </section>
-              </>
-            ) : (
-              <section className="league-management-section">
-                <span className="league-management-icon" aria-hidden="true">
-                  <UsersRound />
-                </span>
-                <h2>สมาชิก Private League</h2>
-                <p>อันดับนี้เห็นได้เฉพาะสมาชิกของลีกเท่านั้น</p>
-                <button
-                  type="button"
-                  className="secondary-button danger-button"
-                  onClick={() =>
-                    setConfirmAction({
-                      title: th
-                        ? `ออกจาก ${league.name}?`
-                        : `Leave ${league.name}?`,
-                      description: th
-                        ? "ทีมของคุณจะหายจากตารางอันดับลีกนี้ หากต้องการกลับมาต้องใช้รหัสเชิญที่ยังใช้งานได้"
-                        : "Your team will leave this league’s standings. You will need a valid invite code to rejoin.",
-                      label: "ออกจากลีก",
-                      run: () =>
-                        runConfirmed(
-                          "leave",
-                          () =>
-                            leavePrivateLeagueAction({ leagueId: league.id }),
-                          "/leagues",
-                        ),
-                    })
-                  }
-                >
-                  <DoorOpen aria-hidden="true" /> ออกจากลีก
-                </button>
-              </section>
-            )}
-            <FormMessage
-              message={translate(formError)}
-              error
-              messageRef={errorRef}
-            />
-          </aside>
+              )}
+              <FormMessage
+                message={translate(formError)}
+                error
+                messageRef={errorRef}
+              />
+            </aside>
+          )}
         </div>
 
         <ConfirmationDialog
