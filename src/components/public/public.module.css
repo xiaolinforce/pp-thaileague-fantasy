@@ -1,6 +1,7 @@
 /* Sticky at the end of the document so the bar never hides the page's last
    content. White on --orange-action/--orange-deep stays above 4.5:1. */
 .consent {
+  container: consent / inline-size;
   position: sticky;
   /* Above the fixed sidebar (30), below dialogs and drawers (50). */
   z-index: 40;
@@ -60,6 +61,7 @@
 }
 .consentActions {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
 }
 .consentAllow,
@@ -139,8 +141,21 @@
   .consentActions {
     grid-column: 1 / -1;
   }
+  /* Side by side while both fit, then stacked, so zoom never clips one. */
   .consentActions > * {
-    flex: 1;
+    flex: 1 1 7rem;
+    min-width: 0;
+    max-width: 100%;
+    padding-inline: 12px;
+  }
+}
+/* Zoomed phones: give the copy the icon's column. */
+@container consent (width < 17rem) {
+  .consentInner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .consentIcon {
+    display: none;
   }
 }
 .consentManage {

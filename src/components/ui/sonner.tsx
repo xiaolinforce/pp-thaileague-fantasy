@@ -19,8 +19,15 @@ const Toaster = ({ ...props }: ToasterProps) => {
       duration={4500}
       gap={10}
       visibleToasts={3}
-      offset={{ bottom: 24 }}
-      mobileOffset={{ bottom: "max(16px, env(safe-area-inset-bottom))" }}
+      // Clear the consent bar, but stay on screen when zoom makes it tall.
+      offset={{
+        bottom:
+          "min(calc(24px + var(--consent-height, 0px)), calc(100dvh - 190px))",
+      }}
+      mobileOffset={{
+        bottom:
+          "min(calc(max(16px, env(safe-area-inset-bottom)) + var(--consent-height, 0px)), calc(100dvh - 190px))",
+      }}
       icons={{
         success: <CircleCheckIcon size={18} strokeWidth={2.2} />,
         info: <InfoIcon size={18} strokeWidth={2.2} />,
@@ -31,6 +38,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
       }}
       style={
         {
+          // Sonner centres the list on this width, so toasts must match it.
+          "--width": "min(410px, calc(100vw - 32px))",
           "--normal-bg": "var(--popover)",
           "--normal-text": "var(--popover-foreground)",
           "--normal-border": "var(--border)",

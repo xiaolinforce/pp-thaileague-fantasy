@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { Cookie } from "lucide-react";
@@ -60,6 +66,18 @@ export function AnalyticsConsent() {
   const available = choice !== "unavailable";
   const [editing, setEditing] = useState(false);
   const lastPage = useRef<string | null>(null);
+  // Toasts rise above the bar while it is open; see components/ui/sonner.tsx.
+  const measureBanner = useCallback((banner: HTMLElement) => {
+    const root = document.documentElement;
+    const observer = new ResizeObserver(() =>
+      root.style.setProperty("--consent-height", `${banner.offsetHeight}px`),
+    );
+    observer.observe(banner, { box: "border-box" });
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty("--consent-height");
+    };
+  }, []);
 
   useEffect(() => {
     const page = analyticsPage(window.location.origin, pathname);
@@ -168,6 +186,7 @@ export function AnalyticsConsent() {
     ) : null;
   return (
     <aside
+      ref={measureBanner}
       className={styles.consent}
       aria-label={th ? "คุกกี้วิเคราะห์" : "Analytics cookies"}
       data-localize="off"

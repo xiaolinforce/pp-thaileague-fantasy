@@ -1860,13 +1860,14 @@ textarea:focus-visible {
 .cn-toast[data-sonner-toast][data-styled="true"] {
   --toast-status: var(--orange-deep);
   --toast-status-soft: var(--orange-soft);
-  width: min(410px, calc(100vw - 32px));
-  min-height: 72px;
-  padding: 14px 46px 14px 14px;
-  gap: 12px;
-  border: 0;
-  border-radius: 14px;
-  background: var(--paper);
+  container: toast / inline-size;
+  width: var(--width);
+  min-height: 76px;
+  padding: 18px 48px 18px 18px;
+  gap: 14px;
+  border: 1px solid color-mix(in srgb, var(--toast-status) 24%, var(--paper));
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--toast-status-soft) 45%, var(--paper));
   color: var(--ink);
   box-shadow: 0 16px 40px rgba(21, 29, 36, 0.17);
   font-family: var(--font-mitr), "Leelawadee UI", Tahoma, Arial, sans-serif;
@@ -1899,12 +1900,13 @@ textarea:focus-visible {
 }
 
 .cn-toast[data-sonner-toast][data-styled="true"] .cn-toast-icon {
-  width: 34px;
-  height: 34px;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
   margin: 0;
   justify-content: center;
-  border-radius: 10px;
-  background: var(--toast-status-soft);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--toast-status) 14%, var(--paper));
   color: var(--toast-status);
 }
 
@@ -1913,7 +1915,9 @@ textarea:focus-visible {
 }
 
 .cn-toast-content {
-  gap: 2px;
+  min-width: 0;
+  gap: 3px;
+  overflow-wrap: anywhere;
 }
 
 .cn-toast[data-sonner-toast][data-styled="true"] .cn-toast-title {
@@ -2083,11 +2087,45 @@ textarea:focus-visible {
   }
 }
 
+/* At 200% zoom on a phone the message needs the whole width. */
+@media (width < 17rem) {
+  .cn-toast[data-sonner-toast][data-styled="true"][data-type] {
+    padding: 12px 38px 12px 12px;
+  }
+}
+@container toast (width < 16rem) {
+  .cn-toast[data-sonner-toast][data-styled="true"] .cn-toast-icon {
+    display: none;
+  }
+}
+
+/* Sonner's own phone breakpoint, where the list spans the viewport. */
+@media (width <= 600px) {
+  .cn-toast[data-sonner-toast][data-styled="true"][data-type] {
+    width: calc(100% - 32px);
+  }
+}
+
 @media (width < 48rem) {
   .cn-toast[data-sonner-toast][data-styled="true"] {
-    width: calc(100vw - 24px);
-    min-height: 68px;
-    padding: 13px 42px 13px 13px;
+    min-height: 72px;
+    padding: 16px 44px 16px 16px;
+  }
+
+  /* A recovery action sits under the message instead of squeezing it. */
+  .cn-toast[data-sonner-toast][data-styled="true"]:has([data-button]) {
+    flex-wrap: wrap;
+  }
+
+  .cn-toast[data-sonner-toast][data-styled="true"]:has([data-button])
+    .cn-toast-content {
+    flex: 1 1 calc(100% - 52px);
+  }
+
+  .cn-toast[data-sonner-toast][data-styled="true"] [data-button] {
+    height: 36px;
+    margin-inline: 52px 0;
+    padding-inline: 14px;
   }
 
   .top-actions {
