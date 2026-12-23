@@ -222,8 +222,6 @@ const translations: Record<string, string> = {
   บันทึกทีมแล้ว: "Team saved",
   ยังไม่ได้บันทึกทีม: "Team not saved yet",
   ยังไม่เปิดรับการจัดทีม: "Team selection has not opened yet",
-  "หมดเวลาแล้ว ระบบใช้ทีมที่บันทึกล่าสุด":
-    "Deadline passed. Your last saved team is in use.",
   "หมดเวลาแล้ว ยังไม่ได้บันทึกทีมครบ 15 คน เกมวีคนี้จะไม่ได้คะแนน":
     "Deadline passed. No complete squad was saved, so you will score zero this Gameweek.",
   เลือกกัปตัน: "Choose captain",
@@ -243,6 +241,7 @@ const translations: Record<string, string> = {
   บันทึกทีมเรียบร้อย: "Team saved successfully",
   ยืนยันทีมใหม่แล้ว: "New squad confirmed:",
   "เลย Deadline ของ Gameweek นี้แล้ว": "This Gameweek deadline has passed",
+  การเปลี่ยนแปลงล่าสุดไม่ได้ถูกบันทึก: "Your latest changes were not saved.",
   พบรายชื่อนักเตะซ้ำในทีม: "The squad contains duplicate players",
   ทีมยังไม่ผ่านกติกา: "The squad does not meet the rules",
   นักเตะหนึ่งคนอยู่ในทีมได้เพียงครั้งเดียว:

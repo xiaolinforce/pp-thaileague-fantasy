@@ -1403,15 +1403,17 @@ export default function TeamClient({
     isEditable &&
     (!haveSameSelectionMembers(draftSelectionMembers, savedMembers) ||
       activeChip !== savedChip);
-  const lockedStatus = !isEditable
-    ? translate(
-        fantasy.gameweek.status === "planned"
-          ? "ยังไม่เปิดรับการจัดทีม"
-          : savedMembers.length === 15
-            ? "หมดเวลาแล้ว ระบบใช้ทีมที่บันทึกล่าสุด"
-            : "หมดเวลาแล้ว ยังไม่ได้บันทึกทีมครบ 15 คน เกมวีคนี้จะไม่ได้คะแนน",
-      )
-    : null;
+  // A complete saved team needs no notice: the banner already says editing is
+  // closed. Only explain states where the manager would score nothing.
+  const lockedStatus = isEditable
+    ? null
+    : fantasy.gameweek.status === "planned"
+      ? translate("ยังไม่เปิดรับการจัดทีม")
+      : savedMembers.length === 15
+        ? null
+        : translate(
+            "หมดเวลาแล้ว ยังไม่ได้บันทึกทีมครบ 15 คน เกมวีคนี้จะไม่ได้คะแนน",
+          );
 
   const getSwapState = (slotId: string): PlayerSwapState | undefined => {
     if (!swapFrom) return undefined;
@@ -1535,9 +1537,16 @@ export default function TeamClient({
     };
   }, [swapFrom]);
 
+  const showDeadlinePassed = () =>
+    toast.warning(translate("เลย Deadline ของ Gameweek นี้แล้ว"), {
+      id: "team-deadline-passed",
+      description: translate("การเปลี่ยนแปลงล่าสุดไม่ได้ถูกบันทึก"),
+      duration: 8000,
+    });
+
   const saveTeam = () => {
     if (!canEditNow()) {
-      toast.error(translate("ปิดรับการจัดทีมสำหรับ Gameweek นี้แล้ว"));
+      showDeadlinePassed();
       return;
     }
     if (!completeSelectionMembers || !fantasy.selection.id) return;
@@ -1577,6 +1586,8 @@ export default function TeamClient({
               : undefined,
           });
           router.refresh();
+        } else if (result.deadlinePassed) {
+          showDeadlinePassed();
         } else {
           toast.error(translate(result.message), {
             description: result.violations?.map(translate).join(" · "),
@@ -1898,12 +1909,11 @@ export default function TeamClient({
       >
         <div role="status">
           <strong>
-            {isEditable
-              ? translate("นักเตะ {count}/15 คน").replace(
-                  "{count}",
-                  String(squadPlayers.length),
-                )
-              : lockedStatus}
+            {lockedStatus ??
+              translate("นักเตะ {count}/15 คน").replace(
+                "{count}",
+                String(squadPlayers.length),
+              )}
           </strong>
           {isEditable && (
             <div>

@@ -400,7 +400,7 @@ export default function TransfersClient({
   function choosePlayer(player: CompetitionPlayerView) {
     if (isAutoFilling) return;
     if (!isEditable) {
-      toast.error(translate("ปิดรับการจัดทีมสำหรับ Gameweek นี้แล้ว"));
+      toast.warning(translate("ปิดรับการจัดทีมสำหรับ Gameweek นี้แล้ว"));
       return;
     }
     if (!player.fantasyPlayerId || player.isAvailable === false) return;

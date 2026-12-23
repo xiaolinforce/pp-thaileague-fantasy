@@ -244,8 +244,9 @@ proven behaviors unless a deliberate product decision replaces them:
   transfers, chips, swaps, removals, auto-fill, and saving unavailable.
   When the deadline passes during editing, display the latest confirmed
   selection and chip, clear unsaved navigation protection, and refresh the
-  server state. Explain that the saved team is in use or that an unsaved
-  opening team will score zero.
+  server state. A saved team needs no notice above the pitch; explain only
+  that an unsaved opening team will score zero. A save rejected by the deadline
+  raises a warning toast that says the latest changes were not saved.
 - Keep lineup management and player discovery in one workspace. Desktop shows
   pitch and market side by side; Tablet and Mobile use state-preserving tabs
   that remain available below the compact Top bar after the manager scrolls

@@ -50,7 +50,13 @@ import {
 
 export type FantasySelectionResult =
   | { ok: true; message: string; revision: number; firstSquadSaved: boolean }
-  | { ok: false; message: string; violations?: string[]; conflict?: boolean };
+  | {
+      ok: false;
+      message: string;
+      violations?: string[];
+      conflict?: boolean;
+      deadlinePassed?: boolean;
+    };
 
 export type FantasySelectionRevertResult =
   | {
@@ -110,7 +116,11 @@ export async function saveFantasySelectionInTransaction(
     selection.status !== "draft" ||
     !isBeforeDeadline(gameweek.deadlineAt)
   ) {
-    return { ok: false, message: "เลย Deadline ของ Gameweek นี้แล้ว" };
+    return {
+      ok: false,
+      message: "เลย Deadline ของ Gameweek นี้แล้ว",
+      deadlinePassed: true,
+    };
   }
   const [team] = await db
     .select({
@@ -317,7 +327,11 @@ export async function saveFantasySelectionInTransaction(
 
   const savedAt = new Date();
   if (!isBeforeDeadline(gameweek.deadlineAt, savedAt))
-    return { ok: false, message: "เลย Deadline ของ Gameweek นี้แล้ว" };
+    return {
+      ok: false,
+      message: "เลย Deadline ของ Gameweek นี้แล้ว",
+      deadlinePassed: true,
+    };
   const previousOwnershipPlayerIds = await getSelectionPlayerIds(
     selection.id,
     db,
