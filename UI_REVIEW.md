@@ -346,16 +346,24 @@ temporary fixture routes with synthetic data, which were removed afterwards.
 
 ### 2026-12-24 — Reset team on the pitch
 
-- Local Chromium used the real Team client with player data read from Dev and
-  simulated selections. Opening-Gameweek Reset cleared 15 slots; a later
-  Gameweek restored its starting squad and chip. Undo recovered the draft, and
-  another edit ended it. Double-clicking Reset neither undid it nor triggered
-  Auto-fill. Reset was disabled at the baseline and during a held save request,
-  and hidden after the deadline.
-- Full and empty squads in both languages at 360, 768, 1280 and 1440px had no
-  pitch-action overlap or horizontal overflow. An authenticated save after
-  Reset and the restored rules disclosure were not exercised. These checks used
-  a labeled button; its later icon-only form was not rendered.
+- Localhost used the real Team client with player data read from Dev, simulated
+  selections and a temporary fixture route, since removed. Opening and later
+  Gameweeks, unsaved and saved differences, lineup, captaincy, chip and swap
+  edits, missing baselines, unavailable players and tier-quota errors were
+  covered. Undo restored the exact draft and ended on the next edit or save.
+- Reset was disabled at the baseline and while saving or auto-filling, and
+  hidden before opening and after the deadline, including a deadline passing
+  with Undo visible. Keyboard activation kept focus. Held Enter, double-click
+  and double-tap (Chromium and WebKit) left the squad reset without reaching
+  Undo or Auto-fill. When an alert above the pitch disappears on Reset, the
+  second tap can land on a player and open their details.
+- A Guest save after Reset sent the exact baseline to the real server action,
+  which refused it because Dev's open GW3 deadline had passed. Success,
+  conflict and network responses were simulated; a persisted save after Reset
+  was not exercised.
+- The icon-only button was centered with no pitch overlap or horizontal
+  overflow from 320 to 1920px in both languages. The rules disclosure opened in
+  both languages.
 
 ### 2026-12-20 — Team draft and market interactions
 

@@ -926,6 +926,7 @@ export default function TeamClient({
     resetMembers: DraftLineupMember[];
     resetChip: FantasyChip | null;
   } | null>(null);
+  const resetPressedAt = useRef(-Infinity);
   const [savedPlayersBySlot, setSavedPlayersBySlot] =
     useState<SavedDraftPlayersBySlot>(() =>
       captureSavedDraftPlayers(members, playerPositionsById),
@@ -1659,6 +1660,12 @@ export default function TeamClient({
     setUndoReset(null);
   };
 
+  // Reset swaps the buttons under the pointer, so the second half of a
+  // double-click or double-tap must not reach Undo or Auto-fill. Touch taps do
+  // not report a click count on every browser, so compare times instead.
+  const followsResetPress = (event: { timeStamp: number }) =>
+    event.timeStamp - resetPressedAt.current < 500;
+
   const autoFillVacancies = () => {
     if (!canEditNow() || vacancies.length === 0) return;
     setIsAutoFilling(true);
@@ -2384,9 +2391,7 @@ export default function TeamClient({
                       className="secondary-button compact-auto-fill-button squad-pitch-action squad-auto-fill-button"
                       disabled={!isEditable || isAutoFilling}
                       onClick={(event) => {
-                        // Resetting a full squad puts this button under the
-                        // pointer; a double-click must not also fill it.
-                        if (event.detail < 2) autoFillVacancies();
+                        if (!followsResetPress(event)) autoFillVacancies();
                       }}
                       aria-busy={isAutoFilling}
                       title={
@@ -2418,8 +2423,13 @@ export default function TeamClient({
                         isAutoFilling ||
                         !(canUndoReset || canResetTeam)
                       }
+                      onKeyDown={(event) => {
+                        // Holding Enter would keep flipping Reset and Undo.
+                        if (event.repeat) event.preventDefault();
+                      }}
                       onClick={(event) => {
-                        if (event.detail > 1) return;
+                        if (followsResetPress(event)) return;
+                        resetPressedAt.current = event.timeStamp;
                         if (canUndoReset) undoTeamReset();
                         else resetTeam();
                       }}
