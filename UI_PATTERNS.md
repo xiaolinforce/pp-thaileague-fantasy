@@ -306,10 +306,11 @@ proven behaviors unless a deliberate product decision replaces them:
   both compact tabs before enabling Save.
 - Keep Reset team as an icon-only button with an accessible name and tooltip on
   the pitch beneath Auto-fill, or in its place when the squad has no vacancies.
-  Show it only while editing is open and disable it when the draft already matches the start-of-Gameweek squad, or while saving or
-  auto-filling. It replaces the local draft immediately without confirmation
-  and never writes to the database. The same button then becomes Undo until the
-  manager edits the draft or saves.
+  Hide it whenever it cannot be used: outside open editing, when the draft
+  already matches the start-of-Gameweek squad, and while saving or auto-filling.
+  It replaces only the local draft and has no Undo, so ask for confirmation when
+  unsaved changes would be lost; otherwise reset immediately. Move focus to the
+  pitch and announce the result because the button disappears.
 - Auto-fill is secondary, fills vacancies only, preserves selected players,
   ignores visible market filters, leaves the result unsaved, and communicates
   pending and failure states.

@@ -3830,6 +3830,11 @@ textarea:focus-visible {
   padding: 0;
 }
 
+/* Focus lands here after Reset removes its own button. */
+.squad-pitch:focus {
+  outline: none;
+}
+
 /* Widen the touch target without crowding the pitch. */
 .squad-reset-button::after {
   content: "";

@@ -228,7 +228,12 @@ const translations: Record<string, string> = {
   เลือกรองกัปตัน: "Choose vice-captain",
   ตัวช่วยพิเศษที่ใช้งาน: "Active chip",
   รีเซ็ตทีม: "Reset team",
-  เลิกทำ: "Undo",
+  "รีเซ็ตทีม?": "Reset team?",
+  รีเซ็ตทีมแล้ว: "Team reset",
+  "การแก้ไขที่ยังไม่ได้บันทึกจะหายไป และทีมจะกลับเป็นชุดต้นเกมวีค":
+    "Your unsaved changes will be lost and your squad will return to the start of the Gameweek.",
+  "การแก้ไขที่ยังไม่ได้บันทึกจะหายไป และนักเตะทั้ง 15 ช่องจะว่าง":
+    "Your unsaved changes will be lost and all 15 player slots will be empty.",
   "ระดับ 1 ครบ {count} คนแล้ว กรุณาเลือกระดับ 2 หรือเปลี่ยนผู้เล่นระดับ 1 ออก":
     "You already have {count} Level 1 players. Choose a Level 2 player or remove a Level 1 player first.",
   "5 นัดล่าสุด": "Last 5 Matches",

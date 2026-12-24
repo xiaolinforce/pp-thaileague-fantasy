@@ -60,6 +60,16 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
   Accordion,
   AccordionContent,
   AccordionItem,
@@ -920,12 +930,12 @@ export default function TeamClient({
   );
   const members = isEditable ? draftMembers : lockedMembers;
   const activeChip = isEditable ? draftChip : savedChip;
-  const [undoReset, setUndoReset] = useState<{
-    members: DraftLineupMember[];
-    activeChip: FantasyChip | null;
-    resetMembers: DraftLineupMember[];
-    resetChip: FantasyChip | null;
-  } | null>(null);
+  const [resetMembers, setResetMembers] = useState<DraftLineupMember[] | null>(
+    null,
+  );
+  const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
+  const resetButton = useRef<HTMLButtonElement>(null);
+  const pitch = useRef<HTMLDivElement>(null);
   const resetPressedAt = useRef(-Infinity);
   const [savedPlayersBySlot, setSavedPlayersBySlot] =
     useState<SavedDraftPlayersBySlot>(() =>
@@ -1412,17 +1422,15 @@ export default function TeamClient({
     (!haveSameSelectionMembers(draftSelectionMembers, savedMembers) ||
       activeChip !== savedChip);
   const { baselineMembers, baselineActiveChip } = fantasy.selection;
+  // Reset is hidden rather than disabled, so wait until the browser has checked
+  // the deadline before offering it.
   const canResetTeam =
-    isEditable &&
+    remainingMs !== null &&
+    !interactionsDisabled &&
+    !isPending &&
     baselineMembers !== null &&
     (!haveSameSelectionMembers(draftSelectionMembers, baselineMembers) ||
       activeChip !== baselineActiveChip);
-  // Any edit replaces the draft or chip, which ends the chance to undo.
-  const canUndoReset =
-    isEditable &&
-    undoReset !== null &&
-    draftMembers === undoReset.resetMembers &&
-    draftChip === undoReset.resetChip;
   // A complete saved team needs no notice: the banner already says editing is
   // closed. Only explain states where the manager would score nothing.
   const lockedStatus = isEditable
@@ -1478,6 +1486,7 @@ export default function TeamClient({
           setMobileSelection(null);
           setMobileVacancy(null);
           setPlayerDetailsOpen(false);
+          setResetConfirmOpen(false);
           if (fantasy.gameweek.status === "open") router.refresh();
         }
         return;
@@ -1593,7 +1602,6 @@ export default function TeamClient({
             members: completeSelectionMembers,
             activeChip,
           });
-          setUndoReset(null);
           setSavedPlayersBySlot(
             captureSavedDraftPlayers(submittedMembers, playerPositionsById),
           );
@@ -1631,40 +1639,33 @@ export default function TeamClient({
     });
   };
 
-  const replaceDraft = (
-    nextMembers: DraftLineupMember[],
-    nextChip: FantasyChip | null,
-  ) => {
+  const resetTeam = () => {
+    setResetConfirmOpen(false);
+    if (!canResetTeam || !baselineMembers || !canEditNow()) return;
+    const nextMembers = createSelectionDraft(baselineMembers);
     setMembers(nextMembers);
-    setActiveChip(nextChip);
+    setResetMembers(nextMembers);
+    setActiveChip(baselineActiveChip);
     setSwapFrom(null);
     setPreferredVacancySlotId(null);
     setPlayerDetailsOpen(false);
+    // The Reset button disappears, so keep keyboard focus beside it.
+    pitch.current?.focus({ preventScroll: true });
   };
 
-  const resetTeam = () => {
-    if (!canResetTeam || !baselineMembers || isPending || !canEditNow()) return;
-    const resetMembers = createSelectionDraft(baselineMembers);
-    setUndoReset({
-      members,
-      activeChip,
-      resetMembers,
-      resetChip: baselineActiveChip,
-    });
-    replaceDraft(resetMembers, baselineActiveChip);
-  };
-
-  const undoTeamReset = () => {
-    if (!undoReset || !canUndoReset || isPending || !canEditNow()) return;
-    replaceDraft(undoReset.members, undoReset.activeChip);
-    setUndoReset(null);
-  };
-
-  // Reset swaps the buttons under the pointer, so the second half of a
-  // double-click or double-tap must not reach Undo or Auto-fill. Touch taps do
-  // not report a click count on every browser, so compare times instead.
+  // Resetting can put Auto-fill or the confirmation under the pointer, so the
+  // second half of a double-click or double-tap must not reach them. Touch taps
+  // do not report a click count on every browser, so compare times instead.
   const followsResetPress = (event: { timeStamp: number }) =>
     event.timeStamp - resetPressedAt.current < 500;
+
+  // Holding Enter must not flip the confirmation open and closed.
+  const ignoreHeldKey = (event: {
+    repeat: boolean;
+    preventDefault(): void;
+  }) => {
+    if (event.repeat) event.preventDefault();
+  };
 
   const autoFillVacancies = () => {
     if (!canEditNow() || vacancies.length === 0) return;
@@ -2381,7 +2382,12 @@ export default function TeamClient({
                 </div>
               </div>
             )}
-            <div className="squad-pitch">
+            <p className="sr-only" role="status" data-localize="off">
+              {resetMembers !== null && draftMembers === resetMembers
+                ? translate("รีเซ็ตทีมแล้ว")
+                : null}
+            </p>
+            <div className="squad-pitch" ref={pitch} tabIndex={-1}>
               <div className="squad-pitch-actions">
                 {saveButton}
                 <div className="squad-pitch-secondary-actions">
@@ -2414,35 +2420,22 @@ export default function TeamClient({
                         : translate("จัดตัวอัตโนมัติ")}
                     </button>
                   )}
-                  {isEditable && (
+                  {canResetTeam && (
                     <button
+                      ref={resetButton}
                       type="button"
                       className="secondary-button compact-auto-fill-button squad-pitch-action squad-reset-button"
-                      disabled={
-                        isPending ||
-                        isAutoFilling ||
-                        !(canUndoReset || canResetTeam)
-                      }
-                      onKeyDown={(event) => {
-                        // Holding Enter would keep flipping Reset and Undo.
-                        if (event.repeat) event.preventDefault();
-                      }}
+                      onKeyDown={ignoreHeldKey}
                       onClick={(event) => {
                         if (followsResetPress(event)) return;
                         resetPressedAt.current = event.timeStamp;
-                        if (canUndoReset) undoTeamReset();
+                        if (hasUnsavedChanges) setResetConfirmOpen(true);
                         else resetTeam();
                       }}
-                      aria-label={translate(
-                        canUndoReset ? "เลิกทำ" : "รีเซ็ตทีม",
-                      )}
-                      title={translate(canUndoReset ? "เลิกทำ" : "รีเซ็ตทีม")}
+                      aria-label={translate("รีเซ็ตทีม")}
+                      title={translate("รีเซ็ตทีม")}
                     >
-                      {canUndoReset ? (
-                        <Undo2 size={15} aria-hidden="true" />
-                      ) : (
-                        <RotateCcw size={15} aria-hidden="true" />
-                      )}
+                      <RotateCcw size={15} aria-hidden="true" />
                     </button>
                   )}
                 </div>
@@ -2639,6 +2632,45 @@ export default function TeamClient({
         />
       )}
 
+      <AlertDialog open={resetConfirmOpen} onOpenChange={setResetConfirmOpen}>
+        <AlertDialogContent
+          className="product-dialog"
+          data-localize="off"
+          onKeyDown={(event) => {
+            if (event.key === "Enter") ignoreHeldKey(event);
+          }}
+          finalFocus={() => {
+            if (resetButton.current) return resetButton.current;
+            // Returning the pitch would focus its first player instead.
+            pitch.current?.focus({ preventScroll: true });
+            return false;
+          }}
+        >
+          <AlertDialogHeader>
+            <AlertDialogTitle>{translate("รีเซ็ตทีม?")}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {translate(
+                fantasy.team.openingGameweek
+                  ? "การแก้ไขที่ยังไม่ได้บันทึกจะหายไป และนักเตะทั้ง 15 ช่องจะว่าง"
+                  : "การแก้ไขที่ยังไม่ได้บันทึกจะหายไป และทีมจะกลับเป็นชุดต้นเกมวีค",
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{translate("กลับไปจัดทีม")}</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              onClick={(event) => {
+                if (followsResetPress(event)) return;
+                resetPressedAt.current = event.timeStamp;
+                resetTeam();
+              }}
+            >
+              {translate("รีเซ็ตทีม")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <Dialog
         open={playerDetailsOpen}
         onOpenChange={setPlayerDetailsOpen}

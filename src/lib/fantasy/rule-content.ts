@@ -226,8 +226,8 @@ export function buildFantasyRuleSections(
         ),
         points: [
           copy(
-            "รีเซ็ตจะนำทีมต้นรอบกลับมาให้แก้ไข ทั้งรายชื่อ ตัวจริง ลำดับตัวสำรอง กัปตัน รองกัปตัน และตัวช่วย ถ้าเป็นรอบแรกของคุณ ทั้ง 15 ช่องจะว่างให้เลือกใหม่ กดเลิกทำได้จนกว่าจะแก้ไขทีมต่อหรือบันทึก",
-            "Reset restores your squad, lineup, bench order, captain, vice-captain and chip from the start of the round. In your opening round, it clears all 15 slots. You can undo it until you edit the team again or save.",
+            "รีเซ็ตจะนำทีมต้นรอบกลับมาให้แก้ไข ทั้งรายชื่อ ตัวจริง ลำดับตัวสำรอง กัปตัน รองกัปตัน และตัวช่วย ถ้าเป็นรอบแรกของคุณ ทั้ง 15 ช่องจะว่างให้เลือกใหม่ การแก้ไขที่ยังไม่ได้บันทึกจะหายไป",
+            "Reset restores your squad, lineup, bench order, captain, vice-captain and chip from the start of the round. In your opening round, it clears all 15 slots. Unsaved changes are lost.",
           ),
           copy(
             "ทีมที่ยืนยันไว้และสิทธิ์เปลี่ยนฟรีจะเปลี่ยนเมื่อคุณบันทึกทีมที่ถูกกติกาอีกครั้งเท่านั้น",

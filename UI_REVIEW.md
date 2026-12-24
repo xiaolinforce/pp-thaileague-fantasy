@@ -346,6 +346,14 @@ temporary fixture routes with synthetic data, which were removed afterwards.
 
 ### 2026-12-24 — Reset team on the pitch
 
+- A later pass the same day removed Undo and hid Reset whenever it cannot be
+  used. Simulated squads on localhost covered every hidden state, immediate
+  reset of saved changes, and the confirmation for unsaved changes: cancel,
+  Escape, confirm and a deadline passing while it was open. Focus moved to the
+  pitch and the result was announced. Held Enter, double-click and double-tap
+  (Chromium and WebKit) did not reach another action. The dialog fit from 320
+  to 1920px in both languages. Undo and disabled-state notes below describe the
+  earlier version; the save path did not change.
 - Localhost used the real Team client with player data read from Dev, simulated
   selections and a temporary fixture route, since removed. Opening and later
   Gameweeks, unsaved and saved differences, lineup, captaincy, chip and swap
