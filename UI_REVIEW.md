@@ -357,10 +357,15 @@ temporary fixture routes with synthetic data, which were removed afterwards.
   and double-tap (Chromium and WebKit) left the squad reset without reaching
   Undo or Auto-fill. When an alert above the pitch disappears on Reset, the
   second tap can land on a player and open their details.
-- A Guest save after Reset sent the exact baseline to the real server action,
-  which refused it because Dev's open GW3 deadline had passed. Success,
-  conflict and network responses were simulated; a persisted save after Reset
-  was not exercised.
+- With owner approval, Dev's expired GW3 deadline was temporarily reopened and
+  a Guest used the real `/team` page and database. Opening and carried squads
+  covered real saves, transfers, a point deduction, Triple Captain and
+  Wildcard. Reset wrote nothing until Save, which restored the exact baseline
+  and returned transfers, points and chip. A stale tab, a deadline passing
+  before Save, planned and locked Gameweeks, and unavailable, over-quota and
+  unreadable baselines were also exercised, plus a save in mobile WebKit.
+  The Gameweek and ownership rows were restored and the Guest teams removed.
+  Network failure used a simulated response.
 - The icon-only button was centered with no pitch overlap or horizontal
   overflow from 320 to 1920px in both languages. The rules disclosure opened in
   both languages.
