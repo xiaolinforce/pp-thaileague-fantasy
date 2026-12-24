@@ -7,6 +7,7 @@ import {
   CircleHelp,
   LoaderCircle,
   History,
+  RotateCcw,
   Save,
   Search,
   Shirt,
@@ -919,6 +920,12 @@ export default function TeamClient({
   );
   const members = isEditable ? draftMembers : lockedMembers;
   const activeChip = isEditable ? draftChip : savedChip;
+  const [undoReset, setUndoReset] = useState<{
+    members: DraftLineupMember[];
+    activeChip: FantasyChip | null;
+    resetMembers: DraftLineupMember[];
+    resetChip: FantasyChip | null;
+  } | null>(null);
   const [savedPlayersBySlot, setSavedPlayersBySlot] =
     useState<SavedDraftPlayersBySlot>(() =>
       captureSavedDraftPlayers(members, playerPositionsById),
@@ -1403,6 +1410,18 @@ export default function TeamClient({
     isEditable &&
     (!haveSameSelectionMembers(draftSelectionMembers, savedMembers) ||
       activeChip !== savedChip);
+  const { baselineMembers, baselineActiveChip } = fantasy.selection;
+  const canResetTeam =
+    isEditable &&
+    baselineMembers !== null &&
+    (!haveSameSelectionMembers(draftSelectionMembers, baselineMembers) ||
+      activeChip !== baselineActiveChip);
+  // Any edit replaces the draft or chip, which ends the chance to undo.
+  const canUndoReset =
+    isEditable &&
+    undoReset !== null &&
+    draftMembers === undoReset.resetMembers &&
+    draftChip === undoReset.resetChip;
   // A complete saved team needs no notice: the banner already says editing is
   // closed. Only explain states where the manager would score nothing.
   const lockedStatus = isEditable
@@ -1573,6 +1592,7 @@ export default function TeamClient({
             members: completeSelectionMembers,
             activeChip,
           });
+          setUndoReset(null);
           setSavedPlayersBySlot(
             captureSavedDraftPlayers(submittedMembers, playerPositionsById),
           );
@@ -1608,6 +1628,35 @@ export default function TeamClient({
         });
       }
     });
+  };
+
+  const replaceDraft = (
+    nextMembers: DraftLineupMember[],
+    nextChip: FantasyChip | null,
+  ) => {
+    setMembers(nextMembers);
+    setActiveChip(nextChip);
+    setSwapFrom(null);
+    setPreferredVacancySlotId(null);
+    setPlayerDetailsOpen(false);
+  };
+
+  const resetTeam = () => {
+    if (!canResetTeam || !baselineMembers || isPending || !canEditNow()) return;
+    const resetMembers = createSelectionDraft(baselineMembers);
+    setUndoReset({
+      members,
+      activeChip,
+      resetMembers,
+      resetChip: baselineActiveChip,
+    });
+    replaceDraft(resetMembers, baselineActiveChip);
+  };
+
+  const undoTeamReset = () => {
+    if (!undoReset || !canUndoReset || isPending || !canEditNow()) return;
+    replaceDraft(undoReset.members, undoReset.activeChip);
+    setUndoReset(null);
   };
 
   const autoFillVacancies = () => {
@@ -2328,13 +2377,17 @@ export default function TeamClient({
             <div className="squad-pitch">
               <div className="squad-pitch-actions">
                 {saveButton}
-                {vacancies.length > 0 && (
-                  <div className="squad-pitch-secondary-actions">
+                <div className="squad-pitch-secondary-actions">
+                  {vacancies.length > 0 && (
                     <button
                       type="button"
                       className="secondary-button compact-auto-fill-button squad-pitch-action squad-auto-fill-button"
                       disabled={!isEditable || isAutoFilling}
-                      onClick={autoFillVacancies}
+                      onClick={(event) => {
+                        // Resetting a full squad puts this button under the
+                        // pointer; a double-click must not also fill it.
+                        if (event.detail < 2) autoFillVacancies();
+                      }}
                       aria-busy={isAutoFilling}
                       title={
                         !isEditable
@@ -2355,8 +2408,34 @@ export default function TeamClient({
                         ? translate("กำลังเติม…")
                         : translate("จัดตัวอัตโนมัติ")}
                     </button>
-                  </div>
-                )}
+                  )}
+                  {isEditable && (
+                    <button
+                      type="button"
+                      className="secondary-button compact-auto-fill-button squad-pitch-action squad-reset-button"
+                      disabled={
+                        isPending ||
+                        isAutoFilling ||
+                        !(canUndoReset || canResetTeam)
+                      }
+                      onClick={(event) => {
+                        if (event.detail > 1) return;
+                        if (canUndoReset) undoTeamReset();
+                        else resetTeam();
+                      }}
+                      aria-label={translate(
+                        canUndoReset ? "เลิกทำ" : "รีเซ็ตทีม",
+                      )}
+                      title={translate(canUndoReset ? "เลิกทำ" : "รีเซ็ตทีม")}
+                    >
+                      {canUndoReset ? (
+                        <Undo2 size={15} aria-hidden="true" />
+                      ) : (
+                        <RotateCcw size={15} aria-hidden="true" />
+                      )}
+                    </button>
+                  )}
+                </div>
               </div>
               <div className="field-lines">
                 <span />

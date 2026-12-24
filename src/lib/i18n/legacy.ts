@@ -227,6 +227,7 @@ const translations: Record<string, string> = {
   เลือกกัปตัน: "Choose captain",
   เลือกรองกัปตัน: "Choose vice-captain",
   ตัวช่วยพิเศษที่ใช้งาน: "Active chip",
+  รีเซ็ตทีม: "Reset team",
   เลิกทำ: "Undo",
   "ระดับ 1 ครบ {count} คนแล้ว กรุณาเลือกระดับ 2 หรือเปลี่ยนผู้เล่นระดับ 1 ออก":
     "You already have {count} Level 1 players. Choose a Level 2 player or remove a Level 1 player first.",

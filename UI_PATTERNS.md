@@ -304,6 +304,12 @@ proven behaviors unless a deliberate product decision replaces them:
   chip summary on the compact market tab. When a complete draft needs a captain
   or vice-captain, show the missing role and a selector of eligible starters on
   both compact tabs before enabling Save.
+- Keep Reset team as an icon-only button with an accessible name and tooltip on
+  the pitch beneath Auto-fill, or in its place when the squad has no vacancies.
+  Show it only while editing is open and disable it when the draft already matches the start-of-Gameweek squad, or while saving or
+  auto-filling. It replaces the local draft immediately without confirmation
+  and never writes to the database. The same button then becomes Undo until the
+  manager edits the draft or saves.
 - Auto-fill is secondary, fills vacancies only, preserves selected players,
   ignores visible market filters, leaves the result unsaved, and communicates
   pending and failure states.

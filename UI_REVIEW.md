@@ -344,6 +344,19 @@ temporary fixture routes with synthetic data, which were removed afterwards.
   errors. No provider was reporting a real match, so the switch from the
   badge to an arriving score was not observed.
 
+### 2026-12-24 — Reset team on the pitch
+
+- Local Chromium used the real Team client with player data read from Dev and
+  simulated selections. Opening-Gameweek Reset cleared 15 slots; a later
+  Gameweek restored its starting squad and chip. Undo recovered the draft, and
+  another edit ended it. Double-clicking Reset neither undid it nor triggered
+  Auto-fill. Reset was disabled at the baseline and during a held save request,
+  and hidden after the deadline.
+- Full and empty squads in both languages at 360, 768, 1280 and 1440px had no
+  pitch-action overlap or horizontal overflow. An authenticated save after
+  Reset and the restored rules disclosure were not exercised. These checks used
+  a labeled button; its later icon-only form was not rendered.
+
 ### 2026-12-20 — Team draft and market interactions
 
 - Localhost Chromium used the real Team components and current CSS with
