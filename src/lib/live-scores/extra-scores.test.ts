@@ -200,7 +200,7 @@ test("Flashscore checks the detail kickoff before reporting a one-sided identity
 
 test("Flashscore admin inspection can find an unsupported cup match on a dated board", async (t) => {
   t.mock.method(Date, "now", () => Date.parse("2020-12-06T12:00:00Z"));
-  const cup = { ...fixture, competition: "Chang FA Cup" };
+  const cup = { ...fixture, competition: "Thai League Cup" };
   const matches: ProviderMatchEvidence[] = [];
   const diagnostics: ProviderDiagnostic[] = [];
   let seenDate = "05.12.2020 12:00";
@@ -210,7 +210,7 @@ test("Flashscore admin inspection can find an unsupported cup match on a dated b
     if (url.pathname === "/") {
       assert.equal(url.searchParams.get("d"), "-1");
       return new Response(
-        `<div id="score-data"><h4>THAILAND: Thai FA Cup</h4>${row}</div>`,
+        `<div id="score-data"><h4>THAILAND: League Cup</h4>${row}</div>`,
       );
     }
     return new Response(
@@ -232,6 +232,44 @@ test("Flashscore admin inspection can find an unsupported cup match on a dated b
   assert.equal(await read(), null);
   assert.equal(diagnostics.at(-1)?.reason, "match-not-found");
   assert.deepEqual(matches, []);
+});
+
+test("Flashscore verifies Thai FA Cup regulation scores and skips unconfirmed finals", async (t) => {
+  const cup = { ...fixture, competition: "Chang FA Cup" };
+  let league = "THAILAND: Thai FA Cup";
+  let kickoff = "05.12.2020 12:00";
+  let status = "2nd Half - 52'";
+  let goals = "0-0";
+  t.mock.method(
+    globalThis,
+    "fetch",
+    (url: URL) =>
+      new Response(
+        url.pathname === "/"
+          ? `<h4>${league}</h4>${row}`
+          : detail(status)
+              .replaceAll("2-1", goals)
+              .replace("05.12.2020 12:00", kickoff),
+      ),
+  );
+  const read = () => readFlashscore({ ...cup }, signal());
+  const score = await read();
+  assert.deepEqual(
+    [score?.phase, score?.minute, score?.home, score?.away],
+    ["second-half", 52, 0, 0],
+  );
+  status = "Finished";
+  assert.equal(await read(), null);
+  status = "After Penalties";
+  assert.equal(await read(), null);
+  status = "Finished";
+  goals = "1-0";
+  assert.equal((await read())?.phase, "finished");
+  kickoff = "05.12.2020 12:05";
+  assert.equal(await read(), null);
+  kickoff = "05.12.2020 12:00";
+  league = "THAILAND: League Cup";
+  assert.equal(await read(), null);
 });
 
 test("Flashscore reads Shopee Cup regulation only for the exact fixture", async (t) => {

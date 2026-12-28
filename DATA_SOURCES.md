@@ -110,9 +110,10 @@ that they serve. The admin check leaves public score coverage intact.
 
 1. [365Scores](https://www.365scores.com/pages/terms) lists T1 games under competition 475.
 2. [Flashscore Mobile](https://www.flashscore.com/terms-of-use/) supplies T1 and
-   T2 live scores and Shopee Cup regulation scores. It can supplement reported
-   goals and cards for T1, T2, Shopee Cup and League Cup matches while the dialog
-   is open. Keep the scorer name separate
+   T2 live scores and Thai FA Cup and Shopee Cup regulation scores. Skip a
+   drawn Thai FA Cup final without a verified shootout. It can supplement
+   reported goals and cards for T1, T2, Thai FA Cup, Shopee Cup and League Cup
+   matches while the dialog is open. Keep the scorer name separate
    from a parenthesized assist and preserve penalty and own-goal markers.
    Check both teams and the exact
    kickoff in Europe/Prague time. The separate shootout section supplies kicks

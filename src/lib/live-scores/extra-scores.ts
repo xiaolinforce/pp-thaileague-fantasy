@@ -219,6 +219,7 @@ const flashLeagues = new Map([
   ["thai-league-1", "THAILAND: Thai League 1"],
   ["thai-league-2", "THAILAND: Thai League 2"],
   ["thai-league-cup", "THAILAND: League Cup"],
+  ["thai-fa-cup", "THAILAND: Thai FA Cup"],
   ["asean-club-championship-shopee-cup", "ASIA: ASEAN Club Championship"],
 ]);
 const flashTime = new Intl.DateTimeFormat("en-GB", {
@@ -378,11 +379,7 @@ async function inspectFlashDetail(
   if (board === null) return null;
   if (!/<div\b[^>]*\bid="score-data"/i.test(board))
     return miss(diagnostics, "invalid-payload");
-  const competition = competitionSlug(fixture);
-  const league =
-    competition === "thai-fa-cup"
-      ? "THAILAND: Thai FA Cup"
-      : flashLeagues.get(competition);
+  const league = flashLeagues.get(competitionSlug(fixture));
   const matches = [...flashListings(board)].filter(
     ({ home, away, league: heading }) =>
       sameFlashClubs(fixture, home, away) ||
@@ -460,6 +457,7 @@ export async function readFlashscore(
   const supported =
     competition === "thai-league-1" ||
     competition === "thai-league-2" ||
+    competition === "thai-fa-cup" ||
     competition === "asean-club-championship-shopee-cup";
   if (!supported && !inspect) return null;
   const inspected =
@@ -478,7 +476,7 @@ export async function readFlashscore(
       header,
     );
   if (!score) return miss(diagnostics, "invalid-score");
-  return observation(
+  const result = observation(
     "flashscore",
     score[3].trim(),
     score[4],
@@ -486,6 +484,15 @@ export async function readFlashscore(
     score[2],
     diagnostics,
   );
+  // A drawn FA Cup score without shootout details does not confirm a final.
+  if (
+    competition === "thai-fa-cup" &&
+    result?.phase === "finished" &&
+    result.home === result.away
+  ) {
+    return miss(diagnostics, "invalid-score");
+  }
+  return result;
 }
 
 export async function readFlashscoreCupShootout(
