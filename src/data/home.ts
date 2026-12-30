@@ -18,12 +18,12 @@ import {
 const HOME_STANDINGS_LIMIT = 6;
 const HOME_NEWS_LIMIT = 3;
 
-type HomeFixture = FixturesDataset["fixtures"][number];
+type HomeRound = FixturesDataset["rounds"][number];
 
 export type HomeFixtures = {
-  gameweek: number | null;
+  gameweek: HomeRound["gameweek"] | null;
   organizerTournamentId: string;
-  fixtures: HomeFixture[];
+  fixtures: HomeRound["fixtures"];
 };
 
 export type HomeStandings = {
@@ -42,20 +42,13 @@ export type HomeOverview = {
   liveProviders: PromiseSettledResult<LiveProvider[]>;
 };
 
-function kickoffTime(fixture: HomeFixture) {
-  return fixture.kickoffAt ? Date.parse(fixture.kickoffAt) : Infinity;
-}
-
 async function getHomeFixtures(): Promise<HomeFixtures> {
   const data = await getFixturesDataset();
-  const gameweek = data.currentGameweek;
-  const fixtures = data.fixtures
-    .filter((fixture) => fixture.matchweek === gameweek)
-    .sort((a, b) => kickoffTime(a) - kickoffTime(b));
+  const round = data.rounds[data.currentRoundIndex];
   return {
-    gameweek,
+    gameweek: round?.gameweek ?? null,
     organizerTournamentId: data.organizerTournamentId,
-    fixtures,
+    fixtures: round?.fixtures ?? [],
   };
 }
 

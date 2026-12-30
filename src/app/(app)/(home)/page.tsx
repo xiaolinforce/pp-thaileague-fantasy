@@ -492,13 +492,15 @@ function FixturesPreview({
         icon={CalendarDays}
         title={pick(language, "โปรแกรมไทยลีก", "Thai League fixtures")}
         meta={
-          data?.gameweek
-            ? pick(
-                language,
-                `เกมวีค ${data.gameweek}`,
-                `Gameweek ${data.gameweek}`,
-              )
-            : null
+          data?.gameweek === "makeup"
+            ? pick(language, "เกมตกค้าง", "Make-up matches")
+            : data?.gameweek
+              ? pick(
+                  language,
+                  `เกมวีค ${data.gameweek}`,
+                  `Gameweek ${data.gameweek}`,
+                )
+              : null
         }
         href="/fixtures"
         linkLabel={pick(language, "ดูทั้งหมด", "View all")}

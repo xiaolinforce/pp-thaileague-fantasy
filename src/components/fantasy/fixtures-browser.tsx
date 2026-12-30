@@ -79,17 +79,16 @@ export function FixturesBrowser({
   aliases: LiveTeamAliasIndex;
 }) {
   const { language } = useLanguage();
-  const [week, setWeek] = useState(() =>
-    data.currentGameweek !== null &&
-    data.matchweeks.includes(data.currentGameweek)
-      ? data.currentGameweek
-      : (data.matchweeks[0] ?? 1),
+  const [selectedId, setSelectedId] = useState(
+    data.rounds[data.currentRoundIndex]?.id,
   );
+  const selectedIndex = data.rounds.findIndex(
+    (round) => round.id === selectedId,
+  );
+  const index = selectedIndex >= 0 ? selectedIndex : data.currentRoundIndex;
+  const round = data.rounds[index];
   const text = (th: string, en: string) => (language === "th" ? th : en);
-  const weekFixtures = useMemo(
-    () => data.fixtures.filter((fixture) => fixture.matchweek === week),
-    [data.fixtures, week],
-  );
+  const weekFixtures = useMemo(() => round?.fixtures ?? [], [round]);
   const scoreFixtures = useMemo(
     () =>
       weekFixtures.map((fixture) => ({
@@ -127,9 +126,10 @@ export function FixturesBrowser({
         )}
       </h1>
       <GameweekSelector
-        week={week}
-        max={data.matchweeks.at(-1) ?? 30}
-        onChange={setWeek}
+        week={round?.gameweek ?? 1}
+        index={index}
+        count={data.rounds.length}
+        onChange={(next) => setSelectedId(data.rounds[next].id)}
       />
       <div className="fixtures-layout">
         <section className="product-card fixture-list-card" aria-live="polite">

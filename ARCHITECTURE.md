@@ -194,8 +194,11 @@ Authentication and Fantasy profile readers use React request memoization so a
 layout and its page share one session/identity lookup. Existing complete
 profiles take a read-only path; provisioning writes run only when account state
 may need creation or repair. The full competition read model and the smaller
-fixture-only model used by `/fixtures` are shared through tagged five-minute
-server caches. Fantasy mutations invalidate the relevant tags, and so does
+fixture-only model used by Home and `/fixtures` are shared through tagged
+five-minute server caches. The fixture reader groups make-up matches into
+display rounds before caching and selects the current round per request.
+Each fixture retains its stored matchweek for details and Fantasy scoring.
+Fantasy mutations invalidate the relevant tags, and so does
 the admin highlights link on a fixture, which is presentation only and never
 enters results, statistics, or scoring. The full-time score action writes the
 existing fixture and an audit entry in one transaction under the Fantasy season

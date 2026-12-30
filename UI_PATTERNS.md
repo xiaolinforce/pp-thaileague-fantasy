@@ -134,13 +134,20 @@ the away side on the right. Show an explicit empty state if there are no
 reported events. Scheduled rows remain static. Published results keep their
 own match-detail dialog.
 
-On entry, open the Gameweek of a fixture marked live. Otherwise, keep the
-Gameweek of the most recent scheduled or finished kickoff on the current
-Bangkok date once that kickoff has passed. When no fixture qualifies, open
-the Gameweek of the next scheduled kickoff, then fall back to the highest
-Gameweek with a finished fixture or the first available Gameweek. An open
-page keeps the selected Gameweek. Postponed fixtures stay in their assigned
-Gameweeks.
+Home and `/fixtures` share a calendar of numbered rounds and make-up rounds.
+A scheduled, live or finished match on or after the first confirmed Bangkok
+date of a higher Gameweek appears once, in the make-up round following the
+highest Gameweek that has started by that date. Group all such matches in
+the same gap together in kickoff order, including after the final Gameweek.
+Undated, postponed, unconfirmed and cancelled fixtures stay in their original
+round and cannot establish a round start. Match details and Fantasy scoring
+keep the original Gameweek.
+
+On entry, open the round of a fixture marked live. Otherwise, keep the round
+of the most recent scheduled or finished kickoff on the current Bangkok date
+once that kickoff has passed. When no fixture qualifies, open the round of
+the next scheduled kickoff, then fall back to the last round with a finished
+fixture or the first available round. An open page keeps the selected round.
 
 The `/thai-football` calendar reuses the fixture date groups, team rows and
 centered score or kickoff. Its scope is the Bangkok calendar month in

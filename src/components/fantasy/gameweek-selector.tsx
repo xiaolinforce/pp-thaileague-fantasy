@@ -5,39 +5,46 @@ import { useLanguage } from "@/components/fantasy/i18n";
 
 export function GameweekSelector({
   week,
-  min = 1,
-  max,
-  subtitle,
+  index,
+  count,
   onChange,
 }: {
-  week: number;
-  min?: number;
-  max: number;
-  subtitle?: string;
-  onChange: (week: number) => void;
+  week: number | "makeup";
+  index: number;
+  count: number;
+  onChange: (index: number) => void;
 }) {
   const { language } = useLanguage();
+  const label =
+    week === "makeup"
+      ? language === "th"
+        ? "ตกค้าง"
+        : "Make-up"
+      : String(week).padStart(2, "0");
   return (
-    <div className="fixture-week-bar" aria-label={`Gameweek ${week}`}>
+    <div
+      className="fixture-week-bar"
+      role="group"
+      aria-label={`Gameweek ${label}`}
+    >
       <button
         type="button"
-        onClick={() => onChange(Math.max(min, week - 1))}
-        disabled={week <= min}
+        onClick={() => onChange(index - 1)}
+        disabled={index <= 0}
         aria-label={
           language === "th" ? "Gameweek ก่อนหน้า" : "Previous Gameweek"
         }
       >
         <ChevronLeft aria-hidden="true" />
       </button>
-      <div>
+      <div aria-live="polite" aria-atomic="true">
         <span>GAMEWEEK</span>
-        <strong>{String(week).padStart(2, "0")}</strong>
-        {subtitle && <small>{subtitle}</small>}
+        <strong>{label}</strong>
       </div>
       <button
         type="button"
-        onClick={() => onChange(Math.min(max, week + 1))}
-        disabled={week >= max}
+        onClick={() => onChange(index + 1)}
+        disabled={index >= count - 1}
         aria-label={language === "th" ? "Gameweek ถัดไป" : "Next Gameweek"}
       >
         <ChevronRight aria-hidden="true" />

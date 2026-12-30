@@ -15,7 +15,10 @@ export default async function FixturesPage() {
     getLiveScoreSettings(),
   ]);
   const aliases = await getLiveScoreTeamAliases(
-    liveScoreTeamIds(data.fixtures, ({ home, away }) => [home.id, away.id]),
+    liveScoreTeamIds(
+      data.rounds.flatMap((round) => round.fixtures),
+      ({ home, away }) => [home.id, away.id],
+    ),
     settings.enabled,
   );
   return (

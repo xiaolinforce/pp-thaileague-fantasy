@@ -260,9 +260,11 @@ The public home route at `/` is a summary surface, not a dashboard of equal card
 A navy hero shows every visitor, signed in or not, the same invitation to build
 a Fantasy team, a short description, and a single Start playing action; the
 Start playing route sends a manager who already has a team to `/team`.
-Below it, every fixture in the current Thai League Gameweek (grouped by day,
+Below it, every fixture in the current Thai League calendar round (grouped by day,
 each day heading with its Buddhist or Common Era year)
-shares a row with the top six of the featured table on Desktop. The Thai
+shares a row with the top six of the featured table on Desktop. The fixtures
+subtitle reads เกมวีค X / Gameweek X for regular rounds and เกมตกค้าง /
+Make-up matches for a group of rescheduled matches. The Thai
 football match day follows at full width: today's Bangkok date while it has a
 match, finished results included, otherwise the first later date that still
 has a scheduled or live match. It shows five of the day's matches at most:
@@ -314,8 +316,9 @@ full section headings and preserve scoring conditions in visible notes beside
 the table. Let legal contents switch to one column when space is limited.
 
 The public `/fixtures` route uses the shared Gameweek selector, date groups,
-club colors, and centered time or score. Start at the read model's current
-Gameweek and browse locally with previous/next controls. On Mobile, stack
+club colors, and centered time or score. Start at the same calendar round as
+Home and browse locally with previous/next controls. A make-up round replaces
+the number under GAMEWEEK with ตกค้าง / Make-up. On Mobile, stack
 team names beside the time or score.
 Unknown times and postponed matches need explicit written labels. Finished
 matches open their details for visitors, Guests, and members. Match details

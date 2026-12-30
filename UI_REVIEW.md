@@ -220,6 +220,21 @@ The Reference labels for Team and Points reflect the product owner's accepted
 baseline and their use as the source for `UI_PATTERNS.md`. This documentation
 change does not claim that every state has fresh screenshot evidence.
 
+### 2026-12-30 — Thai League make-up matches
+
+Playwright Chromium checked the local production build as a signed-out
+visitor in Thai and English at 360 and 1440px, Thai at 768px and English
+at 1024px. Home and Fixtures showed the same seven matches between GW15
+and GW16. Keyboard navigation, the Home link and both arrows worked with
+no horizontal overflow. Traversing the season in both languages found
+30 numbered rounds and 240 distinct home-away pairs. A finished GW7 match
+opened its original result dialog and closed with Escape.
+
+A separate local server clock set to 24 January 2027 opened GW16 on both
+pages in both languages at 390px. Live and completed make-up fixtures,
+multiple gaps, midnight and missing dates were covered by unit tests.
+No live provider event or signed-in session was required for this check.
+
 ### 2026-12-23 — Reviewer feedback fixes
 
 The fixes cover the sidebar, consent bar, sign-in, Team deadline feedback,

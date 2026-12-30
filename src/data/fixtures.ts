@@ -20,11 +20,14 @@ import {
 import type {
   ClubColorPalette,
   CompetitionClubView,
-  CompetitionDataset,
   CompetitionFixtureView,
   LocalizedText,
 } from "@/lib/competition-types";
-import { getInitialFixtureMatchweek } from "@/lib/fixture-matchweeks";
+import {
+  getInitialFixtureRoundIndex,
+  groupFixtureRounds,
+  type FixtureRound,
+} from "@/lib/fixture-matchweeks";
 import { logServerTiming } from "@/lib/server/performance";
 
 const DEFAULT_CLUB_COLORS: ClubColorPalette = [
@@ -34,12 +37,12 @@ const DEFAULT_CLUB_COLORS: ClubColorPalette = [
   "#E7E5E4",
 ];
 
-export type FixturesDataset = Pick<
-  CompetitionDataset,
-  "matchweeks" | "currentGameweek"
-> & {
+type PublicFixture = CompetitionFixtureView & { organizerMatchId: string };
+
+export type FixturesDataset = {
   organizerTournamentId: string;
-  fixtures: (CompetitionFixtureView & { organizerMatchId: string })[];
+  rounds: FixtureRound<PublicFixture>[];
+  currentRoundIndex: number;
 };
 
 function localized(
@@ -82,7 +85,7 @@ function formatFixtureTime(date: Date | null): LocalizedText {
 }
 
 async function loadFixturesDataset(): Promise<
-  Omit<FixturesDataset, "currentGameweek">
+  Omit<FixturesDataset, "currentRoundIndex">
 > {
   const startedAt = Date.now();
   const season = await db.query.competitionSeasons.findFirst({
@@ -141,47 +144,44 @@ async function loadFixturesDataset(): Promise<
     });
   }
   const venueById = new Map(venueRows.map((venue) => [venue.id, venue]));
-  const fixtureViews: FixturesDataset["fixtures"] = fixtureRows.flatMap(
-    (fixture) => {
-      const home = clubByEntry.get(fixture.homeEntryId);
-      const away = clubByEntry.get(fixture.awayEntryId);
-      if (!home || !away) return [];
-      const venue = fixture.venueId ? venueById.get(fixture.venueId) : null;
-      return [
-        {
-          id: fixture.id,
-          organizerMatchId: fixture.externalId,
-          matchweek: fixture.matchweek,
-          kickoffAt: fixture.kickoffAt?.toISOString() ?? null,
-          dateLabel: formatFixtureDate(fixture.kickoffAt),
-          timeLabel: formatFixtureTime(fixture.kickoffAt),
-          homeScore: fixture.homeScore,
-          awayScore: fixture.awayScore,
-          home,
-          away,
-          venue: venue
-            ? localized(venue.nameTh, venue.nameEn, venue.nameTh)
-            : null,
-          status: fixture.status,
-          highlightUrl: fixture.highlightUrl,
-        },
-      ];
-    },
-  );
+  const fixtureViews: PublicFixture[] = fixtureRows.flatMap((fixture) => {
+    const home = clubByEntry.get(fixture.homeEntryId);
+    const away = clubByEntry.get(fixture.awayEntryId);
+    if (!home || !away) return [];
+    const venue = fixture.venueId ? venueById.get(fixture.venueId) : null;
+    return [
+      {
+        id: fixture.id,
+        organizerMatchId: fixture.externalId,
+        matchweek: fixture.matchweek,
+        kickoffAt: fixture.kickoffAt?.toISOString() ?? null,
+        dateLabel: formatFixtureDate(fixture.kickoffAt),
+        timeLabel: formatFixtureTime(fixture.kickoffAt),
+        homeScore: fixture.homeScore,
+        awayScore: fixture.awayScore,
+        home,
+        away,
+        venue: venue
+          ? localized(venue.nameTh, venue.nameEn, venue.nameTh)
+          : null,
+        status: fixture.status,
+        highlightUrl: fixture.highlightUrl,
+      },
+    ];
+  });
   const dataset = {
     organizerTournamentId: season.externalId,
-    fixtures: fixtureViews,
-    matchweeks: [...new Set(fixtureViews.map((fixture) => fixture.matchweek))],
+    rounds: groupFixtureRounds(fixtureViews),
   };
   logServerTiming("fixtures.dataset", startedAt, {
-    fixtures: dataset.fixtures.length,
+    fixtures: fixtureViews.length,
   });
   return dataset;
 }
 
 const getCachedFixturesDataset = unstable_cache(
   loadFixturesDataset,
-  ["fixtures-dataset-v4"],
+  ["fixtures-dataset-v5"],
   { revalidate: 300, tags: ["fixtures-dataset"] },
 );
 
@@ -190,6 +190,6 @@ export async function getFixturesDataset(): Promise<FixturesDataset> {
   const dataset = await getCachedFixturesDataset();
   return {
     ...dataset,
-    currentGameweek: getInitialFixtureMatchweek(dataset.fixtures, Date.now()),
+    currentRoundIndex: getInitialFixtureRoundIndex(dataset.rounds, Date.now()),
   };
 }
