@@ -1095,13 +1095,7 @@ export function LeagueDetail({ league }: { league: LeagueDetailState }) {
                   </p>
                 ) : null}
               </div>
-              {!isPrivateLeague ? (
-                <span>
-                  {league.gameweek.scoreComplete
-                    ? "คะแนน Final"
-                    : "คะแนนชั่วคราว"}
-                </span>
-              ) : null}
+              {!isPrivateLeague ? <span>คะแนน</span> : null}
             </div>
             <div className="league-table-scroll" tabIndex={0}>
               <table
