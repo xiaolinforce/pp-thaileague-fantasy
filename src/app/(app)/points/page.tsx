@@ -146,13 +146,7 @@ export default async function PointsPage({
             </article>
             <article className="points-score-card points-score-card--primary">
               <strong>{total}</strong>
-              <span>
-                {translate(
-                  points.fantasy.gameweek.scoreComplete
-                    ? "คะแนน Final"
-                    : "คะแนน",
-                )}
-              </span>
+              <span>{translate("คะแนน")}</span>
             </article>
             <HighestScoreDialog
               team={points.highestScoringTeam}
